@@ -1,0 +1,88 @@
+% Equation sheet of the Assignment 5 program (shown by Unit2.pas).
+% Build: pdflatex sheet_equations.tex, then pdftoppm -r 130 -png.
+\documentclass[border=12pt,varwidth=17cm]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{mathptmx}
+\definecolor{hl}{HTML}{FFF2A8}
+\definecolor{ink}{HTML}{1A1A1A}
+\newcommand{\used}[1]{\colorbox{hl}{$\displaystyle #1$}}
+\setlength{\parindent}{0pt}
+\begin{document}
+\color{ink}
+{\large\textbf{Knee joint model parameter identification: equations}}\\[2pt]
+{\small Yellow = equations used by the program. Numbers in brackets refer to the report.
+$\theta$ is the knee angle from the horizontal (0 = extended, $90^\circ$ = hanging), $\dot\theta=\omega$.}
+
+\medskip
+\textbf{1. Shank and foot as one pendulum (Lagrangian, as in Assignment 2)}
+\[
+T=\tfrac12 I\dot\theta^{2},\quad V=-m g\,l_c\sin\theta,\quad L=T-V\ \ (1.1)\qquad
+\frac{d}{dt}\frac{\partial L}{\partial\dot\theta}-\frac{\partial L}{\partial\theta}=\tau_p\ \ (1.2)
+\]
+\[
+\used{I\ddot\theta=m g\,l_c\cos\theta+\tau_p}\ (1.3)\qquad
+\used{\tau_p=-c\,\dot\theta+k_1e^{-k_2(\theta-\phi_1)}+k_3e^{\,k_4(\theta-\phi_2)}}\ (1.4)
+\]
+With $\theta$ from the horizontal the $k_3$ term resists flexion only for $k_3<0$; the $k_1$ term acts near extension.
+
+\textbf{2. Anthropometry of the foot and leg segment} (Winter)
+\[
+\used{m=0.061\,BW,\quad L=0.246\,BH,\quad l_c=0.606\,L,\quad I=m\,(0.735\,L)^{2}}\ (1.5)
+\]
+
+\textbf{3. Classical Runge-Kutta (RK4)}, $h=T/n$, $\mathbf{x}=[\theta,\ \omega,\ s_i,\ v_i]$
+\[
+\used{\mathbf{k}_1=\mathbf{f}(\mathbf{x}_n),\ \mathbf{k}_2=\mathbf{f}(\mathbf{x}_n+\tfrac h2\mathbf{k}_1),\
+\mathbf{k}_3=\mathbf{f}(\mathbf{x}_n+\tfrac h2\mathbf{k}_2),\ \mathbf{k}_4=\mathbf{f}(\mathbf{x}_n+h\mathbf{k}_3),\
+\mathbf{x}_{n+1}=\mathbf{x}_n+\tfrac h6(\mathbf{k}_1+2\mathbf{k}_2+2\mathbf{k}_3+\mathbf{k}_4)}\ (1.6)
+\]
+
+\textbf{4. Least Squared Error and gradient descent}
+\[
+\used{e_k=\theta_{\text{data}}(t_k)-\theta(t_k),\quad J=\tfrac12\sum_k e_k^{2}}\ (1.7)\qquad
+\used{p\leftarrow p-\mu(k)\,\frac{\partial J}{\partial p},\quad \mu(k)=\frac{\mu_0}{1+k/\tau}}\ (1.8)
+\]
+
+\medskip
+\textbf{5. Gradient by forward sensitivities} ($p\in\{c,k_1,k_2,k_3,k_4,\phi_1,\phi_2\}$, $s_i=\partial\theta/\partial p_i$, $v_i=\dot s_i$)
+\[
+\used{\dot\theta=\omega,\quad \dot\omega=\alpha=\frac{m g\,l_c\cos\theta+\tau_p}{I}}\ (2.1)\qquad
+\used{\dot s_i=v_i,\quad \dot v_i=\alpha_\theta\,s_i+\alpha_\omega\,v_i+\frac{\partial\alpha}{\partial p_i},\quad s_i(0)=v_i(0)=0}\ (2.2)
+\]
+with $E_1=e^{-k_2(\theta-\phi_1)}$, $E_3=e^{k_4(\theta-\phi_2)}$:
+\[
+\used{\alpha_\theta=\frac{-m g\,l_c\sin\theta-k_1k_2E_1+k_3k_4E_3}{I},\ \alpha_\omega=-\frac{c}{I},\
+\frac{\partial\alpha}{\partial c}=-\frac{\omega}{I},\ \frac{\partial\alpha}{\partial k_1}=\frac{E_1}{I},\
+\frac{\partial\alpha}{\partial k_2}=-\frac{k_1(\theta-\phi_1)E_1}{I}}
+\]
+\[
+\used{\frac{\partial\alpha}{\partial k_3}=\frac{E_3}{I},\ \frac{\partial\alpha}{\partial k_4}=\frac{k_3(\theta-\phi_2)E_3}{I},\
+\frac{\partial\alpha}{\partial \phi_1}=\frac{k_1k_2E_1}{I},\ \frac{\partial\alpha}{\partial \phi_2}=-\frac{k_3k_4E_3}{I}}\ (2.3)
+\]
+\[
+\used{\frac{\partial J}{\partial p_i}=\sum_k\frac{\partial J}{\partial e_k}\frac{\partial e_k}{\partial \theta_k}\frac{\partial \theta_k}{\partial p_i}=-\sum_k e_k\,s_i(t_k)}\ (2.4)\qquad
+\used{\Delta p_i=-\mu(k)\,D_i\,\frac{\partial J}{\partial p_i},\ D_i=\Big(\sum_k s_i^2(t_k)\Big)^{-1}\ \text{or}\ 1}\ (2.5)
+\]
+A step is accepted only if $J$ does not grow; otherwise it is rejected and $\mu_0$ is halved. $|\Delta p_i|\le$ cap$\cdot\max(|p_i|,\text{floor}_i)$; $c,k_2,k_4\ge0$.
+
+\textbf{6. Identifiability of $\phi_1,\phi_2$}
+\[
+k_1e^{-k_2(\theta-\phi_1)}=\big(k_1e^{k_2\phi_1}\big)e^{-k_2\theta}\ \Rightarrow\
+s_{\phi_1}=k_1k_2\,s_{k_1},\qquad s_{\phi_2}=-k_3k_4\,s_{k_3}\ \ (2.6)
+\]
+The columns are parallel, so $\phi_1$ ($\phi_2$) and $k_1$ ($k_3$) cannot be identified together: $\phi_1,\phi_2$ are fixed by default.
+
+\textbf{7. LSE example of the sheet} (one sample per update, $t=kT_s$)
+\[
+\used{x=\sin 2\pi f_{\text{sys}}t,\ y=\sin 2\pi f t,\ e=x-y,\
+\frac{\partial J}{\partial f}=\frac{\partial J}{\partial e}\frac{\partial e}{\partial y}\frac{\partial y}{\partial f}=-e\,\frac{\partial y}{\partial f},\
+\frac{\partial y}{\partial f}=t\cos 2\pi f t\ \text{(sheet)}\ \text{or}\ 2\pi t\cos 2\pi f t}\ (2.7)
+\]
+
+\textbf{8. Rest angle and mass scaling}
+\[
+\used{m g\,l_c\cos\theta^{*}+k_1e^{-k_2(\theta^{*}-\phi_1)}+k_3e^{k_4(\theta^{*}-\phi_2)}=0}\ (2.8)\qquad
+\frac{m g\,l_c}{I}=\frac{0.606\,g}{0.735^{2}L}:\ \text{for the same motion }c,k_1,k_3\propto m\ \ (2.9)
+\]
+\end{document}

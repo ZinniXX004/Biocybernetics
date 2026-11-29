@@ -1,0 +1,778 @@
+﻿chart,series,x,y
+chtFit,"Data",3.281,7.22523
+chtFit,"Data",3.328,8.34311
+chtFit,"Data",3.375,11.43814
+chtFit,"Data",3.422,15.81832
+chtFit,"Data",3.468,22.49133
+chtFit,"Data",3.515,31.20124
+chtFit,"Data",3.562,42.14606
+chtFit,"Data",3.609,54.36139
+chtFit,"Data",3.656,67.58473
+chtFit,"Data",3.703,80.55236
+chtFit,"Data",3.75,91.7141
+chtFit,"Data",3.797,100.6089
+chtFit,"Data",3.843,106.5727
+chtFit,"Data",3.89,109.90262
+chtFit,"Data",3.937,110.06302
+chtFit,"Data",3.984,106.88795
+chtFit,"Data",4.031,100.81607
+chtFit,"Data",4.078,92.86127
+chtFit,"Data",4.125,83.68256
+chtFit,"Data",4.172,73.16177
+chtFit,"Data",4.218,63.59047
+chtFit,"Data",4.265,54.81853
+chtFit,"Data",4.312,48.02365
+chtFit,"Data",4.359,43.4248
+chtFit,"Data",4.406,40.9821
+chtFit,"Data",4.453,41.2162
+chtFit,"Data",4.5,43.55459
+chtFit,"Data",4.547,48.1717
+chtFit,"Data",4.593,54.81653
+chtFit,"Data",4.64,62.5972
+chtFit,"Data",4.687,71.29834
+chtFit,"Data",4.734,79.68686
+chtFit,"Data",4.781,87.14344
+chtFit,"Data",4.828,93.08333
+chtFit,"Data",4.875,97.49082
+chtFit,"Data",4.922,99.80913
+chtFit,"Data",4.968,99.85855
+chtFit,"Data",5.015,97.88663
+chtFit,"Data",5.062,93.8721
+chtFit,"Data",5.109,88.52987
+chtFit,"Data",5.156,82.14245
+chtFit,"Data",5.203,75.07567
+chtFit,"Data",5.25,67.93166
+chtFit,"Data",5.297,61.64838
+chtFit,"Data",5.343,56.47114
+chtFit,"Data",5.39,52.92375
+chtFit,"Data",5.437,51.1645
+chtFit,"Data",5.484,50.93191
+chtFit,"Data",5.531,52.4204
+chtFit,"Data",5.578,55.75633
+chtFit,"Data",5.625,60.47528
+chtFit,"Data",5.672,65.91101
+chtFit,"Data",5.718,71.99483
+chtFit,"Data",5.765,77.95336
+chtFit,"Data",5.812,82.91951
+chtFit,"Data",5.859,87.24063
+chtFit,"Data",5.906,90.04935
+chtFit,"Data",5.953,91.69283
+chtFit,"Data",6,91.85017
+chtFit,"Data",6.047,90.31277
+chtFit,"Data",6.093,87.49161
+chtFit,"Data",6.14,83.83599
+chtFit,"Data",6.187,79.45581
+chtFit,"Data",6.234,74.60464
+chtFit,"Data",6.281,69.62953
+chtFit,"Data",6.328,65.12041
+chtFit,"Data",6.375,61.82511
+chtFit,"Data",6.422,59.50098
+chtFit,"Data",6.468,58.17248
+chtFit,"Data",6.515,58.21989
+chtFit,"Data",6.562,59.526
+chtFit,"Data",6.609,61.83245
+chtFit,"Data",6.656,65.1535
+chtFit,"Data",6.703,69.13404
+chtFit,"Data",6.75,73.17888
+chtFit,"Data",6.797,77.2655
+chtFit,"Data",6.843,80.65055
+chtFit,"Data",6.89,83.2152
+chtFit,"Data",6.937,85.06441
+chtFit,"Data",6.984,85.71984
+chtFit,"Data",7.031,85.41713
+chtFit,"Data",7.078,84.12725
+chtFit,"Data",7.125,82.01354
+chtFit,"Data",7.172,79.36432
+chtFit,"Data",7.218,76.54922
+chtFit,"Data",7.265,73.4441
+chtFit,"Data",7.312,70.33266
+chtFit,"Data",7.359,67.58149
+chtFit,"Data",7.406,65.42885
+chtFit,"Data",7.453,64.21182
+chtFit,"Data",7.5,63.96731
+chtFit,"Data",7.547,64.35494
+chtFit,"Data",7.593,65.51782
+chtFit,"Data",7.64,67.36681
+chtFit,"Data",7.687,69.47958
+chtFit,"Data",7.734,71.94599
+chtFit,"Data",7.781,74.46008
+chtFit,"Data",7.828,76.6408
+chtFit,"Data",7.875,78.60483
+chtFit,"Data",7.922,79.88144
+chtFit,"Data",7.968,80.52906
+chtFit,"Data",8.015,80.76782
+chtFit,"Data",8.062,80.19428
+chtFit,"Data",8.109,79.09273
+chtFit,"Data",8.156,77.64798
+chtFit,"Data",8.203,75.79797
+chtFit,"Data",8.25,73.86672
+chtFit,"Data",8.297,72.24703
+chtFit,"Data",8.343,70.64768
+chtFit,"Data",8.39,69.24373
+chtFit,"Data",8.437,68.51335
+chtFit,"Data",8.484,68.22079
+chtFit,"Data",8.531,68.21281
+chtFit,"Data",8.578,68.75418
+chtFit,"Data",8.625,69.65263
+chtFit,"Data",8.672,70.78317
+chtFit,"Data",8.718,72.06458
+chtFit,"Data",8.765,73.44406
+chtFit,"Data",8.812,74.88727
+chtFit,"Data",8.859,76.00755
+chtFit,"Data",8.906,76.73573
+chtFit,"Data",8.953,77.02686
+chtFit,"Data",9,77.03391
+chtFit,"Data",9.047,76.8563
+chtFit,"Data",9.093,76.19431
+chtFit,"Data",9.14,75.58182
+chtFit,"Data",9.187,74.63715
+chtFit,"Data",9.234,73.65874
+chtFit,"Data",9.281,72.84059
+chtFit,"Data",9.328,71.94442
+chtFit,"Data",9.375,71.5441
+chtFit,"Data",9.422,71.46607
+chtFit,"Data",9.468,71.41536
+chtFit,"Data",9.515,71.56458
+chtFit,"Data",9.562,72.02594
+chtFit,"Data",9.609,72.32583
+chtFit,"Data",9.656,73.06731
+chtFit,"Data",9.703,73.54927
+chtFit,"Data",9.75,73.86255
+chtFit,"Data",9.797,74.43055
+chtFit,"Data",9.843,74.61757
+chtFit,"Data",9.89,74.55694
+chtFit,"Data",9.937,74.69972
+chtFit,"Data",9.984,74.42815
+chtFit,"Data",10.031,74.25164
+chtFit,"Data",10.078,73.95472
+chtFit,"Data",10.125,73.57953
+chtFit,"Data",10.172,73.33566
+chtFit,"Data",10.218,73.17715
+chtFit,"Data",10.265,73.07411
+chtFit,"Data",10.312,73.00714
+chtFit,"Data",10.359,72.96361
+chtFit,"Data",10.406,73.1175
+chtFit,"Data",10.453,73.03534
+chtFit,"Data",10.5,73.34631
+chtFit,"Data",10.547,73.36625
+chtFit,"Data",10.593,73.5614
+chtFit,"Data",10.64,73.68825
+chtFit,"Data",10.687,73.58851
+chtFit,"Data",10.734,73.52368
+chtFit,"Data",10.781,73.66373
+chtFit,"Data",10.828,73.57258
+chtFit,"Data",10.875,73.33114
+chtFit,"Data",10.922,73.35639
+chtFit,"Data",10.968,73.37281
+chtFit,"Data",11.015,73.38348
+chtFit,"Data",11.062,73.5726
+chtFit,"Data",11.109,73.33115
+chtFit,"Data",11.156,73.3564
+chtFit,"Data",11.203,73.37281
+chtFit,"Data",11.25,73.38348
+chtFit,"Data",11.297,73.39041
+chtFit,"Data",11.343,73.57711
+chtFit,"Data",11.39,73.51627
+chtFit,"Data",11.437,73.65891
+chtFit,"Data",11.484,73.56944
+chtFit,"Data",11.531,73.51129
+chtFit,"Data",11.578,73.65568
+chtFit,"Data",11.625,73.56734
+chtFit,"Data",11.672,73.50992
+chtFit,"Data",11.718,73.4726
+chtFit,"Data",11.765,73.26616
+chtFit,"Data",11.812,73.13197
+chtFit,"Data",11.859,73.22693
+chtFit,"Data",11.906,73.28866
+chtFit,"Data",11.953,73.32878
+chtFit,"Data",12,73.53704
+chtFit,"Data",12.047,73.49023
+chtFit,"Data",12.093,73.4598
+chtFit,"Data",12.14,73.62221
+chtFit,"Data",12.187,73.54559
+chtFit,"Data",12.234,73.3136
+chtFit,"Data",12.281,73.1628
+chtFit,"Data",12.328,73.42916
+chtFit,"Data",12.375,73.42011
+chtFit,"Data",12.422,73.41422
+chtFit,"Data",12.468,73.22821
+chtFit,"Data",12.515,73.28949
+chtFit,"Data",12.562,73.14713
+chtFit,"Data",12.609,73.23679
+chtFit,"Data",12.656,73.11288
+chtFit,"Data",12.703,73.21452
+chtFit,"Data",12.75,73.09841
+chtFit,"Data",12.797,73.3873
+chtFit,"Data",12.843,73.21071
+chtFit,"Data",12.89,73.09593
+chtFit,"Data",12.937,73.2035
+chtFit,"Data",12.984,73.09124
+chtFit,"Data",13.031,73.01827
+chtFit,"Data",13.078,73.15303
+chtFit,"Data",13.125,73.05844
+chtFit,"Data",13.172,72.81476
+chtFit,"Data",13.218,73.02075
+chtFit,"Data",13.265,73.15464
+chtFit,"Data",13.312,73.24167
+chtFit,"Data",13.359,73.29823
+chtFit,"Data",13.406,73.15282
+chtFit,"Data",13.453,73.0583
+chtFit,"Data",13.5,73.17905
+chtFit,"Data",13.547,73.07535
+chtFit,"Data",13.593,73.19013
+chtFit,"Data",13.64,73.26473
+chtFit,"Data",13.687,73.31323
+chtFit,"Data",13.734,73.16256
+chtFit,"Data",13.781,73.24682
+chtFit,"Data",13.828,73.1194
+chtFit,"Data",13.875,73.21876
+chtFit,"Data",13.922,73.28335
+chtFit,"Data",13.968,73.14314
+chtFit,"Data",14.015,73.23419
+chtFit,"Data",14.062,73.29338
+chtFit,"Data",14.109,73.33185
+chtFit,"Data",14.156,73.35685
+chtFit,"Data",14.203,73.37311
+chtFit,"Data",14.25,73.0193
+chtFit,"Data",14.297,73.1537
+chtFit,"Data",14.343,73.24105
+chtFit,"Data",14.39,73.11565
+chtFit,"Data",14.437,73.21632
+chtFit,"Data",14.484,73.28176
+chtFit,"Data",14.531,73.3243
+chtFit,"Data",14.578,73.35194
+chtFit,"Data",14.625,73.18773
+chtFit,"Data",14.672,73.08099
+chtFit,"Data",14.718,73.1938
+chtFit,"Data",14.765,72.90275
+chtFit,"Data",14.812,73.07794
+chtFit,"Data",14.859,73.19181
+chtFit,"Data",14.906,73.08364
+chtFit,"Data",14.953,73.3777
+chtFit,"Data",15,73.38666
+chtFit,"Data",15.047,73.39248
+chtFit,"Data",15.093,73.39626
+chtFit,"Data",15.14,73.39872
+chtFit,"Data",15.187,73.40032
+chtFit,"Data",15.234,73.21917
+chtFit,"Model (start)",3.281,7.22523
+chtFit,"Model (start)",3.328,7.93960320301172
+chtFit,"Model (start)",3.375,10.1766782345713
+chtFit,"Model (start)",3.422,14.2125035960078
+chtFit,"Model (start)",3.468,20.3565387552118
+chtFit,"Model (start)",3.515,28.7564062345111
+chtFit,"Model (start)",3.562,39.2801564164268
+chtFit,"Model (start)",3.609,51.5050568038686
+chtFit,"Model (start)",3.656,64.7521714878808
+chtFit,"Model (start)",3.703,78.1263940758552
+chtFit,"Model (start)",3.75,90.5738575278424
+chtFit,"Model (start)",3.797,100.977919875954
+chtFit,"Model (start)",3.843,108.304971852848
+chtFit,"Model (start)",3.89,111.795328347696
+chtFit,"Model (start)",3.937,111.151971539974
+chtFit,"Model (start)",3.984,106.632992594881
+chtFit,"Model (start)",4.031,98.9817485803957
+chtFit,"Model (start)",4.078,89.2336426466098
+chtFit,"Model (start)",4.125,78.5028062007714
+chtFit,"Model (start)",4.172,67.821235204851
+chtFit,"Model (start)",4.218,58.045483926531
+chtFit,"Model (start)",4.265,49.8185159425489
+chtFit,"Model (start)",4.312,43.5704109952316
+chtFit,"Model (start)",4.359,39.5432664249853
+chtFit,"Model (start)",4.406,37.8276396130772
+chtFit,"Model (start)",4.453,38.3983169385395
+chtFit,"Model (start)",4.5,41.1370286944087
+chtFit,"Model (start)",4.547,45.8360326046005
+chtFit,"Model (start)",4.593,52.1886673667493
+chtFit,"Model (start)",4.64,59.7795782981604
+chtFit,"Model (start)",4.687,68.0849931127192
+chtFit,"Model (start)",4.734,76.4893702968489
+chtFit,"Model (start)",4.781,84.3223894838634
+chtFit,"Model (start)",4.828,90.9176150042491
+chtFit,"Model (start)",4.875,95.6895796976094
+chtFit,"Model (start)",4.922,98.2185228361569
+chtFit,"Model (start)",4.968,98.3223367208671
+chtFit,"Model (start)",5.015,96.0904655058355
+chtFit,"Model (start)",5.062,91.8641691732575
+chtFit,"Model (start)",5.109,86.1696186964367
+chtFit,"Model (start)",5.156,79.6283166470882
+chtFit,"Model (start)",5.203,72.8711334663335
+chtFit,"Model (start)",5.25,66.4720501182271
+chtFit,"Model (start)",5.297,60.9063830899475
+chtFit,"Model (start)",5.343,56.5311808092926
+chtFit,"Model (start)",5.39,53.5822222214547
+chtFit,"Model (start)",5.437,52.1810544654677
+chtFit,"Model (start)",5.484,52.345926198535
+chtFit,"Model (start)",5.531,54.0020405566116
+chtFit,"Model (start)",5.578,56.9891306905107
+chtFit,"Model (start)",5.625,61.0672869024683
+chtFit,"Model (start)",5.672,65.9240735910602
+chtFit,"Model (start)",5.718,71.1865878747735
+chtFit,"Model (start)",5.765,76.441416546933
+chtFit,"Model (start)",5.812,81.2638579363816
+chtFit,"Model (start)",5.859,85.2554893840757
+chtFit,"Model (start)",5.906,88.086302645844
+chtFit,"Model (start)",5.953,89.5346230737062
+chtFit,"Model (start)",6,89.5160493453875
+chtFit,"Model (start)",6.047,88.0934794452025
+chtFit,"Model (start)",6.093,85.4648066713077
+chtFit,"Model (start)",6.14,81.931413823689
+chtFit,"Model (start)",6.187,77.8556984635792
+chtFit,"Model (start)",6.234,73.6171524126594
+chtFit,"Model (start)",6.281,69.5743897057706
+chtFit,"Model (start)",6.328,66.0370018273534
+chtFit,"Model (start)",6.375,63.2479482470651
+chtFit,"Model (start)",6.422,61.3750771949656
+chtFit,"Model (start)",6.468,60.5093585827471
+chtFit,"Model (start)",6.515,60.6673162196091
+chtFit,"Model (start)",6.562,61.795737319065
+chtFit,"Model (start)",6.609,63.7777278484886
+chtFit,"Model (start)",6.656,66.4402167949878
+chtFit,"Model (start)",6.703,69.5637384188689
+chtFit,"Model (start)",6.75,72.8955170513608
+chtFit,"Model (start)",6.797,76.166503690422
+chtFit,"Model (start)",6.843,79.1121589329067
+chtFit,"Model (start)",6.89,81.49561211629
+chtFit,"Model (start)",6.937,83.1306072320734
+chtFit,"Model (start)",6.984,83.9007508380008
+chtFit,"Model (start)",7.031,83.771469910166
+chtFit,"Model (start)",7.078,82.7920988067877
+chtFit,"Model (start)",7.125,81.0875165129682
+chtFit,"Model (start)",7.172,78.8410567939693
+chtFit,"Model (start)",7.218,76.2721089889396
+chtFit,"Model (start)",7.265,73.6123571174226
+chtFit,"Model (start)",7.312,71.0840286881162
+chtFit,"Model (start)",7.359,68.8823260194348
+chtFit,"Model (start)",7.406,67.162928051278
+chtFit,"Model (start)",7.453,66.0344359993128
+chtFit,"Model (start)",7.5,65.5550380451566
+chtFit,"Model (start)",7.547,65.732483441674
+chtFit,"Model (start)",7.593,66.5265922441663
+chtFit,"Model (start)",7.64,67.8538396953042
+chtFit,"Model (start)",7.687,69.5938823325889
+chtFit,"Model (start)",7.734,71.5980942816538
+chtFit,"Model (start)",7.781,73.7001695090386
+chtFit,"Model (start)",7.828,75.7286023269431
+chtFit,"Model (start)",7.875,77.5204352831629
+chtFit,"Model (start)",7.922,78.9351688541373
+chtFit,"Model (start)",7.968,79.8673129177471
+chtFit,"Model (start)",8.015,80.2558954434242
+chtFit,"Model (start)",8.062,80.0894631437014
+chtFit,"Model (start)",8.109,79.4057358285926
+chtFit,"Model (start)",8.156,78.285975016068
+chtFit,"Model (start)",8.203,76.8450343232394
+chtFit,"Model (start)",8.25,75.2186999932835
+chtFit,"Model (start)",8.297,73.5501486482882
+chtFit,"Model (start)",8.343,71.9771614922682
+chtFit,"Model (start)",8.39,70.6212828752641
+chtFit,"Model (start)",8.437,69.5795778777576
+chtFit,"Model (start)",8.484,68.9191756301322
+chtFit,"Model (start)",8.531,68.6744644290049
+chtFit,"Model (start)",8.578,68.8466493131166
+chtFit,"Model (start)",8.625,69.4053623097575
+chtFit,"Model (start)",8.672,70.2920712250058
+chtFit,"Model (start)",8.718,71.4250975184155
+chtFit,"Model (start)",8.765,72.706070900608
+chtFit,"Model (start)",8.812,74.027586095598
+chtFit,"Model (start)",8.859,75.2816859953406
+chtFit,"Model (start)",8.906,76.3686070666433
+chtFit,"Model (start)",8.953,77.2050438832829
+chtFit,"Model (start)",9,77.7310881912902
+chtFit,"Model (start)",9.047,77.9150342383233
+chtFit,"Model (start)",9.093,77.7554451349588
+chtFit,"Model (start)",9.14,77.280223556715
+chtFit,"Model (start)",9.187,76.5428512252985
+chtFit,"Model (start)",9.234,75.6163531827471
+chtFit,"Model (start)",9.281,74.585811998456
+chtFit,"Model (start)",9.328,73.5403543317943
+chtFit,"Model (start)",9.375,72.565464019972
+chtFit,"Model (start)",9.422,71.7362915248551
+chtFit,"Model (start)",9.468,71.1123959525708
+chtFit,"Model (start)",9.515,70.7341327346544
+chtFit,"Model (start)",9.562,70.620725722669
+chtFit,"Model (start)",9.609,70.7699499961236
+chtFit,"Model (start)",9.656,71.1592929512953
+chtFit,"Model (start)",9.703,71.7484348324453
+chtFit,"Model (start)",9.75,72.4828705492876
+chtFit,"Model (start)",9.797,73.2984619610048
+chtFit,"Model (start)",9.843,74.1266544248622
+chtFit,"Model (start)",9.89,74.9000177953271
+chtFit,"Model (start)",9.937,75.5576975478516
+chtFit,"Model (start)",9.984,76.0503118388007
+chtFit,"Model (start)",10.031,76.3438313196913
+chtFit,"Model (start)",10.078,76.4220482292136
+chtFit,"Model (start)",10.125,76.2873811020591
+chtFit,"Model (start)",10.172,75.959952763315
+chtFit,"Model (start)",10.218,75.4750870111323
+chtFit,"Model (start)",10.265,74.8795522090805
+chtFit,"Model (start)",10.312,74.2270035285329
+chtFit,"Model (start)",10.359,73.573122550542
+chtFit,"Model (start)",10.406,72.9709263294362
+chtFit,"Model (start)",10.453,72.4666367380813
+chtFit,"Model (start)",10.5,72.0963912166603
+chtFit,"Model (start)",10.547,71.8839628062775
+chtFit,"Model (start)",10.593,71.8395580457725
+chtFit,"Model (start)",10.64,71.959683750616
+chtFit,"Model (start)",10.687,72.2280169849475
+chtFit,"Model (start)",10.734,72.6171701861876
+chtFit,"Model (start)",10.781,73.0912072541903
+chtFit,"Model (start)",10.828,73.6087303405735
+chtFit,"Model (start)",10.875,74.1263194923243
+chtFit,"Model (start)",10.922,74.6020720696842
+chtFit,"Model (start)",10.968,74.9989643088621
+chtFit,"Model (start)",11.015,75.2877538227079
+chtFit,"Model (start)",11.062,75.4491679437468
+chtFit,"Model (start)",11.109,75.4751822159484
+chtFit,"Model (start)",11.156,75.3692821447749
+chtFit,"Model (start)",11.203,75.1457079783049
+chtFit,"Model (start)",11.25,74.8277900582031
+chtFit,"Model (start)",11.297,74.445573536715
+chtFit,"Model (start)",11.343,74.0329922571788
+chtFit,"Model (start)",11.39,73.6248757664493
+chtFit,"Model (start)",11.437,73.2540621763452
+chtFit,"Model (start)",11.484,72.9488506575756
+chtFit,"Model (start)",11.531,72.7309716719999
+chtFit,"Model (start)",11.578,72.6141914555032
+chtFit,"Model (start)",11.625,72.6036080266155
+chtFit,"Model (start)",11.672,72.6956437392013
+chtFit,"Model (start)",11.718,72.8786953170025
+chtFit,"Model (start)",11.765,73.1343653228739
+chtFit,"Model (start)",11.812,73.4391673253489
+chtFit,"Model (start)",11.859,73.766569552781
+chtFit,"Model (start)",11.906,74.0892191438453
+chtFit,"Model (start)",11.953,74.3811736116823
+chtFit,"Model (start)",12,74.6199614588086
+chtFit,"Model (start)",12.047,74.7883036482181
+chtFit,"Model (start)",12.093,74.8753540497331
+chtFit,"Model (start)",12.14,74.8773595553541
+chtFit,"Model (start)",12.187,74.7976955552098
+chtFit,"Model (start)",12.234,74.6462932726891
+chtFit,"Model (start)",12.281,74.4385338785922
+chtFit,"Model (start)",12.328,74.1937323989089
+chtFit,"Model (start)",12.375,73.933366289289
+chtFit,"Model (start)",12.422,73.6792164395502
+chtFit,"Model (start)",12.468,73.4515829466765
+chtFit,"Model (start)",12.515,73.2677176122134
+chtFit,"Model (start)",12.562,73.1405846191362
+chtFit,"Model (start)",12.609,73.078025236545
+chtFit,"Model (start)",12.656,73.0823658639971
+chtFit,"Model (start)",12.703,73.1504740979926
+chtFit,"Model (start)",12.75,73.2742362953862
+chtFit,"Model (start)",12.797,73.4414029127232
+chtFit,"Model (start)",12.843,73.6367249514636
+chtFit,"Model (start)",12.89,73.8432865333031
+chtFit,"Model (start)",12.937,74.0439258195581
+chtFit,"Model (start)",12.984,74.2226304634267
+chtFit,"Model (start)",13.031,74.3657959496725
+chtFit,"Model (start)",13.078,74.4632465350293
+chtFit,"Model (start)",13.125,74.5089391053055
+chtFit,"Model (start)",13.172,74.5012988304442
+chtFit,"Model (start)",13.218,74.4431693544049
+chtFit,"Model (start)",13.265,74.341395665062
+chtFit,"Model (start)",13.312,74.2060905922339
+chtFit,"Model (start)",13.359,74.0496622881619
+chtFit,"Model (start)",13.406,73.8856973314261
+chtFit,"Model (start)",13.453,73.727801029188
+chtFit,"Model (start)",13.5,73.5884933778503
+chtFit,"Model (start)",13.547,73.4782475275947
+chtFit,"Model (start)",13.593,73.4047397739011
+chtFit,"Model (start)",13.64,73.3723585638405
+chtFit,"Model (start)",13.687,73.3819970216769
+chtFit,"Model (start)",13.734,73.4311308622847
+chtFit,"Model (start)",13.781,73.5141625599751
+chtFit,"Model (start)",13.828,73.6229941696451
+chtFit,"Model (start)",13.875,73.7477759409356
+chtFit,"Model (start)",13.922,73.8777664581494
+chtFit,"Model (start)",13.968,74.0022331338597
+chtFit,"Model (start)",14.015,74.1113201109926
+chtFit,"Model (start)",14.062,74.1968144367567
+chtFit,"Model (start)",14.109,74.2527508289373
+chtFit,"Model (start)",14.156,74.2758099614414
+chtFit,"Model (start)",14.203,74.265483799522
+chtFit,"Model (start)",14.25,74.2240023697251
+chtFit,"Model (start)",14.297,74.1560373252175
+chtFit,"Model (start)",14.343,74.0682165684978
+chtFit,"Model (start)",14.39,73.9684991094649
+chtFit,"Model (start)",14.437,73.8654689316729
+chtFit,"Model (start)",14.484,73.7676103167528
+chtFit,"Model (start)",14.531,73.6826249871634
+chtFit,"Model (start)",14.578,73.616844338583
+chtFit,"Model (start)",14.625,73.5747791150815
+chtFit,"Model (start)",14.672,73.5588354693327
+chtFit,"Model (start)",14.718,73.5692117537627
+chtFit,"Model (start)",14.765,73.6039757609054
+chtFit,"Model (start)",14.812,73.6593084282022
+chtFit,"Model (start)",14.859,73.7298880158677
+chtFit,"Model (start)",14.906,73.8093790856256
+chtFit,"Model (start)",14.953,73.8909837749448
+chtFit,"Model (start)",15,73.9680092939958
+chtFit,"Model (start)",15.047,74.0344055496344
+chtFit,"Model (start)",15.093,74.0852303961187
+chtFit,"Model (start)",15.14,74.1170070232964
+chtFit,"Model (start)",15.187,74.1279478928522
+chtFit,"Model (start)",15.234,74.1180315737593
+chtFit,"Model (current)",3.281,7.22523
+chtFit,"Model (current)",3.328,7.93960320301172
+chtFit,"Model (current)",3.375,10.1766782345713
+chtFit,"Model (current)",3.422,14.2125035960078
+chtFit,"Model (current)",3.468,20.3565387552118
+chtFit,"Model (current)",3.515,28.7564062345111
+chtFit,"Model (current)",3.562,39.2801564164268
+chtFit,"Model (current)",3.609,51.5050568038686
+chtFit,"Model (current)",3.656,64.7521714878808
+chtFit,"Model (current)",3.703,78.1263940758552
+chtFit,"Model (current)",3.75,90.5738575278424
+chtFit,"Model (current)",3.797,100.977919875954
+chtFit,"Model (current)",3.843,108.304971852848
+chtFit,"Model (current)",3.89,111.795328347696
+chtFit,"Model (current)",3.937,111.151971539974
+chtFit,"Model (current)",3.984,106.632992594881
+chtFit,"Model (current)",4.031,98.9817485803957
+chtFit,"Model (current)",4.078,89.2336426466098
+chtFit,"Model (current)",4.125,78.5028062007714
+chtFit,"Model (current)",4.172,67.821235204851
+chtFit,"Model (current)",4.218,58.045483926531
+chtFit,"Model (current)",4.265,49.8185159425489
+chtFit,"Model (current)",4.312,43.5704109952316
+chtFit,"Model (current)",4.359,39.5432664249853
+chtFit,"Model (current)",4.406,37.8276396130772
+chtFit,"Model (current)",4.453,38.3983169385395
+chtFit,"Model (current)",4.5,41.1370286944087
+chtFit,"Model (current)",4.547,45.8360326046005
+chtFit,"Model (current)",4.593,52.1886673667493
+chtFit,"Model (current)",4.64,59.7795782981604
+chtFit,"Model (current)",4.687,68.0849931127192
+chtFit,"Model (current)",4.734,76.4893702968489
+chtFit,"Model (current)",4.781,84.3223894838634
+chtFit,"Model (current)",4.828,90.9176150042491
+chtFit,"Model (current)",4.875,95.6895796976094
+chtFit,"Model (current)",4.922,98.2185228361569
+chtFit,"Model (current)",4.968,98.3223367208671
+chtFit,"Model (current)",5.015,96.0904655058355
+chtFit,"Model (current)",5.062,91.8641691732575
+chtFit,"Model (current)",5.109,86.1696186964367
+chtFit,"Model (current)",5.156,79.6283166470882
+chtFit,"Model (current)",5.203,72.8711334663335
+chtFit,"Model (current)",5.25,66.4720501182271
+chtFit,"Model (current)",5.297,60.9063830899475
+chtFit,"Model (current)",5.343,56.5311808092926
+chtFit,"Model (current)",5.39,53.5822222214547
+chtFit,"Model (current)",5.437,52.1810544654677
+chtFit,"Model (current)",5.484,52.345926198535
+chtFit,"Model (current)",5.531,54.0020405566116
+chtFit,"Model (current)",5.578,56.9891306905107
+chtFit,"Model (current)",5.625,61.0672869024683
+chtFit,"Model (current)",5.672,65.9240735910602
+chtFit,"Model (current)",5.718,71.1865878747735
+chtFit,"Model (current)",5.765,76.441416546933
+chtFit,"Model (current)",5.812,81.2638579363816
+chtFit,"Model (current)",5.859,85.2554893840757
+chtFit,"Model (current)",5.906,88.086302645844
+chtFit,"Model (current)",5.953,89.5346230737062
+chtFit,"Model (current)",6,89.5160493453875
+chtFit,"Model (current)",6.047,88.0934794452025
+chtFit,"Model (current)",6.093,85.4648066713077
+chtFit,"Model (current)",6.14,81.931413823689
+chtFit,"Model (current)",6.187,77.8556984635792
+chtFit,"Model (current)",6.234,73.6171524126594
+chtFit,"Model (current)",6.281,69.5743897057706
+chtFit,"Model (current)",6.328,66.0370018273534
+chtFit,"Model (current)",6.375,63.2479482470651
+chtFit,"Model (current)",6.422,61.3750771949656
+chtFit,"Model (current)",6.468,60.5093585827471
+chtFit,"Model (current)",6.515,60.6673162196091
+chtFit,"Model (current)",6.562,61.795737319065
+chtFit,"Model (current)",6.609,63.7777278484886
+chtFit,"Model (current)",6.656,66.4402167949878
+chtFit,"Model (current)",6.703,69.5637384188689
+chtFit,"Model (current)",6.75,72.8955170513608
+chtFit,"Model (current)",6.797,76.166503690422
+chtFit,"Model (current)",6.843,79.1121589329067
+chtFit,"Model (current)",6.89,81.49561211629
+chtFit,"Model (current)",6.937,83.1306072320734
+chtFit,"Model (current)",6.984,83.9007508380008
+chtFit,"Model (current)",7.031,83.771469910166
+chtFit,"Model (current)",7.078,82.7920988067877
+chtFit,"Model (current)",7.125,81.0875165129682
+chtFit,"Model (current)",7.172,78.8410567939693
+chtFit,"Model (current)",7.218,76.2721089889396
+chtFit,"Model (current)",7.265,73.6123571174226
+chtFit,"Model (current)",7.312,71.0840286881162
+chtFit,"Model (current)",7.359,68.8823260194348
+chtFit,"Model (current)",7.406,67.162928051278
+chtFit,"Model (current)",7.453,66.0344359993128
+chtFit,"Model (current)",7.5,65.5550380451566
+chtFit,"Model (current)",7.547,65.732483441674
+chtFit,"Model (current)",7.593,66.5265922441663
+chtFit,"Model (current)",7.64,67.8538396953042
+chtFit,"Model (current)",7.687,69.5938823325889
+chtFit,"Model (current)",7.734,71.5980942816538
+chtFit,"Model (current)",7.781,73.7001695090386
+chtFit,"Model (current)",7.828,75.7286023269431
+chtFit,"Model (current)",7.875,77.5204352831629
+chtFit,"Model (current)",7.922,78.9351688541373
+chtFit,"Model (current)",7.968,79.8673129177471
+chtFit,"Model (current)",8.015,80.2558954434242
+chtFit,"Model (current)",8.062,80.0894631437014
+chtFit,"Model (current)",8.109,79.4057358285926
+chtFit,"Model (current)",8.156,78.285975016068
+chtFit,"Model (current)",8.203,76.8450343232394
+chtFit,"Model (current)",8.25,75.2186999932835
+chtFit,"Model (current)",8.297,73.5501486482882
+chtFit,"Model (current)",8.343,71.9771614922682
+chtFit,"Model (current)",8.39,70.6212828752641
+chtFit,"Model (current)",8.437,69.5795778777576
+chtFit,"Model (current)",8.484,68.9191756301322
+chtFit,"Model (current)",8.531,68.6744644290049
+chtFit,"Model (current)",8.578,68.8466493131166
+chtFit,"Model (current)",8.625,69.4053623097575
+chtFit,"Model (current)",8.672,70.2920712250058
+chtFit,"Model (current)",8.718,71.4250975184155
+chtFit,"Model (current)",8.765,72.706070900608
+chtFit,"Model (current)",8.812,74.027586095598
+chtFit,"Model (current)",8.859,75.2816859953406
+chtFit,"Model (current)",8.906,76.3686070666433
+chtFit,"Model (current)",8.953,77.2050438832829
+chtFit,"Model (current)",9,77.7310881912902
+chtFit,"Model (current)",9.047,77.9150342383233
+chtFit,"Model (current)",9.093,77.7554451349588
+chtFit,"Model (current)",9.14,77.280223556715
+chtFit,"Model (current)",9.187,76.5428512252985
+chtFit,"Model (current)",9.234,75.6163531827471
+chtFit,"Model (current)",9.281,74.585811998456
+chtFit,"Model (current)",9.328,73.5403543317943
+chtFit,"Model (current)",9.375,72.565464019972
+chtFit,"Model (current)",9.422,71.7362915248551
+chtFit,"Model (current)",9.468,71.1123959525708
+chtFit,"Model (current)",9.515,70.7341327346544
+chtFit,"Model (current)",9.562,70.620725722669
+chtFit,"Model (current)",9.609,70.7699499961236
+chtFit,"Model (current)",9.656,71.1592929512953
+chtFit,"Model (current)",9.703,71.7484348324453
+chtFit,"Model (current)",9.75,72.4828705492876
+chtFit,"Model (current)",9.797,73.2984619610048
+chtFit,"Model (current)",9.843,74.1266544248622
+chtFit,"Model (current)",9.89,74.9000177953271
+chtFit,"Model (current)",9.937,75.5576975478516
+chtFit,"Model (current)",9.984,76.0503118388007
+chtFit,"Model (current)",10.031,76.3438313196913
+chtFit,"Model (current)",10.078,76.4220482292136
+chtFit,"Model (current)",10.125,76.2873811020591
+chtFit,"Model (current)",10.172,75.959952763315
+chtFit,"Model (current)",10.218,75.4750870111323
+chtFit,"Model (current)",10.265,74.8795522090805
+chtFit,"Model (current)",10.312,74.2270035285329
+chtFit,"Model (current)",10.359,73.573122550542
+chtFit,"Model (current)",10.406,72.9709263294362
+chtFit,"Model (current)",10.453,72.4666367380813
+chtFit,"Model (current)",10.5,72.0963912166603
+chtFit,"Model (current)",10.547,71.8839628062775
+chtFit,"Model (current)",10.593,71.8395580457725
+chtFit,"Model (current)",10.64,71.959683750616
+chtFit,"Model (current)",10.687,72.2280169849475
+chtFit,"Model (current)",10.734,72.6171701861876
+chtFit,"Model (current)",10.781,73.0912072541903
+chtFit,"Model (current)",10.828,73.6087303405735
+chtFit,"Model (current)",10.875,74.1263194923243
+chtFit,"Model (current)",10.922,74.6020720696842
+chtFit,"Model (current)",10.968,74.9989643088621
+chtFit,"Model (current)",11.015,75.2877538227079
+chtFit,"Model (current)",11.062,75.4491679437468
+chtFit,"Model (current)",11.109,75.4751822159484
+chtFit,"Model (current)",11.156,75.3692821447749
+chtFit,"Model (current)",11.203,75.1457079783049
+chtFit,"Model (current)",11.25,74.8277900582031
+chtFit,"Model (current)",11.297,74.445573536715
+chtFit,"Model (current)",11.343,74.0329922571788
+chtFit,"Model (current)",11.39,73.6248757664493
+chtFit,"Model (current)",11.437,73.2540621763452
+chtFit,"Model (current)",11.484,72.9488506575756
+chtFit,"Model (current)",11.531,72.7309716719999
+chtFit,"Model (current)",11.578,72.6141914555032
+chtFit,"Model (current)",11.625,72.6036080266155
+chtFit,"Model (current)",11.672,72.6956437392013
+chtFit,"Model (current)",11.718,72.8786953170025
+chtFit,"Model (current)",11.765,73.1343653228739
+chtFit,"Model (current)",11.812,73.4391673253489
+chtFit,"Model (current)",11.859,73.766569552781
+chtFit,"Model (current)",11.906,74.0892191438453
+chtFit,"Model (current)",11.953,74.3811736116823
+chtFit,"Model (current)",12,74.6199614588086
+chtFit,"Model (current)",12.047,74.7883036482181
+chtFit,"Model (current)",12.093,74.8753540497331
+chtFit,"Model (current)",12.14,74.8773595553541
+chtFit,"Model (current)",12.187,74.7976955552098
+chtFit,"Model (current)",12.234,74.6462932726891
+chtFit,"Model (current)",12.281,74.4385338785922
+chtFit,"Model (current)",12.328,74.1937323989089
+chtFit,"Model (current)",12.375,73.933366289289
+chtFit,"Model (current)",12.422,73.6792164395502
+chtFit,"Model (current)",12.468,73.4515829466765
+chtFit,"Model (current)",12.515,73.2677176122134
+chtFit,"Model (current)",12.562,73.1405846191362
+chtFit,"Model (current)",12.609,73.078025236545
+chtFit,"Model (current)",12.656,73.0823658639971
+chtFit,"Model (current)",12.703,73.1504740979926
+chtFit,"Model (current)",12.75,73.2742362953862
+chtFit,"Model (current)",12.797,73.4414029127232
+chtFit,"Model (current)",12.843,73.6367249514636
+chtFit,"Model (current)",12.89,73.8432865333031
+chtFit,"Model (current)",12.937,74.0439258195581
+chtFit,"Model (current)",12.984,74.2226304634267
+chtFit,"Model (current)",13.031,74.3657959496725
+chtFit,"Model (current)",13.078,74.4632465350293
+chtFit,"Model (current)",13.125,74.5089391053055
+chtFit,"Model (current)",13.172,74.5012988304442
+chtFit,"Model (current)",13.218,74.4431693544049
+chtFit,"Model (current)",13.265,74.341395665062
+chtFit,"Model (current)",13.312,74.2060905922339
+chtFit,"Model (current)",13.359,74.0496622881619
+chtFit,"Model (current)",13.406,73.8856973314261
+chtFit,"Model (current)",13.453,73.727801029188
+chtFit,"Model (current)",13.5,73.5884933778503
+chtFit,"Model (current)",13.547,73.4782475275947
+chtFit,"Model (current)",13.593,73.4047397739011
+chtFit,"Model (current)",13.64,73.3723585638405
+chtFit,"Model (current)",13.687,73.3819970216769
+chtFit,"Model (current)",13.734,73.4311308622847
+chtFit,"Model (current)",13.781,73.5141625599751
+chtFit,"Model (current)",13.828,73.6229941696451
+chtFit,"Model (current)",13.875,73.7477759409356
+chtFit,"Model (current)",13.922,73.8777664581494
+chtFit,"Model (current)",13.968,74.0022331338597
+chtFit,"Model (current)",14.015,74.1113201109926
+chtFit,"Model (current)",14.062,74.1968144367567
+chtFit,"Model (current)",14.109,74.2527508289373
+chtFit,"Model (current)",14.156,74.2758099614414
+chtFit,"Model (current)",14.203,74.265483799522
+chtFit,"Model (current)",14.25,74.2240023697251
+chtFit,"Model (current)",14.297,74.1560373252175
+chtFit,"Model (current)",14.343,74.0682165684978
+chtFit,"Model (current)",14.39,73.9684991094649
+chtFit,"Model (current)",14.437,73.8654689316729
+chtFit,"Model (current)",14.484,73.7676103167528
+chtFit,"Model (current)",14.531,73.6826249871634
+chtFit,"Model (current)",14.578,73.616844338583
+chtFit,"Model (current)",14.625,73.5747791150815
+chtFit,"Model (current)",14.672,73.5588354693327
+chtFit,"Model (current)",14.718,73.5692117537627
+chtFit,"Model (current)",14.765,73.6039757609054
+chtFit,"Model (current)",14.812,73.6593084282022
+chtFit,"Model (current)",14.859,73.7298880158677
+chtFit,"Model (current)",14.906,73.8093790856256
+chtFit,"Model (current)",14.953,73.8909837749448
+chtFit,"Model (current)",15,73.9680092939958
+chtFit,"Model (current)",15.047,74.0344055496344
+chtFit,"Model (current)",15.093,74.0852303961187
+chtFit,"Model (current)",15.14,74.1170070232964
+chtFit,"Model (current)",15.187,74.1279478928522
+chtFit,"Model (current)",15.234,74.1180315737593
+chtJ,"J",0,0.0950848018907877
+chtJ,"RMSE (right axis)",0,1.56161222638628
+chtParam,"c (N m s/rad)",0,0.313636
+chtParam,"k1 (N m)",0,-3.36975
+chtParam,"k2 (1/rad)",0,7.20252
+chtParam,"k3 (N m)",0,-2.24673
+chtParam,"k4 (1/rad)",0,1.73095
+chtParam,"phi1 (rad)",0,0.174532925199433
+chtParam,"phi2 (rad)",0,1.22173047639603

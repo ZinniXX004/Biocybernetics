@@ -1,0 +1,116 @@
+C1 data file passsive2 (1).DAT
+C1 samples 1192, skipped lines 0, t = 0 to 55.828 s
+C1 steps of 0.046 s: 149, of 0.047 s: 1042, mean period 0.04687489505 s, 3/64 s = 0.046875
+[PASS] C1 samples = 1192
+[PASS] C1 every step is 0.046 or 0.047 s = 1191
+[PASS] C1 mean period - 3/64 s = -1.0495382E-7
+C1 trial 1: release sample 70 at t = 3.281 s, theta0 = 7.22523 deg, 256 samples
+C1 trial 2: release sample 497 at t = 23.297 s, theta0 = 8.55942 deg, 256 samples
+C1 trial 3: release sample 910 at t = 42.656 s, theta0 = 5.30839 deg, 256 samples
+[PASS] C1 trials found = 3
+[PASS] C1 releases at samples 70, 497, 910 = 70
+C2 BW 60 kg, BH 170 cm: m = 3.66 kg, L = 0.4182 m, lc = 0.253429 m, I = 0.345799 kg m^2, m g lc = 9.09927 N m
+C2 small oscillation about 73 deg without passive torque: period 1.2525 s (data about 1.03 s)
+[PASS] C2 m = 0.061 BW = 3.66
+[PASS] C2 I = m (0.735 L)^2 = 0.34579907
+C2 BW 74 kg, BH 171 cm: m = 4.514 kg, L = 0.42066 m, lc = 0.25492 m, I = 0.431518 kg m^2, m g lc = 11.2885 N m
+C3 h = T/1 = 0.0468749 s: max |theta - theta(T/64)| = 0.02306 deg
+C3 h = T/2 = 0.0234374 s: max |theta - theta(T/64)| = 0.001499 deg
+C3 h = T/4 = 0.0117187 s: max |theta - theta(T/64)| = 0.00009521 deg
+[PASS] C3 h = T/4 error below 0.001 deg = 0.000095213882
+[PASS] C3 error ratio T/2 to T/4 (fourth order: 16) = 15.745745
+C4 gravity only: E = 1/2 I theta'^2 - m g lc sin(theta), E(0) = -1.1444166 J, swing up to 172.775 deg
+[PASS] C4 max |E - E(0)| / |E(0)| over 12 s = 3.035089E-6
+C5 d theta / d c: max |s| = 1.20466, max |s - finite difference| / max |s| = 7E-10
+C5 d theta / d k1: max |s| = 0.148435, max |s - finite difference| / max |s| = 1.69E-9
+C5 d theta / d k2: max |s| = 0.00592121, max |s - finite difference| / max |s| = 1.46E-8
+C5 d theta / d k3: max |s| = 0.273243, max |s - finite difference| / max |s| = 1.08E-9
+C5 d theta / d k4: max |s| = 0.556109, max |s - finite difference| / max |s| = 4.54E-10
+C5 d theta / d phi1: max |s| = 3.60163, max |s - finite difference| / max |s| = 1.6E-10
+C5 d theta / d phi2: max |s| = 1.06218, max |s - finite difference| / max |s| = 6.45E-10
+[PASS] C5 sensitivities match finite differences (relative) = 1.4579373E-8
+[PASS] C6 s_phi1 = k1 k2 s_k1 (relative) = 7.3981457E-16
+[PASS] C6 s_phi2 = -k3 k4 s_k3 (relative) = 5.8794266E-16
+C7 k3 = +2 (literal sign, flexion-assisting): Ok = FALSE, samples 12 of 256, The simulation left the plausible range at t = 0.551 s (|theta| > 10 rad, |theta'| > 1000 rad/s or a value that is not finite).
+[PASS] C7 k3 > 0: no exception and the run is stopped = 12
+C7 k4 = 400: clamped exponentials 1, Ok = FALSE, samples 8
+[PASS] C7 exponent limit used without an exception = 1
+C8 start: c = 0.5, k1 = 0.1, k2 = 5, k3 = -1, k4 = 3, phi1 = 10 deg, phi2 = 70 deg
+C8 J0 = 3.2419049 rad^2, RMSE0 = 9.11838 deg
+C8 converged after 172 iterations (172 accepted, 0 rejected)
+C8 result: c = 0.313654, k1 = -3.36892, k2 = 7.20874, k3 = -2.24694, k4 = 1.73071, phi1 = 10 deg, phi2 = 70 deg
+C8 J = 0.095084827 rad^2, RMSE = 1.56161 deg, max |e| = 5.54634 deg
+[PASS] C8 converged = 172
+[PASS] C8 RMSE below 2 deg = 1.5616124
+[PASS] C8 J decreased monotonically = 0.029329924
+[PASS] C8 k3 < 0 (flexion-resisting term) = -2.2469363
+C9 trial 2: converged, 126 iterations, J = 0.1236449, RMSE = 1.7808 deg
+C9   c = 0.304421, k1 = -3.93491, k2 = 8.76264, k3 = -2.2329, k4 = 1.73546, phi1 = 10 deg, phi2 = 70 deg
+[PASS] C9 trial 2 RMSE below 3 deg = 1.7807611
+C9 trial 3: converged, 775 iterations, J = 0.1063437, RMSE = 1.6515 deg
+C9   c = 0.331491, k1 = -3.25656, k2 = 5.9976, k3 = -2.31269, k4 = 1.72366, phi1 = 10 deg, phi2 = 70 deg
+[PASS] C9 trial 3 RMSE below 3 deg = 1.6514805
+C9 all three trials: converged, 3466 iterations, J = 0.3587459, RMSE = 1.7513 deg
+C9   c = 0.314883, k1 = -3.38149, k2 = 5.61065, k3 = -2.25286, k4 = 1.74716, phi1 = 10 deg, phi2 = 70 deg
+[PASS] C9 all three trials RMSE below 3 deg = 1.7512594
+C10 BW 74 kg, BH 170 cm with c, k1, k3 of BW 60 kg times 74/60: J = 0.09508482667 (BW 60 kg: 0.09508482667)
+[PASS] C10 same J after scaling c, k1, k3 with the body weight (relative difference) = 1.0151375E-11
+C10 BW 74 kg, BH 171 cm (own case), default start: converged, 153 iterations, RMSE = 1.5804 deg
+C10   c = 0.391311, k1 = -4.16013, k2 = 7.26174, k3 = -2.77987, k4 = 1.75816, phi1 = 10 deg, phi2 = 70 deg
+C10   ratios to BW 60 kg, BH 170 cm: c 1.2476, k3 1.2372, k4 1.0159 (mass ratio 74/60 = 1.2333)
+C11 seven parameters: maximum iterations, 5000 iterations, RMSE = 1.5625 deg
+C11   c = 0.312984, k1 = -0.457107, k2 = 6.77518, k3 = -1.51958, k4 = 1.73676, phi1 = 26.9281 deg, phi2 = 57.1427 deg
+C11   k1 exp(k2 phi1) = -11.0386, k3 exp(-k4 phi2) = -0.268826
+C12 scaled, mu0 = 0.05: maximum iterations, 5000 iterations (0 rejected), J = 0.113932, RMSE = 1.7094 deg, k1 = -3.503, k2 = 3.825
+C12 scaled, mu0 = 0.5: converged, 172 iterations (0 rejected), J = 0.0950848, RMSE = 1.5616 deg, k1 = -3.369, k2 = 7.209
+C12 scaled, mu0 = 5: converged, 278 iterations (4 rejected), J = 0.115726, RMSE = 1.7228 deg, k1 = -0.2318, k2 = 72.91
+C12 scaled, mu0 = 50: converged, 264 iterations (7 rejected), J = 0.0950849, RMSE = 1.5616 deg, k1 = -3.369, k2 = 7.21
+C12 scaled, mu0 = 500: converged, 219 iterations (11 rejected), J = 0.115646, RMSE = 1.7222 deg, k1 = -0.244, k2 = 71.82
+C12 plain, mu0 = 0.001: maximum iterations, 5000 iterations (0 rejected), J = 0.450107, RMSE = 3.3976 deg
+C12 plain, mu0 = 0.01: maximum iterations, 5000 iterations (0 rejected), J = 0.150289, RMSE = 1.9633 deg
+C12 plain, mu0 = 0.1: maximum iterations, 5000 iterations (2 rejected), J = 0.0990892, RMSE = 1.5942 deg
+C13 sheet form dy/df = t cos(2 pi f t), mu0 = 2.8, tau = 43: f = 1.68 Hz, within 1 % from sample 28
+[PASS] C13 sheet form reaches 1.68 Hz = 1.68
+C13 exact form 2 pi t cos(2 pi f t), same mu0: f = 17.9433 Hz (step 2 pi larger)
+[PASS] C13 exact form with the same mu0 misses 1.68 Hz = 17.943291
+C13 exact form, mu0 = 2.8 / (2 pi): f = 1.68 Hz, within 1 % from sample 28
+[PASS] C13 exact form with mu0 / (2 pi) reaches 1.68 Hz = 1.68
+C14 earlier formulation: m = 1.04 kg, l = 0.517 m, denominator = 0.16216 kg m^2 = 7/12 m l^2 (m l^2/3 = 0.09266)
+C14 replay with the reported parameters: RMSE = 10.764 deg over 305 samples, start error 9.914 deg, final theta_v = 16.17 deg
+[PASS] C15 rest angle of the model found (deg) = 73.87559
+C15 rest angle: model 73.8756 deg, data (last 2 s of trial 1) 73.2252 deg
+[PASS] C15 model rest angle within 1 deg of the data = 0.65034482
+[PASS] C15 pose at 90 deg: ankle straight below the knee (|x| < 1e-12 m) = 0
+[PASS] C15 pose at 90 deg: ankle depth = L (m) = 0.4182
+[PASS] C15 pose at 0 deg: centre of mass at lc in front of the knee (m) = 0.2534292
+[PASS] C15 pose at 0 deg: toes point up (foot direction y) = 1
+C16 file of the identified parameters (12 lines):
+C16   # Passive knee torque parameters (Equation 1.4), Biocybernetics Assignment 5
+C16   # tau_p = -c theta' + k1 exp(-k2 (theta - phi1)) + k3 exp(k4 (theta - phi2)), theta from the horizontal
+C16   # test comment
+C16   c (N m s/rad)=0.313653719875
+C16   k1 (N m)=-3.3689170482
+C16   k2 (1/rad)=7.20873533243
+C16   k3 (N m)=-2.24693625947
+C16   k4 (1/rad)=1.73070662748
+C16   phi1 (deg)=10
+C16   phi2 (deg)=70
+C16   Body weight BW (kg)=60
+C16   Body height BH (cm)=170
+[PASS] C16 round trip: all seven read back (largest relative difference) = 2.6191849E-12
+[PASS] C16 round trip: subject read back (BW kg) = 60
+C16 earlier file: 7 of 7 parameters read. earlier keys True, phi1 = 13.743896 deg
+[PASS] C16 earlier keys C, phase_1 and phase_2 read (phi1 in deg) = 13.743896
+C16 partial file: 1 of 7 parameters read (the others keep their current value).
+[PASS] C16 partial file: k1 read, the others keep the start values = 0.25
+C16 broken file: Lines that are not valid numbers: "k2=abc"
+[PASS] C16 broken number is refused = 0
+C16 file without parameters: No parameter (c, k1, k2, k3, k4, phi1, phi2) was found in the file.
+[PASS] C16 file without parameters is refused = 0
+[PASS] C17 pass index after 1 s at x1 (T = 3/64 s) = 21
+[PASS] C17 pass index after 1 s at x20 is capped at the pass length = 256
+[PASS] C17 pass index for a zero period is 0 = 0
+C17 real time x20: 172 passes, 6880 ticks of 15 ms (103.2 s), converged, RMSE = 1.56161 deg
+[PASS] C17 one iteration per pass: same parameters as the batch run (largest difference) = 0
+
+Failed checks: 0

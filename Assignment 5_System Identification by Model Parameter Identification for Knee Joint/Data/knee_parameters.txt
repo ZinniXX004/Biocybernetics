@@ -1,0 +1,14 @@
+﻿# Passive knee torque parameters (Equation 1.4), Biocybernetics Assignment 5
+# tau_p = -c theta' + k1 exp(-k2 (theta - phi1)) + k3 exp(k4 (theta - phi2)), theta from the horizontal
+# Saved 2026-11-30 01:26:45
+# Last result for these values: J = 0.10070076 rad^2, RMSE = 1.6071 deg over 256 samples
+# Identification: stopped by the user after 48 iterations (48 accepted, 0 rejected), J0 = 3.241905 -> J = 0.1007008 rad^2 (3.11 %), last mu = 0.4776. Real-time run stopped by the user after 48 iterations.
+c (N m s/rad)=0.320267390814
+k1 (N m)=-2.9682266244
+k2 (1/rad)=12.2209233549
+k3 (N m)=-2.28425950654
+k4 (1/rad)=1.68232888305
+phi1 (deg)=10
+phi2 (deg)=70
+Body weight BW (kg)=60
+Body height BH (cm)=170

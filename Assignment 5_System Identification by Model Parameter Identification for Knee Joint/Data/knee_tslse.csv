@@ -1,0 +1,1401 @@
+﻿chart,series,x,y
+chtLseOut,"System x = sin(2 pi f_sys t)",0,0
+chtLseOut,"System x = sin(2 pi f_sys t)",1,0.105361595203898
+chtLseOut,"System x = sin(2 pi f_sys t)",2,0.209550300245641
+chtLseOut,"System x = sin(2 pi f_sys t)",3,0.311406281630728
+chtLseOut,"System x = sin(2 pi f_sys t)",4,0.409795673852549
+chtLseOut,"System x = sin(2 pi f_sys t)",5,0.503623201635761
+chtLseOut,"System x = sin(2 pi f_sys t)",6,0.591844372591429
+chtLseOut,"System x = sin(2 pi f_sys t)",7,0.673477104554725
+chtLseOut,"System x = sin(2 pi f_sys t)",8,0.747612658169107
+chtLseOut,"System x = sin(2 pi f_sys t)",9,0.813425753014968
+chtLseOut,"System x = sin(2 pi f_sys t)",10,0.870183754669526
+chtLseOut,"System x = sin(2 pi f_sys t)",11,0.917254830427176
+chtLseOut,"System x = sin(2 pi f_sys t)",12,0.954114982890468
+chtLseOut,"System x = sin(2 pi f_sys t)",13,0.98035388313342
+chtLseOut,"System x = sin(2 pi f_sys t)",14,0.995679438502144
+chtLseOut,"System x = sin(2 pi f_sys t)",15,0.999921044203816
+chtLseOut,"System x = sin(2 pi f_sys t)",16,0.993031482487132
+chtLseOut,"System x = sin(2 pi f_sys t)",17,0.975087448272509
+chtLseOut,"System x = sin(2 pi f_sys t)",18,0.946288695380672
+chtLseOut,"System x = sin(2 pi f_sys t)",19,0.906955812863864
+chtLseOut,"System x = sin(2 pi f_sys t)",20,0.857526656193652
+chtLseOut,"System x = sin(2 pi f_sys t)",21,0.798551473033525
+chtLseOut,"System x = sin(2 pi f_sys t)",22,0.730686777856388
+chtLseOut,"System x = sin(2 pi f_sys t)",23,0.654688043595021
+chtLseOut,"System x = sin(2 pi f_sys t)",24,0.571401291682365
+chtLseOut,"System x = sin(2 pi f_sys t)",25,0.481753674101715
+chtLseOut,"System x = sin(2 pi f_sys t)",26,0.386743152287858
+chtLseOut,"System x = sin(2 pi f_sys t)",27,0.287427387774116
+chtLseOut,"System x = sin(2 pi f_sys t)",28,0.184911968255132
+chtLseOut,"System x = sin(2 pi f_sys t)",29,0.0803381001333946
+chtLseOut,"System x = sin(2 pi f_sys t)",30,-0.0251300954433372
+chtLseOut,"System x = sin(2 pi f_sys t)",31,-0.130318541632614
+chtLseOut,"System x = sin(2 pi f_sys t)",32,-0.234056275775138
+chtLseOut,"System x = sin(2 pi f_sys t)",33,-0.335188484605367
+chtLseOut,"System x = sin(2 pi f_sys t)",34,-0.432589359686321
+chtLseOut,"System x = sin(2 pi f_sys t)",35,-0.525174629961296
+chtLseOut,"System x = sin(2 pi f_sys t)",36,-0.611913631909528
+chtLseOut,"System x = sin(2 pi f_sys t)",37,-0.691840782940289
+chtLseOut,"System x = sin(2 pi f_sys t)",38,-0.764066330303045
+chtLseOut,"System x = sin(2 pi f_sys t)",39,-0.827786255856328
+chtLseOut,"System x = sin(2 pi f_sys t)",40,-0.882291226434953
+chtLseOut,"System x = sin(2 pi f_sys t)",41,-0.926974490179702
+chtLseOut,"System x = sin(2 pi f_sys t)",42,-0.961338630927143
+chtLseOut,"System x = sin(2 pi f_sys t)",43,-0.985001105469426
+chtLseOut,"System x = sin(2 pi f_sys t)",44,-0.997698502043002
+chtLseOut,"System x = sin(2 pi f_sys t)",45,-0.999289472640589
+chtLseOut,"System x = sin(2 pi f_sys t)",46,-0.989756306503741
+chtLseOut,"System x = sin(2 pi f_sys t)",47,-0.96920512727983
+chtLseOut,"System x = sin(2 pi f_sys t)",48,-0.937864711648689
+chtLseOut,"System x = sin(2 pi f_sys t)",49,-0.896083942569999
+chtLseOut,"System x = sin(2 pi f_sys t)",50,-0.844327925502015
+chtLseOut,"System x = sin(2 pi f_sys t)",51,-0.78317281082604
+chtLseOut,"System x = sin(2 pi f_sys t)",52,-0.713299380113673
+chtLseOut,"System x = sin(2 pi f_sys t)",53,-0.635485467634791
+chtLseOut,"System x = sin(2 pi f_sys t)",54,-0.550597301470401
+chtLseOut,"System x = sin(2 pi f_sys t)",55,-0.459579860621488
+chtLseOut,"System x = sin(2 pi f_sys t)",56,-0.36344635545896
+chtLseOut,"System x = sin(2 pi f_sys t)",57,-0.26326694861884
+chtLseOut,"System x = sin(2 pi f_sys t)",58,-0.160156841902182
+chtLseOut,"System x = sin(2 pi f_sys t)",59,-0.0552638617969277
+chtLseOut,"System x = sin(2 pi f_sys t)",60,0.0502443181797691
+chtLseOut,"System x = sin(2 pi f_sys t)",61,0.155193176077266
+chtLseOut,"System x = sin(2 pi f_sys t)",62,0.258414416344234
+chtLseOut,"System x = sin(2 pi f_sys t)",63,0.358758975348899
+chtLseOut,"System x = sin(2 pi f_sys t)",64,0.455109812808654
+chtLseOut,"System x = sin(2 pi f_sys t)",65,0.546394346734269
+chtLseOut,"System x = sin(2 pi f_sys t)",66,0.631596393462323
+chtLseOut,"System x = sin(2 pi f_sys t)",67,0.709767479858847
+chtLseOut,"System x = sin(2 pi f_sys t)",68,0.780037401766225
+chtLseOut,"System x = sin(2 pi f_sys t)",69,0.841623911156215
+chtLseOut,"System x = sin(2 pi f_sys t)",70,0.893841424151264
+chtLseOut,"System x = sin(2 pi f_sys t)",71,0.936108652976015
+chtLseOut,"System x = sin(2 pi f_sys t)",72,0.967955076879769
+chtLseOut,"System x = sin(2 pi f_sys t)",73,0.989026179995295
+chtLseOut,"System x = sin(2 pi f_sys t)",74,0.999087397825899
+chtLseOut,"System x = sin(2 pi f_sys t)",75,0.998026728428272
+chtLseOut,"System x = sin(2 pi f_sys t)",76,0.985855979223319
+chtLseOut,"System x = sin(2 pi f_sys t)",77,0.962710635555401
+chtLseOut,"System x = sin(2 pi f_sys t)",78,0.928848352463199
+chtLseOut,"System x = sin(2 pi f_sys t)",79,0.884646086451882
+chtLseOut,"System x = sin(2 pi f_sys t)",80,0.830595899195813
+chtLseOut,"System x = sin(2 pi f_sys t)",81,0.767299479885182
+chtLseOut,"System x = sin(2 pi f_sys t)",82,0.695461447194047
+chtLseOut,"System x = sin(2 pi f_sys t)",83,0.615881505432588
+chtLseOut,"System x = sin(2 pi f_sys t)",84,0.529445542201658
+chtLseOut,"System x = sin(2 pi f_sys t)",85,0.437115766650933
+chtLseOut,"System x = sin(2 pi f_sys t)",86,0.339919998122065
+chtLseOut,"System x = sin(2 pi f_sys t)",87,0.238940224416111
+chtLseOut,"System x = sin(2 pi f_sys t)",88,0.135300557055181
+chtLseOut,"System x = sin(2 pi f_sys t)",89,0.030154717620857
+chtLseOut,"System x = sin(2 pi f_sys t)",90,-0.0753268055279326
+chtLseOut,"System x = sin(2 pi f_sys t)",91,-0.17996978718559
+chtLseOut,"System x = sin(2 pi f_sys t)",92,-0.282609336829269
+chtLseOut,"System x = sin(2 pi f_sys t)",93,-0.382102866234177
+chtLseOut,"System x = sin(2 pi f_sys t)",94,-0.477342808818666
+chtLseOut,"System x = sin(2 pi f_sys t)",95,-0.567268949126757
+chtLseOut,"System x = sin(2 pi f_sys t)",96,-0.650880225195748
+chtLseOut,"System x = sin(2 pi f_sys t)",97,-0.727245872424395
+chtLseOut,"System x = sin(2 pi f_sys t)",98,-0.795515784887595
+chtLseOut,"System x = sin(2 pi f_sys t)",99,-0.854929978754953
+chtLseOut,"System x = sin(2 pi f_sys t)",100,-0.904827052466019
+chtLseOut,"System x = sin(2 pi f_sys t)",101,-0.944651549483117
+chtLseOut,"System x = sin(2 pi f_sys t)",102,-0.973960141659269
+chtLseOut,"System x = sin(2 pi f_sys t)",103,-0.992426564387686
+chtLseOut,"System x = sin(2 pi f_sys t)",104,-0.999845248594489
+chtLseOut,"System x = sin(2 pi f_sys t)",105,-0.996133609143173
+chtLseOut,"System x = sin(2 pi f_sys t)",106,-0.981332964176174
+chtLseOut,"System x = sin(2 pi f_sys t)",107,-0.955608075159392
+chtLseOut,"System x = sin(2 pi f_sys t)",108,-0.919245312749915
+chtLseOut,"System x = sin(2 pi f_sys t)",109,-0.872649468904588
+chtLseOut,"System x = sin(2 pi f_sys t)",110,-0.816339250717184
+chtLseOut,"System x = sin(2 pi f_sys t)",111,-0.750941506146991
+chtLseOut,"System x = sin(2 pi f_sys t)",112,-0.677184245918269
+chtLseOut,"System x = sin(2 pi f_sys t)",113,-0.59588853927112
+chtLseOut,"System x = sin(2 pi f_sys t)",114,-0.507959373780639
+chtLseOut,"System x = sin(2 pi f_sys t)",115,-0.414375580993283
+chtLseOut,"System x = sin(2 pi f_sys t)",116,-0.316178940028714
+chtLseOut,"System x = sin(2 pi f_sys t)",117,-0.21446258044634
+chtLseOut,"System x = sin(2 pi f_sys t)",118,-0.110358813476393
+chtLseOut,"System x = sin(2 pi f_sys t)",119,-0.00502652707881989
+chtLseOut,"System x = sin(2 pi f_sys t)",120,0.100361714851214
+chtLseOut,"System x = sin(2 pi f_sys t)",121,0.204632725518962
+chtLseOut,"System x = sin(2 pi f_sys t)",122,0.306625755199881
+chtLseOut,"System x = sin(2 pi f_sys t)",123,0.405205412759377
+chtLseOut,"System x = sin(2 pi f_sys t)",124,0.499274304879549
+chtLseOut,"System x = sin(2 pi f_sys t)",125,0.587785252292473
+chtLseOut,"System x = sin(2 pi f_sys t)",126,0.669752947028364
+chtLseOut,"System x = sin(2 pi f_sys t)",127,0.74426492090957
+chtLseOut,"System x = sin(2 pi f_sys t)",128,0.810491703188622
+chtLseOut,"System x = sin(2 pi f_sys t)",129,0.867696054255054
+chtLseOut,"System x = sin(2 pi f_sys t)",130,0.915241172620918
+chtLseOut,"System x = sin(2 pi f_sys t)",131,0.952597783824471
+chtLseOut,"System x = sin(2 pi f_sys t)",132,0.97935003233802
+chtLseOut,"System x = sin(2 pi f_sys t)",133,0.995200110890933
+chtLseOut,"System x = sin(2 pi f_sys t)",134,0.999971575673983
+chtLseOut,"System x = sin(2 pi f_sys t)",135,0.993611310520008
+chtLseOut,"System x = sin(2 pi f_sys t)",136,0.976190118195553
+chtLseOut,"System x = sin(2 pi f_sys t)",137,0.947901932221182
+chtLseOut,"System x = sin(2 pi f_sys t)",138,0.909061657994545
+chtLseOut,"System x = sin(2 pi f_sys t)",139,0.860101667248888
+chtLseOut,"System x = sin(2 pi f_sys t)",140,0.801566984870876
+chtLseOut,"System x = sin(2 pi f_sys t)",141,0.73410922165829
+chtLseOut,"System x = sin(2 pi f_sys t)",142,0.658479320558411
+chtLseOut,"System x = sin(2 pi f_sys t)",143,0.575519197136332
+chtLseOut,"System x = sin(2 pi f_sys t)",144,0.486152367331848
+chtLseOut,"System x = sin(2 pi f_sys t)",145,0.391373666837203
+chtLseOut,"System x = sin(2 pi f_sys t)",146,0.292238176540051
+chtLseOut,"System x = sin(2 pi f_sys t)",147,0.189849477314095
+chtLseOut,"System x = sin(2 pi f_sys t)",148,0.0853473649056477
+chtLseOut,"System x = sin(2 pi f_sys t)",149,-0.0201048383254569
+chtLseOut,"System x = sin(2 pi f_sys t)",150,-0.125333233564304
+chtLseOut,"System x = sin(2 pi f_sys t)",151,-0.229166413436922
+chtLseOut,"System x = sin(2 pi f_sys t)",152,-0.330448502171478
+chtLseOut,"System x = sin(2 pi f_sys t)",153,-0.42805202286095
+chtLseOut,"System x = sin(2 pi f_sys t)",154,-0.520890448588324
+chtLseOut,"System x = sin(2 pi f_sys t)",155,-0.607930297694605
+chtLseOut,"System x = sin(2 pi f_sys t)",156,-0.688202638544555
+chtLseOut,"System x = sin(2 pi f_sys t)",157,-0.76081387571857
+chtLseOut,"System x = sin(2 pi f_sys t)",158,-0.824955697558323
+chtLseOut,"System x = sin(2 pi f_sys t)",159,-0.879914074329611
+chtLseOut,"System x = sin(2 pi f_sys t)",160,-0.925077206834458
+chtLseOut,"System x = sin(2 pi f_sys t)",161,-0.959942336988152
+chtLseOut,"System x = sin(2 pi f_sys t)",162,-0.984121344545545
+chtLseOut,"System x = sin(2 pi f_sys t)",163,-0.99734506767362
+chtLseOut,"System x = sin(2 pi f_sys t)",164,-0.999466299273491
+chtLseOut,"System x = sin(2 pi f_sys t)",165,-0.990461425696651
+chtLseOut,"System x = sin(2 pi f_sys t)",166,-0.970430689613206
+chtLseOut,"System x = sin(2 pi f_sys t)",167,-0.939597074105821
+chtLseOut,"System x = sin(2 pi f_sys t)",168,-0.898303820411705
+chtLseOut,"System x = sin(2 pi f_sys t)",169,-0.847010606945253
+chtLseOut,"System x = sin(2 pi f_sys t)",170,-0.78628843213662
+chtLseOut,"System x = sin(2 pi f_sys t)",171,-0.716813258050731
+chtLseOut,"System x = sin(2 pi f_sys t)",172,-0.639358485546236
+chtLseOut,"System x = sin(2 pi f_sys t)",173,-0.554786344741298
+chtLseOut,"System x = sin(2 pi f_sys t)",174,-0.464038296627949
+chtLseOut,"System x = sin(2 pi f_sys t)",175,-0.368124552684679
+chtLseOut,"System x = sin(2 pi f_sys t)",176,-0.268112829155427
+chtLseOut,"System x = sin(2 pi f_sys t)",177,-0.165116461182859
+chtLseOut,"System x = sin(2 pi f_sys t)",178,-0.0602820091099439
+chtLseOut,"System x = sin(2 pi f_sys t)",179,0.0452235050829323
+chtLseOut,"System x = sin(2 pi f_sys t)",180,0.150225589120757
+chtLseOut,"System x = sin(2 pi f_sys t)",181,0.25355535493634
+chtLseOut,"System x = sin(2 pi f_sys t)",182,0.354062530786469
+chtLseOut,"System x = sin(2 pi f_sys t)",183,0.450628266130273
+chtLseOut,"System x = sin(2 pi f_sys t)",184,0.542177586725318
+chtLseOut,"System x = sin(2 pi f_sys t)",185,0.627691361290701
+chtLseOut,"System x = sin(2 pi f_sys t)",186,0.706217646523718
+chtLseOut,"System x = sin(2 pi f_sys t)",187,0.776882284176838
+chtLseOut,"System x = sin(2 pi f_sys t)",188,0.83889863222784
+chtLseOut,"System x = sin(2 pi f_sys t)",189,0.89157632181527
+chtLseOut,"System x = sin(2 pi f_sys t)",190,0.934328942456612
+chtLseOut,"System x = sin(2 pi f_sys t)",191,0.966680569996963
+chtLseOut,"System x = sin(2 pi f_sys t)",192,0.988271064618789
+chtLseOut,"System x = sin(2 pi f_sys t)",193,0.998860079935069
+chtLseOut,"System x = sin(2 pi f_sys t)",194,0.998329738536417
+chtLseOut,"System x = sin(2 pi f_sys t)",195,0.986685944207868
+chtLseOut,"System x = sin(2 pi f_sys t)",196,0.964058316207671
+chtLseOut,"System x = sin(2 pi f_sys t)",197,0.930698746339694
+chtLseOut,"System x = sin(2 pi f_sys t)",198,0.886978594882187
+chtLseOut,"System x = sin(2 pi f_sys t)",199,0.833384556587952
+chtLseOut,"Model y = sin(2 pi f t)",0,0
+chtLseOut,"Model y = sin(2 pi f t)",1,0.0627905195293134
+chtLseOut,"Model y = sin(2 pi f t)",2,0.125478176931632
+chtLseOut,"Model y = sin(2 pi f t)",3,0.18842287087567
+chtLseOut,"Model y = sin(2 pi f t)",4,0.252366270381221
+chtLseOut,"Model y = sin(2 pi f t)",5,0.318180806105988
+chtLseOut,"Model y = sin(2 pi f t)",6,0.386546583807189
+chtLseOut,"Model y = sin(2 pi f t)",7,0.457613038119225
+chtLseOut,"Model y = sin(2 pi f t)",8,0.530739027568216
+chtLseOut,"Model y = sin(2 pi f t)",9,0.604419434164273
+chtLseOut,"Model y = sin(2 pi f t)",10,0.676465948854435
+chtLseOut,"Model y = sin(2 pi f t)",11,0.744408680141597
+chtLseOut,"Model y = sin(2 pi f t)",12,0.805976315165023
+chtLseOut,"Model y = sin(2 pi f t)",13,0.859478648274968
+chtLseOut,"Model y = sin(2 pi f t)",14,0.903984114393024
+chtLseOut,"Model y = sin(2 pi f t)",15,0.939294206925274
+chtLseOut,"Model y = sin(2 pi f t)",16,0.965784193414279
+chtLseOut,"Model y = sin(2 pi f t)",17,0.984181466825777
+chtLseOut,"Model y = sin(2 pi f t)",18,0.99531835340112
+chtLseOut,"Model y = sin(2 pi f t)",19,0.999856806269238
+chtLseOut,"Model y = sin(2 pi f t)",20,0.997944332091024
+chtLseOut,"Model y = sin(2 pi f t)",21,0.988708906612578
+chtLseOut,"Model y = sin(2 pi f t)",22,0.969420300101297
+chtLseOut,"Model y = sin(2 pi f t)",23,0.93408430974706
+chtLseOut,"Model y = sin(2 pi f t)",24,0.871571099816412
+chtLseOut,"Model y = sin(2 pi f t)",25,0.76555305538269
+chtLseOut,"Model y = sin(2 pi f t)",26,0.604453024945543
+chtLseOut,"Model y = sin(2 pi f t)",27,0.407511520480826
+chtLseOut,"Model y = sin(2 pi f t)",28,0.227318298203913
+chtLseOut,"Model y = sin(2 pi f t)",29,0.0894651835789042
+chtLseOut,"Model y = sin(2 pi f t)",30,-0.023963987378812
+chtLseOut,"Model y = sin(2 pi f t)",31,-0.130237416579819
+chtLseOut,"Model y = sin(2 pi f t)",32,-0.234053463561388
+chtLseOut,"Model y = sin(2 pi f t)",33,-0.33518841796144
+chtLseOut,"Model y = sin(2 pi f t)",34,-0.432589357202058
+chtLseOut,"Model y = sin(2 pi f t)",35,-0.525174629775899
+chtLseOut,"Model y = sin(2 pi f t)",36,-0.611913631884786
+chtLseOut,"Model y = sin(2 pi f t)",37,-0.691840782935096
+chtLseOut,"Model y = sin(2 pi f t)",38,-0.764066330301496
+chtLseOut,"Model y = sin(2 pi f t)",39,-0.827786255855722
+chtLseOut,"Model y = sin(2 pi f t)",40,-0.882291226434662
+chtLseOut,"Model y = sin(2 pi f t)",41,-0.926974490179541
+chtLseOut,"Model y = sin(2 pi f t)",42,-0.961338630927048
+chtLseOut,"Model y = sin(2 pi f t)",43,-0.985001105469372
+chtLseOut,"Model y = sin(2 pi f t)",44,-0.997698502042981
+chtLseOut,"Model y = sin(2 pi f t)",45,-0.999289472640601
+chtLseOut,"Model y = sin(2 pi f t)",46,-0.989756306503786
+chtLseOut,"Model y = sin(2 pi f t)",47,-0.969205127279907
+chtLseOut,"Model y = sin(2 pi f t)",48,-0.937864711648787
+chtLseOut,"Model y = sin(2 pi f t)",49,-0.896083942570097
+chtLseOut,"Model y = sin(2 pi f t)",50,-0.844327925502089
+chtLseOut,"Model y = sin(2 pi f t)",51,-0.783172810826077
+chtLseOut,"Model y = sin(2 pi f t)",52,-0.713299380113681
+chtLseOut,"Model y = sin(2 pi f t)",53,-0.63548546763479
+chtLseOut,"Model y = sin(2 pi f t)",54,-0.550597301470401
+chtLseOut,"Model y = sin(2 pi f t)",55,-0.459579860621488
+chtLseOut,"Model y = sin(2 pi f t)",56,-0.36344635545896
+chtLseOut,"Model y = sin(2 pi f t)",57,-0.26326694861884
+chtLseOut,"Model y = sin(2 pi f t)",58,-0.160156841902182
+chtLseOut,"Model y = sin(2 pi f t)",59,-0.0552638617969277
+chtLseOut,"Model y = sin(2 pi f t)",60,0.0502443181797691
+chtLseOut,"Model y = sin(2 pi f t)",61,0.155193176077266
+chtLseOut,"Model y = sin(2 pi f t)",62,0.258414416344234
+chtLseOut,"Model y = sin(2 pi f t)",63,0.358758975348899
+chtLseOut,"Model y = sin(2 pi f t)",64,0.455109812808654
+chtLseOut,"Model y = sin(2 pi f t)",65,0.546394346734269
+chtLseOut,"Model y = sin(2 pi f t)",66,0.631596393462323
+chtLseOut,"Model y = sin(2 pi f t)",67,0.709767479858847
+chtLseOut,"Model y = sin(2 pi f t)",68,0.780037401766225
+chtLseOut,"Model y = sin(2 pi f t)",69,0.841623911156215
+chtLseOut,"Model y = sin(2 pi f t)",70,0.893841424151264
+chtLseOut,"Model y = sin(2 pi f t)",71,0.936108652976015
+chtLseOut,"Model y = sin(2 pi f t)",72,0.967955076879769
+chtLseOut,"Model y = sin(2 pi f t)",73,0.989026179995295
+chtLseOut,"Model y = sin(2 pi f t)",74,0.999087397825899
+chtLseOut,"Model y = sin(2 pi f t)",75,0.998026728428272
+chtLseOut,"Model y = sin(2 pi f t)",76,0.985855979223319
+chtLseOut,"Model y = sin(2 pi f t)",77,0.962710635555401
+chtLseOut,"Model y = sin(2 pi f t)",78,0.928848352463199
+chtLseOut,"Model y = sin(2 pi f t)",79,0.884646086451882
+chtLseOut,"Model y = sin(2 pi f t)",80,0.830595899195813
+chtLseOut,"Model y = sin(2 pi f t)",81,0.767299479885182
+chtLseOut,"Model y = sin(2 pi f t)",82,0.695461447194047
+chtLseOut,"Model y = sin(2 pi f t)",83,0.615881505432588
+chtLseOut,"Model y = sin(2 pi f t)",84,0.529445542201658
+chtLseOut,"Model y = sin(2 pi f t)",85,0.437115766650933
+chtLseOut,"Model y = sin(2 pi f t)",86,0.339919998122065
+chtLseOut,"Model y = sin(2 pi f t)",87,0.238940224416111
+chtLseOut,"Model y = sin(2 pi f t)",88,0.135300557055181
+chtLseOut,"Model y = sin(2 pi f t)",89,0.030154717620857
+chtLseOut,"Model y = sin(2 pi f t)",90,-0.0753268055279326
+chtLseOut,"Model y = sin(2 pi f t)",91,-0.17996978718559
+chtLseOut,"Model y = sin(2 pi f t)",92,-0.282609336829269
+chtLseOut,"Model y = sin(2 pi f t)",93,-0.382102866234177
+chtLseOut,"Model y = sin(2 pi f t)",94,-0.477342808818666
+chtLseOut,"Model y = sin(2 pi f t)",95,-0.567268949126757
+chtLseOut,"Model y = sin(2 pi f t)",96,-0.650880225195748
+chtLseOut,"Model y = sin(2 pi f t)",97,-0.727245872424395
+chtLseOut,"Model y = sin(2 pi f t)",98,-0.795515784887595
+chtLseOut,"Model y = sin(2 pi f t)",99,-0.854929978754953
+chtLseOut,"Model y = sin(2 pi f t)",100,-0.904827052466019
+chtLseOut,"Model y = sin(2 pi f t)",101,-0.944651549483117
+chtLseOut,"Model y = sin(2 pi f t)",102,-0.973960141659269
+chtLseOut,"Model y = sin(2 pi f t)",103,-0.992426564387686
+chtLseOut,"Model y = sin(2 pi f t)",104,-0.999845248594489
+chtLseOut,"Model y = sin(2 pi f t)",105,-0.996133609143173
+chtLseOut,"Model y = sin(2 pi f t)",106,-0.981332964176174
+chtLseOut,"Model y = sin(2 pi f t)",107,-0.955608075159392
+chtLseOut,"Model y = sin(2 pi f t)",108,-0.919245312749915
+chtLseOut,"Model y = sin(2 pi f t)",109,-0.872649468904588
+chtLseOut,"Model y = sin(2 pi f t)",110,-0.816339250717184
+chtLseOut,"Model y = sin(2 pi f t)",111,-0.750941506146991
+chtLseOut,"Model y = sin(2 pi f t)",112,-0.677184245918269
+chtLseOut,"Model y = sin(2 pi f t)",113,-0.59588853927112
+chtLseOut,"Model y = sin(2 pi f t)",114,-0.507959373780639
+chtLseOut,"Model y = sin(2 pi f t)",115,-0.414375580993283
+chtLseOut,"Model y = sin(2 pi f t)",116,-0.316178940028714
+chtLseOut,"Model y = sin(2 pi f t)",117,-0.21446258044634
+chtLseOut,"Model y = sin(2 pi f t)",118,-0.110358813476393
+chtLseOut,"Model y = sin(2 pi f t)",119,-0.00502652707881989
+chtLseOut,"Model y = sin(2 pi f t)",120,0.100361714851214
+chtLseOut,"Model y = sin(2 pi f t)",121,0.204632725518962
+chtLseOut,"Model y = sin(2 pi f t)",122,0.306625755199881
+chtLseOut,"Model y = sin(2 pi f t)",123,0.405205412759377
+chtLseOut,"Model y = sin(2 pi f t)",124,0.499274304879549
+chtLseOut,"Model y = sin(2 pi f t)",125,0.587785252292473
+chtLseOut,"Model y = sin(2 pi f t)",126,0.669752947028364
+chtLseOut,"Model y = sin(2 pi f t)",127,0.74426492090957
+chtLseOut,"Model y = sin(2 pi f t)",128,0.810491703188622
+chtLseOut,"Model y = sin(2 pi f t)",129,0.867696054255054
+chtLseOut,"Model y = sin(2 pi f t)",130,0.915241172620918
+chtLseOut,"Model y = sin(2 pi f t)",131,0.952597783824471
+chtLseOut,"Model y = sin(2 pi f t)",132,0.97935003233802
+chtLseOut,"Model y = sin(2 pi f t)",133,0.995200110890933
+chtLseOut,"Model y = sin(2 pi f t)",134,0.999971575673983
+chtLseOut,"Model y = sin(2 pi f t)",135,0.993611310520008
+chtLseOut,"Model y = sin(2 pi f t)",136,0.976190118195553
+chtLseOut,"Model y = sin(2 pi f t)",137,0.947901932221182
+chtLseOut,"Model y = sin(2 pi f t)",138,0.909061657994545
+chtLseOut,"Model y = sin(2 pi f t)",139,0.860101667248888
+chtLseOut,"Model y = sin(2 pi f t)",140,0.801566984870876
+chtLseOut,"Model y = sin(2 pi f t)",141,0.73410922165829
+chtLseOut,"Model y = sin(2 pi f t)",142,0.658479320558411
+chtLseOut,"Model y = sin(2 pi f t)",143,0.575519197136332
+chtLseOut,"Model y = sin(2 pi f t)",144,0.486152367331848
+chtLseOut,"Model y = sin(2 pi f t)",145,0.391373666837203
+chtLseOut,"Model y = sin(2 pi f t)",146,0.292238176540051
+chtLseOut,"Model y = sin(2 pi f t)",147,0.189849477314095
+chtLseOut,"Model y = sin(2 pi f t)",148,0.0853473649056477
+chtLseOut,"Model y = sin(2 pi f t)",149,-0.0201048383254569
+chtLseOut,"Model y = sin(2 pi f t)",150,-0.125333233564304
+chtLseOut,"Model y = sin(2 pi f t)",151,-0.229166413436922
+chtLseOut,"Model y = sin(2 pi f t)",152,-0.330448502171478
+chtLseOut,"Model y = sin(2 pi f t)",153,-0.42805202286095
+chtLseOut,"Model y = sin(2 pi f t)",154,-0.520890448588324
+chtLseOut,"Model y = sin(2 pi f t)",155,-0.607930297694605
+chtLseOut,"Model y = sin(2 pi f t)",156,-0.688202638544555
+chtLseOut,"Model y = sin(2 pi f t)",157,-0.76081387571857
+chtLseOut,"Model y = sin(2 pi f t)",158,-0.824955697558323
+chtLseOut,"Model y = sin(2 pi f t)",159,-0.879914074329611
+chtLseOut,"Model y = sin(2 pi f t)",160,-0.925077206834458
+chtLseOut,"Model y = sin(2 pi f t)",161,-0.959942336988152
+chtLseOut,"Model y = sin(2 pi f t)",162,-0.984121344545545
+chtLseOut,"Model y = sin(2 pi f t)",163,-0.99734506767362
+chtLseOut,"Model y = sin(2 pi f t)",164,-0.999466299273491
+chtLseOut,"Model y = sin(2 pi f t)",165,-0.990461425696651
+chtLseOut,"Model y = sin(2 pi f t)",166,-0.970430689613206
+chtLseOut,"Model y = sin(2 pi f t)",167,-0.939597074105821
+chtLseOut,"Model y = sin(2 pi f t)",168,-0.898303820411705
+chtLseOut,"Model y = sin(2 pi f t)",169,-0.847010606945253
+chtLseOut,"Model y = sin(2 pi f t)",170,-0.78628843213662
+chtLseOut,"Model y = sin(2 pi f t)",171,-0.716813258050731
+chtLseOut,"Model y = sin(2 pi f t)",172,-0.639358485546236
+chtLseOut,"Model y = sin(2 pi f t)",173,-0.554786344741298
+chtLseOut,"Model y = sin(2 pi f t)",174,-0.464038296627949
+chtLseOut,"Model y = sin(2 pi f t)",175,-0.368124552684679
+chtLseOut,"Model y = sin(2 pi f t)",176,-0.268112829155427
+chtLseOut,"Model y = sin(2 pi f t)",177,-0.165116461182859
+chtLseOut,"Model y = sin(2 pi f t)",178,-0.0602820091099439
+chtLseOut,"Model y = sin(2 pi f t)",179,0.0452235050829323
+chtLseOut,"Model y = sin(2 pi f t)",180,0.150225589120757
+chtLseOut,"Model y = sin(2 pi f t)",181,0.25355535493634
+chtLseOut,"Model y = sin(2 pi f t)",182,0.354062530786469
+chtLseOut,"Model y = sin(2 pi f t)",183,0.450628266130273
+chtLseOut,"Model y = sin(2 pi f t)",184,0.542177586725318
+chtLseOut,"Model y = sin(2 pi f t)",185,0.627691361290701
+chtLseOut,"Model y = sin(2 pi f t)",186,0.706217646523718
+chtLseOut,"Model y = sin(2 pi f t)",187,0.776882284176838
+chtLseOut,"Model y = sin(2 pi f t)",188,0.83889863222784
+chtLseOut,"Model y = sin(2 pi f t)",189,0.89157632181527
+chtLseOut,"Model y = sin(2 pi f t)",190,0.934328942456612
+chtLseOut,"Model y = sin(2 pi f t)",191,0.966680569996963
+chtLseOut,"Model y = sin(2 pi f t)",192,0.988271064618789
+chtLseOut,"Model y = sin(2 pi f t)",193,0.998860079935069
+chtLseOut,"Model y = sin(2 pi f t)",194,0.998329738536417
+chtLseOut,"Model y = sin(2 pi f t)",195,0.986685944207868
+chtLseOut,"Model y = sin(2 pi f t)",196,0.964058316207671
+chtLseOut,"Model y = sin(2 pi f t)",197,0.930698746339694
+chtLseOut,"Model y = sin(2 pi f t)",198,0.886978594882187
+chtLseOut,"Model y = sin(2 pi f t)",199,0.833384556587952
+chtLseErr,"e = x - y",0,0
+chtLseErr,"e = x - y",1,0.042571075674585
+chtLseErr,"e = x - y",2,0.0840721233140083
+chtLseErr,"e = x - y",3,0.122983410755059
+chtLseErr,"e = x - y",4,0.157429403471329
+chtLseErr,"e = x - y",5,0.185442395529773
+chtLseErr,"e = x - y",6,0.20529778878424
+chtLseErr,"e = x - y",7,0.2158640664355
+chtLseErr,"e = x - y",8,0.216873630600891
+chtLseErr,"e = x - y",9,0.209006318850695
+chtLseErr,"e = x - y",10,0.193717805815091
+chtLseErr,"e = x - y",11,0.172846150285579
+chtLseErr,"e = x - y",12,0.148138667725446
+chtLseErr,"e = x - y",13,0.120875234858451
+chtLseErr,"e = x - y",14,0.0916953241091204
+chtLseErr,"e = x - y",15,0.060626837278542
+chtLseErr,"e = x - y",16,0.0272472890728533
+chtLseErr,"e = x - y",17,-0.00909401855326741
+chtLseErr,"e = x - y",18,-0.0490296580204478
+chtLseErr,"e = x - y",19,-0.0929009934053743
+chtLseErr,"e = x - y",20,-0.140417675897372
+chtLseErr,"e = x - y",21,-0.190157433579053
+chtLseErr,"e = x - y",22,-0.23873352224491
+chtLseErr,"e = x - y",23,-0.27939626615204
+chtLseErr,"e = x - y",24,-0.300169808134047
+chtLseErr,"e = x - y",25,-0.283799381280974
+chtLseErr,"e = x - y",26,-0.217709872657685
+chtLseErr,"e = x - y",27,-0.12008413270671
+chtLseErr,"e = x - y",28,-0.0424063299487813
+chtLseErr,"e = x - y",29,-0.00912708344550964
+chtLseErr,"e = x - y",30,-0.00116610806452521
+chtLseErr,"e = x - y",31,-8.11250527957275E-5
+chtLseErr,"e = x - y",32,-2.81221374986984E-6
+chtLseErr,"e = x - y",33,-6.66439271546082E-8
+chtLseErr,"e = x - y",34,-2.48426301752147E-9
+chtLseErr,"e = x - y",35,-1.85397031060575E-10
+chtLseErr,"e = x - y",36,-2.47415421483765E-11
+chtLseErr,"e = x - y",37,-5.19206899696201E-12
+chtLseErr,"e = x - y",38,-1.54865009704963E-12
+chtLseErr,"e = x - y",39,-6.06292793747798E-13
+chtLseErr,"e = x - y",40,-2.91322521661641E-13
+chtLseErr,"e = x - y",41,-1.61204383175573E-13
+chtLseErr,"e = x - y",42,-9.53681578153009E-14
+chtLseErr,"e = x - y",43,-5.39568389967826E-14
+chtLseErr,"e = x - y",44,-2.06501482580279E-14
+chtLseErr,"e = x - y",45,1.16573417585641E-14
+chtLseErr,"e = x - y",46,4.49640324973188E-14
+chtLseErr,"e = x - y",47,7.63833440942108E-14
+chtLseErr,"e = x - y",48,9.75886038645513E-14
+chtLseErr,"e = x - y",49,9.80326930744013E-14
+chtLseErr,"e = x - y",50,7.36077865326479E-14
+chtLseErr,"e = x - y",51,3.63042929052426E-14
+chtLseErr,"e = x - y",52,8.10462807976364E-15
+chtLseErr,"e = x - y",53,-5.55111512312578E-16
+chtLseErr,"e = x - y",54,0
+chtLseErr,"e = x - y",55,0
+chtLseErr,"e = x - y",56,0
+chtLseErr,"e = x - y",57,0
+chtLseErr,"e = x - y",58,0
+chtLseErr,"e = x - y",59,0
+chtLseErr,"e = x - y",60,0
+chtLseErr,"e = x - y",61,0
+chtLseErr,"e = x - y",62,0
+chtLseErr,"e = x - y",63,0
+chtLseErr,"e = x - y",64,0
+chtLseErr,"e = x - y",65,0
+chtLseErr,"e = x - y",66,0
+chtLseErr,"e = x - y",67,0
+chtLseErr,"e = x - y",68,0
+chtLseErr,"e = x - y",69,0
+chtLseErr,"e = x - y",70,0
+chtLseErr,"e = x - y",71,0
+chtLseErr,"e = x - y",72,0
+chtLseErr,"e = x - y",73,0
+chtLseErr,"e = x - y",74,0
+chtLseErr,"e = x - y",75,0
+chtLseErr,"e = x - y",76,0
+chtLseErr,"e = x - y",77,0
+chtLseErr,"e = x - y",78,0
+chtLseErr,"e = x - y",79,0
+chtLseErr,"e = x - y",80,0
+chtLseErr,"e = x - y",81,0
+chtLseErr,"e = x - y",82,0
+chtLseErr,"e = x - y",83,0
+chtLseErr,"e = x - y",84,0
+chtLseErr,"e = x - y",85,0
+chtLseErr,"e = x - y",86,0
+chtLseErr,"e = x - y",87,0
+chtLseErr,"e = x - y",88,0
+chtLseErr,"e = x - y",89,0
+chtLseErr,"e = x - y",90,0
+chtLseErr,"e = x - y",91,0
+chtLseErr,"e = x - y",92,0
+chtLseErr,"e = x - y",93,0
+chtLseErr,"e = x - y",94,0
+chtLseErr,"e = x - y",95,0
+chtLseErr,"e = x - y",96,0
+chtLseErr,"e = x - y",97,0
+chtLseErr,"e = x - y",98,0
+chtLseErr,"e = x - y",99,0
+chtLseErr,"e = x - y",100,0
+chtLseErr,"e = x - y",101,0
+chtLseErr,"e = x - y",102,0
+chtLseErr,"e = x - y",103,0
+chtLseErr,"e = x - y",104,0
+chtLseErr,"e = x - y",105,0
+chtLseErr,"e = x - y",106,0
+chtLseErr,"e = x - y",107,0
+chtLseErr,"e = x - y",108,0
+chtLseErr,"e = x - y",109,0
+chtLseErr,"e = x - y",110,0
+chtLseErr,"e = x - y",111,0
+chtLseErr,"e = x - y",112,0
+chtLseErr,"e = x - y",113,0
+chtLseErr,"e = x - y",114,0
+chtLseErr,"e = x - y",115,0
+chtLseErr,"e = x - y",116,0
+chtLseErr,"e = x - y",117,0
+chtLseErr,"e = x - y",118,0
+chtLseErr,"e = x - y",119,0
+chtLseErr,"e = x - y",120,0
+chtLseErr,"e = x - y",121,0
+chtLseErr,"e = x - y",122,0
+chtLseErr,"e = x - y",123,0
+chtLseErr,"e = x - y",124,0
+chtLseErr,"e = x - y",125,0
+chtLseErr,"e = x - y",126,0
+chtLseErr,"e = x - y",127,0
+chtLseErr,"e = x - y",128,0
+chtLseErr,"e = x - y",129,0
+chtLseErr,"e = x - y",130,0
+chtLseErr,"e = x - y",131,0
+chtLseErr,"e = x - y",132,0
+chtLseErr,"e = x - y",133,0
+chtLseErr,"e = x - y",134,0
+chtLseErr,"e = x - y",135,0
+chtLseErr,"e = x - y",136,0
+chtLseErr,"e = x - y",137,0
+chtLseErr,"e = x - y",138,0
+chtLseErr,"e = x - y",139,0
+chtLseErr,"e = x - y",140,0
+chtLseErr,"e = x - y",141,0
+chtLseErr,"e = x - y",142,0
+chtLseErr,"e = x - y",143,0
+chtLseErr,"e = x - y",144,0
+chtLseErr,"e = x - y",145,0
+chtLseErr,"e = x - y",146,0
+chtLseErr,"e = x - y",147,0
+chtLseErr,"e = x - y",148,0
+chtLseErr,"e = x - y",149,0
+chtLseErr,"e = x - y",150,0
+chtLseErr,"e = x - y",151,0
+chtLseErr,"e = x - y",152,0
+chtLseErr,"e = x - y",153,0
+chtLseErr,"e = x - y",154,0
+chtLseErr,"e = x - y",155,0
+chtLseErr,"e = x - y",156,0
+chtLseErr,"e = x - y",157,0
+chtLseErr,"e = x - y",158,0
+chtLseErr,"e = x - y",159,0
+chtLseErr,"e = x - y",160,0
+chtLseErr,"e = x - y",161,0
+chtLseErr,"e = x - y",162,0
+chtLseErr,"e = x - y",163,0
+chtLseErr,"e = x - y",164,0
+chtLseErr,"e = x - y",165,0
+chtLseErr,"e = x - y",166,0
+chtLseErr,"e = x - y",167,0
+chtLseErr,"e = x - y",168,0
+chtLseErr,"e = x - y",169,0
+chtLseErr,"e = x - y",170,0
+chtLseErr,"e = x - y",171,0
+chtLseErr,"e = x - y",172,0
+chtLseErr,"e = x - y",173,0
+chtLseErr,"e = x - y",174,0
+chtLseErr,"e = x - y",175,0
+chtLseErr,"e = x - y",176,0
+chtLseErr,"e = x - y",177,0
+chtLseErr,"e = x - y",178,0
+chtLseErr,"e = x - y",179,0
+chtLseErr,"e = x - y",180,0
+chtLseErr,"e = x - y",181,0
+chtLseErr,"e = x - y",182,0
+chtLseErr,"e = x - y",183,0
+chtLseErr,"e = x - y",184,0
+chtLseErr,"e = x - y",185,0
+chtLseErr,"e = x - y",186,0
+chtLseErr,"e = x - y",187,0
+chtLseErr,"e = x - y",188,0
+chtLseErr,"e = x - y",189,0
+chtLseErr,"e = x - y",190,0
+chtLseErr,"e = x - y",191,0
+chtLseErr,"e = x - y",192,0
+chtLseErr,"e = x - y",193,0
+chtLseErr,"e = x - y",194,0
+chtLseErr,"e = x - y",195,0
+chtLseErr,"e = x - y",196,0
+chtLseErr,"e = x - y",197,0
+chtLseErr,"e = x - y",198,0
+chtLseErr,"e = x - y",199,0
+chtLseErr,"dJ/df",0,0
+chtLseErr,"dJ/df",1,-0.000424870713811784
+chtLseErr,"dJ/df",2,-0.00166815298389416
+chtLseErr,"dJ/df",3,-0.0036234159232128
+chtLseErr,"dJ/df",4,-0.00609334776892797
+chtLseErr,"dJ/df",5,-0.00879024817004252
+chtLseErr,"dJ/df",6,-0.0113603980682696
+chtLseErr,"dJ/df",7,-0.0134355093907661
+chtLseErr,"dJ/df",8,-0.0147046446045411
+chtLseErr,"dJ/df",9,-0.0149857456218962
+chtLseErr,"dJ/df",10,-0.0142668109876026
+chtLseErr,"dJ/df",11,-0.0126954928777906
+chtLseErr,"dJ/df",12,-0.0105228427363386
+chtLseErr,"dJ/df",13,-0.00803243908204631
+chtLseErr,"dJ/df",14,-0.00548881296170477
+chtLseErr,"dJ/df",15,-0.00312027657496054
+chtLseErr,"dJ/df",16,-0.00113064064166618
+chtLseErr,"dJ/df",17,0.000273891501269622
+chtLseErr,"dJ/df",18,0.00085297594060072
+chtLseErr,"dJ/df",19,0.000298700129799554
+chtLseErr,"dJ/df",20,-0.00179978217428956
+chtLseErr,"dJ/df",21,-0.00598392595892374
+chtLseErr,"dJ/df",22,-0.012889079458772
+chtLseErr,"dJ/df",23,-0.0229446024310184
+chtLseErr,"dJ/df",24,-0.0353193576275681
+chtLseErr,"dJ/df",25,-0.0456471984164304
+chtLseErr,"dJ/df",26,-0.0450935066135993
+chtLseErr,"dJ/df",27,-0.0296084262389576
+chtLseErr,"dJ/df",28,-0.0115629231143971
+chtLseErr,"dJ/df",29,-0.0026362401820826
+chtLseErr,"dJ/df",30,-0.000349731955329607
+chtLseErr,"dJ/df",31,-2.49345702148592E-5
+chtLseErr,"dJ/df",32,-8.74912298960957E-7
+chtLseErr,"dJ/df",33,-2.07202546026155E-8
+chtLseErr,"dJ/df",34,-7.61528375288603E-10
+chtLseErr,"dJ/df",35,-5.5220147638208E-11
+chtLseErr,"dJ/df",36,-7.04472986894617E-12
+chtLseErr,"dJ/df",37,-1.3871055361567E-12
+chtLseErr,"dJ/df",38,-3.79655169318861E-13
+chtLseErr,"dJ/df",39,-1.32661108380266E-13
+chtLseErr,"dJ/df",40,-5.48506625898455E-14
+chtLseErr,"dJ/df",41,-2.47933941387287E-14
+chtLseErr,"dJ/df",42,-1.10297987865926E-14
+chtLseErr,"dJ/df",43,-4.00336286869081E-15
+chtLseErr,"dJ/df",44,-6.16092780045664E-16
+chtLseErr,"dJ/df",45,-1.97715303145143E-16
+chtLseErr,"dJ/df",46,-2.95291752524647E-15
+chtLseErr,"dJ/df",47,-8.84058922388015E-15
+chtLseErr,"dJ/df",48,-1.6254410685274E-14
+chtLseErr,"dJ/df",49,-2.13224509583845E-14
+chtLseErr,"dJ/df",50,-1.97205121716392E-14
+chtLseErr,"dJ/df",51,-1.15128208128176E-14
+chtLseErr,"dJ/df",52,-2.95370676998244E-15
+chtLseErr,"dJ/df",53,2.27162621642919E-16
+chtLseErr,"dJ/df",54,0
+chtLseErr,"dJ/df",55,0
+chtLseErr,"dJ/df",56,0
+chtLseErr,"dJ/df",57,0
+chtLseErr,"dJ/df",58,0
+chtLseErr,"dJ/df",59,0
+chtLseErr,"dJ/df",60,0
+chtLseErr,"dJ/df",61,0
+chtLseErr,"dJ/df",62,0
+chtLseErr,"dJ/df",63,0
+chtLseErr,"dJ/df",64,0
+chtLseErr,"dJ/df",65,0
+chtLseErr,"dJ/df",66,0
+chtLseErr,"dJ/df",67,0
+chtLseErr,"dJ/df",68,0
+chtLseErr,"dJ/df",69,0
+chtLseErr,"dJ/df",70,0
+chtLseErr,"dJ/df",71,0
+chtLseErr,"dJ/df",72,0
+chtLseErr,"dJ/df",73,0
+chtLseErr,"dJ/df",74,0
+chtLseErr,"dJ/df",75,0
+chtLseErr,"dJ/df",76,0
+chtLseErr,"dJ/df",77,0
+chtLseErr,"dJ/df",78,0
+chtLseErr,"dJ/df",79,0
+chtLseErr,"dJ/df",80,0
+chtLseErr,"dJ/df",81,0
+chtLseErr,"dJ/df",82,0
+chtLseErr,"dJ/df",83,0
+chtLseErr,"dJ/df",84,0
+chtLseErr,"dJ/df",85,0
+chtLseErr,"dJ/df",86,0
+chtLseErr,"dJ/df",87,0
+chtLseErr,"dJ/df",88,0
+chtLseErr,"dJ/df",89,0
+chtLseErr,"dJ/df",90,0
+chtLseErr,"dJ/df",91,0
+chtLseErr,"dJ/df",92,0
+chtLseErr,"dJ/df",93,0
+chtLseErr,"dJ/df",94,0
+chtLseErr,"dJ/df",95,0
+chtLseErr,"dJ/df",96,0
+chtLseErr,"dJ/df",97,0
+chtLseErr,"dJ/df",98,0
+chtLseErr,"dJ/df",99,0
+chtLseErr,"dJ/df",100,0
+chtLseErr,"dJ/df",101,0
+chtLseErr,"dJ/df",102,0
+chtLseErr,"dJ/df",103,0
+chtLseErr,"dJ/df",104,0
+chtLseErr,"dJ/df",105,0
+chtLseErr,"dJ/df",106,0
+chtLseErr,"dJ/df",107,0
+chtLseErr,"dJ/df",108,0
+chtLseErr,"dJ/df",109,0
+chtLseErr,"dJ/df",110,0
+chtLseErr,"dJ/df",111,0
+chtLseErr,"dJ/df",112,0
+chtLseErr,"dJ/df",113,0
+chtLseErr,"dJ/df",114,0
+chtLseErr,"dJ/df",115,0
+chtLseErr,"dJ/df",116,0
+chtLseErr,"dJ/df",117,0
+chtLseErr,"dJ/df",118,0
+chtLseErr,"dJ/df",119,0
+chtLseErr,"dJ/df",120,0
+chtLseErr,"dJ/df",121,0
+chtLseErr,"dJ/df",122,0
+chtLseErr,"dJ/df",123,0
+chtLseErr,"dJ/df",124,0
+chtLseErr,"dJ/df",125,0
+chtLseErr,"dJ/df",126,0
+chtLseErr,"dJ/df",127,0
+chtLseErr,"dJ/df",128,0
+chtLseErr,"dJ/df",129,0
+chtLseErr,"dJ/df",130,0
+chtLseErr,"dJ/df",131,0
+chtLseErr,"dJ/df",132,0
+chtLseErr,"dJ/df",133,0
+chtLseErr,"dJ/df",134,0
+chtLseErr,"dJ/df",135,0
+chtLseErr,"dJ/df",136,0
+chtLseErr,"dJ/df",137,0
+chtLseErr,"dJ/df",138,0
+chtLseErr,"dJ/df",139,0
+chtLseErr,"dJ/df",140,0
+chtLseErr,"dJ/df",141,0
+chtLseErr,"dJ/df",142,0
+chtLseErr,"dJ/df",143,0
+chtLseErr,"dJ/df",144,0
+chtLseErr,"dJ/df",145,0
+chtLseErr,"dJ/df",146,0
+chtLseErr,"dJ/df",147,0
+chtLseErr,"dJ/df",148,0
+chtLseErr,"dJ/df",149,0
+chtLseErr,"dJ/df",150,0
+chtLseErr,"dJ/df",151,0
+chtLseErr,"dJ/df",152,0
+chtLseErr,"dJ/df",153,0
+chtLseErr,"dJ/df",154,0
+chtLseErr,"dJ/df",155,0
+chtLseErr,"dJ/df",156,0
+chtLseErr,"dJ/df",157,0
+chtLseErr,"dJ/df",158,0
+chtLseErr,"dJ/df",159,0
+chtLseErr,"dJ/df",160,0
+chtLseErr,"dJ/df",161,0
+chtLseErr,"dJ/df",162,0
+chtLseErr,"dJ/df",163,0
+chtLseErr,"dJ/df",164,0
+chtLseErr,"dJ/df",165,0
+chtLseErr,"dJ/df",166,0
+chtLseErr,"dJ/df",167,0
+chtLseErr,"dJ/df",168,0
+chtLseErr,"dJ/df",169,0
+chtLseErr,"dJ/df",170,0
+chtLseErr,"dJ/df",171,0
+chtLseErr,"dJ/df",172,0
+chtLseErr,"dJ/df",173,0
+chtLseErr,"dJ/df",174,0
+chtLseErr,"dJ/df",175,0
+chtLseErr,"dJ/df",176,0
+chtLseErr,"dJ/df",177,0
+chtLseErr,"dJ/df",178,0
+chtLseErr,"dJ/df",179,0
+chtLseErr,"dJ/df",180,0
+chtLseErr,"dJ/df",181,0
+chtLseErr,"dJ/df",182,0
+chtLseErr,"dJ/df",183,0
+chtLseErr,"dJ/df",184,0
+chtLseErr,"dJ/df",185,0
+chtLseErr,"dJ/df",186,0
+chtLseErr,"dJ/df",187,0
+chtLseErr,"dJ/df",188,0
+chtLseErr,"dJ/df",189,0
+chtLseErr,"dJ/df",190,0
+chtLseErr,"dJ/df",191,0
+chtLseErr,"dJ/df",192,0
+chtLseErr,"dJ/df",193,0
+chtLseErr,"dJ/df",194,0
+chtLseErr,"dJ/df",195,0
+chtLseErr,"dJ/df",196,0
+chtLseErr,"dJ/df",197,0
+chtLseErr,"dJ/df",198,0
+chtLseErr,"dJ/df",199,0
+chtLseMu,"mu(k)",0,2.8
+chtLseMu,"mu(k)",1,2.73636363636364
+chtLseMu,"mu(k)",2,2.67555555555556
+chtLseMu,"mu(k)",3,2.61739130434783
+chtLseMu,"mu(k)",4,2.56170212765957
+chtLseMu,"mu(k)",5,2.50833333333333
+chtLseMu,"mu(k)",6,2.45714285714286
+chtLseMu,"mu(k)",7,2.408
+chtLseMu,"mu(k)",8,2.36078431372549
+chtLseMu,"mu(k)",9,2.31538461538462
+chtLseMu,"mu(k)",10,2.27169811320755
+chtLseMu,"mu(k)",11,2.22962962962963
+chtLseMu,"mu(k)",12,2.18909090909091
+chtLseMu,"mu(k)",13,2.15
+chtLseMu,"mu(k)",14,2.11228070175439
+chtLseMu,"mu(k)",15,2.07586206896552
+chtLseMu,"mu(k)",16,2.04067796610169
+chtLseMu,"mu(k)",17,2.00666666666667
+chtLseMu,"mu(k)",18,1.97377049180328
+chtLseMu,"mu(k)",19,1.94193548387097
+chtLseMu,"mu(k)",20,1.91111111111111
+chtLseMu,"mu(k)",21,1.88125
+chtLseMu,"mu(k)",22,1.85230769230769
+chtLseMu,"mu(k)",23,1.82424242424242
+chtLseMu,"mu(k)",24,1.79701492537313
+chtLseMu,"mu(k)",25,1.77058823529412
+chtLseMu,"mu(k)",26,1.74492753623188
+chtLseMu,"mu(k)",27,1.72
+chtLseMu,"mu(k)",28,1.69577464788732
+chtLseMu,"mu(k)",29,1.67222222222222
+chtLseMu,"mu(k)",30,1.64931506849315
+chtLseMu,"mu(k)",31,1.62702702702703
+chtLseMu,"mu(k)",32,1.60533333333333
+chtLseMu,"mu(k)",33,1.58421052631579
+chtLseMu,"mu(k)",34,1.56363636363636
+chtLseMu,"mu(k)",35,1.54358974358974
+chtLseMu,"mu(k)",36,1.52405063291139
+chtLseMu,"mu(k)",37,1.505
+chtLseMu,"mu(k)",38,1.48641975308642
+chtLseMu,"mu(k)",39,1.46829268292683
+chtLseMu,"mu(k)",40,1.45060240963855
+chtLseMu,"mu(k)",41,1.43333333333333
+chtLseMu,"mu(k)",42,1.41647058823529
+chtLseMu,"mu(k)",43,1.4
+chtLseMu,"mu(k)",44,1.38390804597701
+chtLseMu,"mu(k)",45,1.36818181818182
+chtLseMu,"mu(k)",46,1.35280898876404
+chtLseMu,"mu(k)",47,1.33777777777778
+chtLseMu,"mu(k)",48,1.32307692307692
+chtLseMu,"mu(k)",49,1.30869565217391
+chtLseMu,"mu(k)",50,1.29462365591398
+chtLseMu,"mu(k)",51,1.28085106382979
+chtLseMu,"mu(k)",52,1.26736842105263
+chtLseMu,"mu(k)",53,1.25416666666667
+chtLseMu,"mu(k)",54,1.24123711340206
+chtLseMu,"mu(k)",55,1.22857142857143
+chtLseMu,"mu(k)",56,1.21616161616162
+chtLseMu,"mu(k)",57,1.204
+chtLseMu,"mu(k)",58,1.19207920792079
+chtLseMu,"mu(k)",59,1.18039215686275
+chtLseMu,"mu(k)",60,1.16893203883495
+chtLseMu,"mu(k)",61,1.15769230769231
+chtLseMu,"mu(k)",62,1.14666666666667
+chtLseMu,"mu(k)",63,1.13584905660377
+chtLseMu,"mu(k)",64,1.12523364485981
+chtLseMu,"mu(k)",65,1.11481481481481
+chtLseMu,"mu(k)",66,1.1045871559633
+chtLseMu,"mu(k)",67,1.09454545454545
+chtLseMu,"mu(k)",68,1.08468468468468
+chtLseMu,"mu(k)",69,1.075
+chtLseMu,"mu(k)",70,1.06548672566372
+chtLseMu,"mu(k)",71,1.05614035087719
+chtLseMu,"mu(k)",72,1.04695652173913
+chtLseMu,"mu(k)",73,1.03793103448276
+chtLseMu,"mu(k)",74,1.02905982905983
+chtLseMu,"mu(k)",75,1.02033898305085
+chtLseMu,"mu(k)",76,1.01176470588235
+chtLseMu,"mu(k)",77,1.00333333333333
+chtLseMu,"mu(k)",78,0.99504132231405
+chtLseMu,"mu(k)",79,0.986885245901639
+chtLseMu,"mu(k)",80,0.978861788617886
+chtLseMu,"mu(k)",81,0.970967741935484
+chtLseMu,"mu(k)",82,0.9632
+chtLseMu,"mu(k)",83,0.955555555555555
+chtLseMu,"mu(k)",84,0.948031496062992
+chtLseMu,"mu(k)",85,0.940625
+chtLseMu,"mu(k)",86,0.933333333333333
+chtLseMu,"mu(k)",87,0.926153846153846
+chtLseMu,"mu(k)",88,0.919083969465649
+chtLseMu,"mu(k)",89,0.912121212121212
+chtLseMu,"mu(k)",90,0.905263157894737
+chtLseMu,"mu(k)",91,0.898507462686567
+chtLseMu,"mu(k)",92,0.891851851851852
+chtLseMu,"mu(k)",93,0.885294117647059
+chtLseMu,"mu(k)",94,0.878832116788321
+chtLseMu,"mu(k)",95,0.872463768115942
+chtLseMu,"mu(k)",96,0.866187050359712
+chtLseMu,"mu(k)",97,0.86
+chtLseMu,"mu(k)",98,0.853900709219858
+chtLseMu,"mu(k)",99,0.847887323943662
+chtLseMu,"mu(k)",100,0.841958041958042
+chtLseMu,"mu(k)",101,0.836111111111111
+chtLseMu,"mu(k)",102,0.830344827586207
+chtLseMu,"mu(k)",103,0.824657534246575
+chtLseMu,"mu(k)",104,0.819047619047619
+chtLseMu,"mu(k)",105,0.813513513513513
+chtLseMu,"mu(k)",106,0.808053691275168
+chtLseMu,"mu(k)",107,0.802666666666667
+chtLseMu,"mu(k)",108,0.797350993377483
+chtLseMu,"mu(k)",109,0.792105263157895
+chtLseMu,"mu(k)",110,0.786928104575163
+chtLseMu,"mu(k)",111,0.781818181818182
+chtLseMu,"mu(k)",112,0.776774193548387
+chtLseMu,"mu(k)",113,0.771794871794872
+chtLseMu,"mu(k)",114,0.76687898089172
+chtLseMu,"mu(k)",115,0.762025316455696
+chtLseMu,"mu(k)",116,0.757232704402516
+chtLseMu,"mu(k)",117,0.7525
+chtLseMu,"mu(k)",118,0.747826086956522
+chtLseMu,"mu(k)",119,0.74320987654321
+chtLseMu,"mu(k)",120,0.738650306748466
+chtLseMu,"mu(k)",121,0.734146341463415
+chtLseMu,"mu(k)",122,0.72969696969697
+chtLseMu,"mu(k)",123,0.725301204819277
+chtLseMu,"mu(k)",124,0.720958083832335
+chtLseMu,"mu(k)",125,0.716666666666667
+chtLseMu,"mu(k)",126,0.712426035502959
+chtLseMu,"mu(k)",127,0.708235294117647
+chtLseMu,"mu(k)",128,0.704093567251462
+chtLseMu,"mu(k)",129,0.7
+chtLseMu,"mu(k)",130,0.695953757225434
+chtLseMu,"mu(k)",131,0.691954022988506
+chtLseMu,"mu(k)",132,0.688
+chtLseMu,"mu(k)",133,0.684090909090909
+chtLseMu,"mu(k)",134,0.680225988700565
+chtLseMu,"mu(k)",135,0.676404494382022
+chtLseMu,"mu(k)",136,0.672625698324022
+chtLseMu,"mu(k)",137,0.668888888888889
+chtLseMu,"mu(k)",138,0.665193370165746
+chtLseMu,"mu(k)",139,0.661538461538462
+chtLseMu,"mu(k)",140,0.65792349726776
+chtLseMu,"mu(k)",141,0.654347826086957
+chtLseMu,"mu(k)",142,0.650810810810811
+chtLseMu,"mu(k)",143,0.647311827956989
+chtLseMu,"mu(k)",144,0.643850267379679
+chtLseMu,"mu(k)",145,0.640425531914894
+chtLseMu,"mu(k)",146,0.637037037037037
+chtLseMu,"mu(k)",147,0.633684210526316
+chtLseMu,"mu(k)",148,0.630366492146597
+chtLseMu,"mu(k)",149,0.627083333333333
+chtLseMu,"mu(k)",150,0.623834196891192
+chtLseMu,"mu(k)",151,0.620618556701031
+chtLseMu,"mu(k)",152,0.617435897435897
+chtLseMu,"mu(k)",153,0.614285714285714
+chtLseMu,"mu(k)",154,0.611167512690355
+chtLseMu,"mu(k)",155,0.608080808080808
+chtLseMu,"mu(k)",156,0.605025125628141
+chtLseMu,"mu(k)",157,0.602
+chtLseMu,"mu(k)",158,0.599004975124378
+chtLseMu,"mu(k)",159,0.596039603960396
+chtLseMu,"mu(k)",160,0.593103448275862
+chtLseMu,"mu(k)",161,0.590196078431373
+chtLseMu,"mu(k)",162,0.587317073170732
+chtLseMu,"mu(k)",163,0.584466019417476
+chtLseMu,"mu(k)",164,0.581642512077295
+chtLseMu,"mu(k)",165,0.578846153846154
+chtLseMu,"mu(k)",166,0.576076555023923
+chtLseMu,"mu(k)",167,0.573333333333333
+chtLseMu,"mu(k)",168,0.570616113744076
+chtLseMu,"mu(k)",169,0.567924528301887
+chtLseMu,"mu(k)",170,0.565258215962441
+chtLseMu,"mu(k)",171,0.562616822429907
+chtLseMu,"mu(k)",172,0.56
+chtLseMu,"mu(k)",173,0.557407407407407
+chtLseMu,"mu(k)",174,0.554838709677419
+chtLseMu,"mu(k)",175,0.552293577981651
+chtLseMu,"mu(k)",176,0.549771689497717
+chtLseMu,"mu(k)",177,0.547272727272727
+chtLseMu,"mu(k)",178,0.544796380090498
+chtLseMu,"mu(k)",179,0.542342342342342
+chtLseMu,"mu(k)",180,0.539910313901345
+chtLseMu,"mu(k)",181,0.5375
+chtLseMu,"mu(k)",182,0.535111111111111
+chtLseMu,"mu(k)",183,0.532743362831858
+chtLseMu,"mu(k)",184,0.530396475770925
+chtLseMu,"mu(k)",185,0.528070175438596
+chtLseMu,"mu(k)",186,0.525764192139738
+chtLseMu,"mu(k)",187,0.523478260869565
+chtLseMu,"mu(k)",188,0.521212121212121
+chtLseMu,"mu(k)",189,0.518965517241379
+chtLseMu,"mu(k)",190,0.516738197424893
+chtLseMu,"mu(k)",191,0.514529914529914
+chtLseMu,"mu(k)",192,0.512340425531915
+chtLseMu,"mu(k)",193,0.510169491525424
+chtLseMu,"mu(k)",194,0.508016877637131
+chtLseMu,"mu(k)",195,0.505882352941176
+chtLseMu,"mu(k)",196,0.503765690376569
+chtLseMu,"mu(k)",197,0.501666666666667
+chtLseMu,"mu(k)",198,0.499585062240664
+chtLseMu,"mu(k)",199,0.497520661157025
+chtLseF,"f(k)",0,1
+chtLseF,"f(k)",1,1.00116260077143
+chtLseF,"f(k)",2,1.00562583675501
+chtLseF,"f(k)",3,1.01510973408446
+chtLseF,"f(k)",4,1.03071907602869
+chtLseF,"f(k)",5,1.05276794852188
+chtLseF,"f(k)",6,1.08068206948963
+chtLseF,"f(k)",7,1.11303477610259
+chtLseF,"f(k)",8,1.1477492704239
+chtLseF,"f(k)",9,1.18244703528691
+chtLseF,"f(k)",10,1.21485692288893
+chtLseF,"f(k)",11,1.24316316997201
+chtLseF,"f(k)",12,1.26619862934392
+chtLseF,"f(k)",13,1.28346837337032
+chtLseF,"f(k)",14,1.29506228706487
+chtLseF,"f(k)",15,1.30153955085151
+chtLseF,"f(k)",16,1.30384682429654
+chtLseF,"f(k)",17,1.30329721535066
+chtLseF,"f(k)",18,1.30161363660888
+chtLseF,"f(k)",19,1.30103358022779
+chtLseF,"f(k)",20,1.30447316393865
+chtLseF,"f(k)",21,1.31573042464888
+chtLseF,"f(k)",22,1.33960496567712
+chtLseF,"f(k)",23,1.38146148283916
+chtLseF,"f(k)",24,1.44493089565049
+chtLseF,"f(k)",25,1.52575328814076
+chtLseF,"f(k)",26,1.60443818953609
+chtLseF,"f(k)",27,1.65536468266709
+chtLseF,"f(k)",28,1.67497279453996
+chtLseF,"f(k)",29,1.67938117395555
+chtLseF,"f(k)",30,1.67995799213941
+chtLseF,"f(k)",31,1.67999856135906
+chtLseF,"f(k)",32,1.67999996588493
+chtLseF,"f(k)",33,1.67999999871018
+chtLseF,"f(k)",34,1.67999999990093
+chtLseF,"f(k)",35,1.67999999998617
+chtLseF,"f(k)",36,1.67999999999691
+chtLseF,"f(k)",37,1.67999999999899
+chtLseF,"f(k)",38,1.67999999999956
+chtLseF,"f(k)",39,1.67999999999975
+chtLseF,"f(k)",40,1.67999999999983
+chtLseF,"f(k)",41,1.67999999999987
+chtLseF,"f(k)",42,1.67999999999988
+chtLseF,"f(k)",43,1.67999999999989
+chtLseF,"f(k)",44,1.67999999999989
+chtLseF,"f(k)",45,1.67999999999989
+chtLseF,"f(k)",46,1.67999999999989
+chtLseF,"f(k)",47,1.67999999999991
+chtLseF,"f(k)",48,1.67999999999993
+chtLseF,"f(k)",49,1.67999999999996
+chtLseF,"f(k)",50,1.67999999999998
+chtLseF,"f(k)",51,1.68
+chtLseF,"f(k)",52,1.68
+chtLseF,"f(k)",53,1.68
+chtLseF,"f(k)",54,1.68
+chtLseF,"f(k)",55,1.68
+chtLseF,"f(k)",56,1.68
+chtLseF,"f(k)",57,1.68
+chtLseF,"f(k)",58,1.68
+chtLseF,"f(k)",59,1.68
+chtLseF,"f(k)",60,1.68
+chtLseF,"f(k)",61,1.68
+chtLseF,"f(k)",62,1.68
+chtLseF,"f(k)",63,1.68
+chtLseF,"f(k)",64,1.68
+chtLseF,"f(k)",65,1.68
+chtLseF,"f(k)",66,1.68
+chtLseF,"f(k)",67,1.68
+chtLseF,"f(k)",68,1.68
+chtLseF,"f(k)",69,1.68
+chtLseF,"f(k)",70,1.68
+chtLseF,"f(k)",71,1.68
+chtLseF,"f(k)",72,1.68
+chtLseF,"f(k)",73,1.68
+chtLseF,"f(k)",74,1.68
+chtLseF,"f(k)",75,1.68
+chtLseF,"f(k)",76,1.68
+chtLseF,"f(k)",77,1.68
+chtLseF,"f(k)",78,1.68
+chtLseF,"f(k)",79,1.68
+chtLseF,"f(k)",80,1.68
+chtLseF,"f(k)",81,1.68
+chtLseF,"f(k)",82,1.68
+chtLseF,"f(k)",83,1.68
+chtLseF,"f(k)",84,1.68
+chtLseF,"f(k)",85,1.68
+chtLseF,"f(k)",86,1.68
+chtLseF,"f(k)",87,1.68
+chtLseF,"f(k)",88,1.68
+chtLseF,"f(k)",89,1.68
+chtLseF,"f(k)",90,1.68
+chtLseF,"f(k)",91,1.68
+chtLseF,"f(k)",92,1.68
+chtLseF,"f(k)",93,1.68
+chtLseF,"f(k)",94,1.68
+chtLseF,"f(k)",95,1.68
+chtLseF,"f(k)",96,1.68
+chtLseF,"f(k)",97,1.68
+chtLseF,"f(k)",98,1.68
+chtLseF,"f(k)",99,1.68
+chtLseF,"f(k)",100,1.68
+chtLseF,"f(k)",101,1.68
+chtLseF,"f(k)",102,1.68
+chtLseF,"f(k)",103,1.68
+chtLseF,"f(k)",104,1.68
+chtLseF,"f(k)",105,1.68
+chtLseF,"f(k)",106,1.68
+chtLseF,"f(k)",107,1.68
+chtLseF,"f(k)",108,1.68
+chtLseF,"f(k)",109,1.68
+chtLseF,"f(k)",110,1.68
+chtLseF,"f(k)",111,1.68
+chtLseF,"f(k)",112,1.68
+chtLseF,"f(k)",113,1.68
+chtLseF,"f(k)",114,1.68
+chtLseF,"f(k)",115,1.68
+chtLseF,"f(k)",116,1.68
+chtLseF,"f(k)",117,1.68
+chtLseF,"f(k)",118,1.68
+chtLseF,"f(k)",119,1.68
+chtLseF,"f(k)",120,1.68
+chtLseF,"f(k)",121,1.68
+chtLseF,"f(k)",122,1.68
+chtLseF,"f(k)",123,1.68
+chtLseF,"f(k)",124,1.68
+chtLseF,"f(k)",125,1.68
+chtLseF,"f(k)",126,1.68
+chtLseF,"f(k)",127,1.68
+chtLseF,"f(k)",128,1.68
+chtLseF,"f(k)",129,1.68
+chtLseF,"f(k)",130,1.68
+chtLseF,"f(k)",131,1.68
+chtLseF,"f(k)",132,1.68
+chtLseF,"f(k)",133,1.68
+chtLseF,"f(k)",134,1.68
+chtLseF,"f(k)",135,1.68
+chtLseF,"f(k)",136,1.68
+chtLseF,"f(k)",137,1.68
+chtLseF,"f(k)",138,1.68
+chtLseF,"f(k)",139,1.68
+chtLseF,"f(k)",140,1.68
+chtLseF,"f(k)",141,1.68
+chtLseF,"f(k)",142,1.68
+chtLseF,"f(k)",143,1.68
+chtLseF,"f(k)",144,1.68
+chtLseF,"f(k)",145,1.68
+chtLseF,"f(k)",146,1.68
+chtLseF,"f(k)",147,1.68
+chtLseF,"f(k)",148,1.68
+chtLseF,"f(k)",149,1.68
+chtLseF,"f(k)",150,1.68
+chtLseF,"f(k)",151,1.68
+chtLseF,"f(k)",152,1.68
+chtLseF,"f(k)",153,1.68
+chtLseF,"f(k)",154,1.68
+chtLseF,"f(k)",155,1.68
+chtLseF,"f(k)",156,1.68
+chtLseF,"f(k)",157,1.68
+chtLseF,"f(k)",158,1.68
+chtLseF,"f(k)",159,1.68
+chtLseF,"f(k)",160,1.68
+chtLseF,"f(k)",161,1.68
+chtLseF,"f(k)",162,1.68
+chtLseF,"f(k)",163,1.68
+chtLseF,"f(k)",164,1.68
+chtLseF,"f(k)",165,1.68
+chtLseF,"f(k)",166,1.68
+chtLseF,"f(k)",167,1.68
+chtLseF,"f(k)",168,1.68
+chtLseF,"f(k)",169,1.68
+chtLseF,"f(k)",170,1.68
+chtLseF,"f(k)",171,1.68
+chtLseF,"f(k)",172,1.68
+chtLseF,"f(k)",173,1.68
+chtLseF,"f(k)",174,1.68
+chtLseF,"f(k)",175,1.68
+chtLseF,"f(k)",176,1.68
+chtLseF,"f(k)",177,1.68
+chtLseF,"f(k)",178,1.68
+chtLseF,"f(k)",179,1.68
+chtLseF,"f(k)",180,1.68
+chtLseF,"f(k)",181,1.68
+chtLseF,"f(k)",182,1.68
+chtLseF,"f(k)",183,1.68
+chtLseF,"f(k)",184,1.68
+chtLseF,"f(k)",185,1.68
+chtLseF,"f(k)",186,1.68
+chtLseF,"f(k)",187,1.68
+chtLseF,"f(k)",188,1.68
+chtLseF,"f(k)",189,1.68
+chtLseF,"f(k)",190,1.68
+chtLseF,"f(k)",191,1.68
+chtLseF,"f(k)",192,1.68
+chtLseF,"f(k)",193,1.68
+chtLseF,"f(k)",194,1.68
+chtLseF,"f(k)",195,1.68
+chtLseF,"f(k)",196,1.68
+chtLseF,"f(k)",197,1.68
+chtLseF,"f(k)",198,1.68
+chtLseF,"f(k)",199,1.68
+chtLseF,"f_sys",0,1.68
+chtLseF,"f_sys",1,1.68
+chtLseF,"f_sys",2,1.68
+chtLseF,"f_sys",3,1.68
+chtLseF,"f_sys",4,1.68
+chtLseF,"f_sys",5,1.68
+chtLseF,"f_sys",6,1.68
+chtLseF,"f_sys",7,1.68
+chtLseF,"f_sys",8,1.68
+chtLseF,"f_sys",9,1.68
+chtLseF,"f_sys",10,1.68
+chtLseF,"f_sys",11,1.68
+chtLseF,"f_sys",12,1.68
+chtLseF,"f_sys",13,1.68
+chtLseF,"f_sys",14,1.68
+chtLseF,"f_sys",15,1.68
+chtLseF,"f_sys",16,1.68
+chtLseF,"f_sys",17,1.68
+chtLseF,"f_sys",18,1.68
+chtLseF,"f_sys",19,1.68
+chtLseF,"f_sys",20,1.68
+chtLseF,"f_sys",21,1.68
+chtLseF,"f_sys",22,1.68
+chtLseF,"f_sys",23,1.68
+chtLseF,"f_sys",24,1.68
+chtLseF,"f_sys",25,1.68
+chtLseF,"f_sys",26,1.68
+chtLseF,"f_sys",27,1.68
+chtLseF,"f_sys",28,1.68
+chtLseF,"f_sys",29,1.68
+chtLseF,"f_sys",30,1.68
+chtLseF,"f_sys",31,1.68
+chtLseF,"f_sys",32,1.68
+chtLseF,"f_sys",33,1.68
+chtLseF,"f_sys",34,1.68
+chtLseF,"f_sys",35,1.68
+chtLseF,"f_sys",36,1.68
+chtLseF,"f_sys",37,1.68
+chtLseF,"f_sys",38,1.68
+chtLseF,"f_sys",39,1.68
+chtLseF,"f_sys",40,1.68
+chtLseF,"f_sys",41,1.68
+chtLseF,"f_sys",42,1.68
+chtLseF,"f_sys",43,1.68
+chtLseF,"f_sys",44,1.68
+chtLseF,"f_sys",45,1.68
+chtLseF,"f_sys",46,1.68
+chtLseF,"f_sys",47,1.68
+chtLseF,"f_sys",48,1.68
+chtLseF,"f_sys",49,1.68
+chtLseF,"f_sys",50,1.68
+chtLseF,"f_sys",51,1.68
+chtLseF,"f_sys",52,1.68
+chtLseF,"f_sys",53,1.68
+chtLseF,"f_sys",54,1.68
+chtLseF,"f_sys",55,1.68
+chtLseF,"f_sys",56,1.68
+chtLseF,"f_sys",57,1.68
+chtLseF,"f_sys",58,1.68
+chtLseF,"f_sys",59,1.68
+chtLseF,"f_sys",60,1.68
+chtLseF,"f_sys",61,1.68
+chtLseF,"f_sys",62,1.68
+chtLseF,"f_sys",63,1.68
+chtLseF,"f_sys",64,1.68
+chtLseF,"f_sys",65,1.68
+chtLseF,"f_sys",66,1.68
+chtLseF,"f_sys",67,1.68
+chtLseF,"f_sys",68,1.68
+chtLseF,"f_sys",69,1.68
+chtLseF,"f_sys",70,1.68
+chtLseF,"f_sys",71,1.68
+chtLseF,"f_sys",72,1.68
+chtLseF,"f_sys",73,1.68
+chtLseF,"f_sys",74,1.68
+chtLseF,"f_sys",75,1.68
+chtLseF,"f_sys",76,1.68
+chtLseF,"f_sys",77,1.68
+chtLseF,"f_sys",78,1.68
+chtLseF,"f_sys",79,1.68
+chtLseF,"f_sys",80,1.68
+chtLseF,"f_sys",81,1.68
+chtLseF,"f_sys",82,1.68
+chtLseF,"f_sys",83,1.68
+chtLseF,"f_sys",84,1.68
+chtLseF,"f_sys",85,1.68
+chtLseF,"f_sys",86,1.68
+chtLseF,"f_sys",87,1.68
+chtLseF,"f_sys",88,1.68
+chtLseF,"f_sys",89,1.68
+chtLseF,"f_sys",90,1.68
+chtLseF,"f_sys",91,1.68
+chtLseF,"f_sys",92,1.68
+chtLseF,"f_sys",93,1.68
+chtLseF,"f_sys",94,1.68
+chtLseF,"f_sys",95,1.68
+chtLseF,"f_sys",96,1.68
+chtLseF,"f_sys",97,1.68
+chtLseF,"f_sys",98,1.68
+chtLseF,"f_sys",99,1.68
+chtLseF,"f_sys",100,1.68
+chtLseF,"f_sys",101,1.68
+chtLseF,"f_sys",102,1.68
+chtLseF,"f_sys",103,1.68
+chtLseF,"f_sys",104,1.68
+chtLseF,"f_sys",105,1.68
+chtLseF,"f_sys",106,1.68
+chtLseF,"f_sys",107,1.68
+chtLseF,"f_sys",108,1.68
+chtLseF,"f_sys",109,1.68
+chtLseF,"f_sys",110,1.68
+chtLseF,"f_sys",111,1.68
+chtLseF,"f_sys",112,1.68
+chtLseF,"f_sys",113,1.68
+chtLseF,"f_sys",114,1.68
+chtLseF,"f_sys",115,1.68
+chtLseF,"f_sys",116,1.68
+chtLseF,"f_sys",117,1.68
+chtLseF,"f_sys",118,1.68
+chtLseF,"f_sys",119,1.68
+chtLseF,"f_sys",120,1.68
+chtLseF,"f_sys",121,1.68
+chtLseF,"f_sys",122,1.68
+chtLseF,"f_sys",123,1.68
+chtLseF,"f_sys",124,1.68
+chtLseF,"f_sys",125,1.68
+chtLseF,"f_sys",126,1.68
+chtLseF,"f_sys",127,1.68
+chtLseF,"f_sys",128,1.68
+chtLseF,"f_sys",129,1.68
+chtLseF,"f_sys",130,1.68
+chtLseF,"f_sys",131,1.68
+chtLseF,"f_sys",132,1.68
+chtLseF,"f_sys",133,1.68
+chtLseF,"f_sys",134,1.68
+chtLseF,"f_sys",135,1.68
+chtLseF,"f_sys",136,1.68
+chtLseF,"f_sys",137,1.68
+chtLseF,"f_sys",138,1.68
+chtLseF,"f_sys",139,1.68
+chtLseF,"f_sys",140,1.68
+chtLseF,"f_sys",141,1.68
+chtLseF,"f_sys",142,1.68
+chtLseF,"f_sys",143,1.68
+chtLseF,"f_sys",144,1.68
+chtLseF,"f_sys",145,1.68
+chtLseF,"f_sys",146,1.68
+chtLseF,"f_sys",147,1.68
+chtLseF,"f_sys",148,1.68
+chtLseF,"f_sys",149,1.68
+chtLseF,"f_sys",150,1.68
+chtLseF,"f_sys",151,1.68
+chtLseF,"f_sys",152,1.68
+chtLseF,"f_sys",153,1.68
+chtLseF,"f_sys",154,1.68
+chtLseF,"f_sys",155,1.68
+chtLseF,"f_sys",156,1.68
+chtLseF,"f_sys",157,1.68
+chtLseF,"f_sys",158,1.68
+chtLseF,"f_sys",159,1.68
+chtLseF,"f_sys",160,1.68
+chtLseF,"f_sys",161,1.68
+chtLseF,"f_sys",162,1.68
+chtLseF,"f_sys",163,1.68
+chtLseF,"f_sys",164,1.68
+chtLseF,"f_sys",165,1.68
+chtLseF,"f_sys",166,1.68
+chtLseF,"f_sys",167,1.68
+chtLseF,"f_sys",168,1.68
+chtLseF,"f_sys",169,1.68
+chtLseF,"f_sys",170,1.68
+chtLseF,"f_sys",171,1.68
+chtLseF,"f_sys",172,1.68
+chtLseF,"f_sys",173,1.68
+chtLseF,"f_sys",174,1.68
+chtLseF,"f_sys",175,1.68
+chtLseF,"f_sys",176,1.68
+chtLseF,"f_sys",177,1.68
+chtLseF,"f_sys",178,1.68
+chtLseF,"f_sys",179,1.68
+chtLseF,"f_sys",180,1.68
+chtLseF,"f_sys",181,1.68
+chtLseF,"f_sys",182,1.68
+chtLseF,"f_sys",183,1.68
+chtLseF,"f_sys",184,1.68
+chtLseF,"f_sys",185,1.68
+chtLseF,"f_sys",186,1.68
+chtLseF,"f_sys",187,1.68
+chtLseF,"f_sys",188,1.68
+chtLseF,"f_sys",189,1.68
+chtLseF,"f_sys",190,1.68
+chtLseF,"f_sys",191,1.68
+chtLseF,"f_sys",192,1.68
+chtLseF,"f_sys",193,1.68
+chtLseF,"f_sys",194,1.68
+chtLseF,"f_sys",195,1.68
+chtLseF,"f_sys",196,1.68
+chtLseF,"f_sys",197,1.68
+chtLseF,"f_sys",198,1.68
+chtLseF,"f_sys",199,1.68

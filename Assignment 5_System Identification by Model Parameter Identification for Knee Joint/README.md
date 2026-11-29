@@ -1,0 +1,173 @@
+<a id="top"></a>
+
+<div align="center">
+
+# Assignment 5: System Identification by Model Parameter Identification for the Knee Joint
+
+**Pendulum test of the knee, passive joint torque identified by Least Squared Error with forward sensitivities, real-time run with an OpenGL leg, programmed in Delphi 13**
+
+[![Delphi](https://img.shields.io/badge/RAD%20Studio-Delphi%2013%20Florence%20CE-B71C1C)](#build-and-run)
+[![Language](https://img.shields.io/badge/Object%20Pascal-VCL%20%2B%20TeeChart%20%2B%20OpenGL-1565C0)](Program/Unit1.pas)
+[![Numerics](https://img.shields.io/badge/numerics-RK4%2C%20sensitivities%2C%20scaled%20gradient%20descent-2E7D32)](Program/KneeModel.pas)
+[![A5 regression](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/a5-model-regression.yml/badge.svg)](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/a5-model-regression.yml)
+[![Report](https://img.shields.io/badge/report-English%2C%20IEEE-455A64)](Report/)
+
+[Overview](#overview) ·
+[Problems](#problems-and-where-i-answer-them) ·
+[Equations](#the-equations) ·
+[Findings](#what-i-found) ·
+[Program](#program) ·
+[Results](#results) ·
+[Build](#build-and-run) ·
+[Notes](#notes-and-issues)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/knee-overview-dark.png">
+  <img alt="Measured knee angle of trial 1 with the model at the start values and after identification, the objective J per iteration for two adaptation coefficients, and the static torques of the identified model with the rest angle" src="docs/img/knee-overview-light.png" width="100%">
+</picture>
+
+<sub>Trial 1, subject BW 60 kg and BH 170 cm, plotted from the output of the numerical unit of my program.</sub>
+
+</div>
+
+## Overview
+
+|              |                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------- |
+| **Course**   | Biocybernetics (EB234701), Class Q, Department of Biomedical Engineering, ITS                     |
+| **Student**  | Jeremia Christ Immanuel Manalu (5023231017)                                                       |
+| **Lecturer** | Course lecturer                                                                                   |
+| **Task**     | Identify the passive torque of the knee joint from a pendulum test                                |
+| **Program**  | `Project1`: 3D leg on top of every tab, Identify and a real-time run, three chart tabs, parameter file |
+
+In the pendulum test the shank and foot are lifted to the horizontal and released, and the knee swings until it rests near 73 degrees. I model the leg as a physical pendulum driven by gravity and a passive joint torque with a damping term and two exponential stiffness terms, and I identify the parameters of that torque by minimising the squared error between the measured and the simulated knee angle. The gradient comes from forward sensitivity equations that are integrated together with the motion, so one simulation gives J and all its derivatives.
+
+<p align="right"><sub><a href="#top">Back to top</a></sub></p>
+
+## Problems and where I answer them
+
+| #   | Problem                                                                      | Report                        | Code                                                                |
+| --- | ---------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------- |
+| 1   | Motion equation of the knee joint                                            | Sections 1.2, 1.3 and 2.2.1   | `MakeAnthro`, `SafeExp`, `PassiveTorque`                            |
+| 2   | Objective function and its gradients                                         | Sections 1.5 and 2.2.2        | `Deriv`, `Evaluate`                                                 |
+| 3   | Skeleton program of the movement simulation                                  | Sections 2.2.3 and 2.3.1      | `Simulate`, `KneePose`, `TKneeView.Render`, `PassSampleIndex`       |
+| 4   | Optimisation program that identifies the parameters                          | Sections 2.2.4 and 2.3.2 to 2.3.7 | `TKneeIdentifier.Step`, `tmrIdentTimer`, `RTEndPass`, `RunLseDemo` |
+| 5   | Integration program (simulation, identification and display in one program)  | Sections 2.2.5 and 2.3.8      | `StaticEquilibrium`, `StartRealTime`, `ParseParamFile`              |
+
+<p align="right"><sub><a href="#top">Back to top</a></sub></p>
+
+## The equations
+
+The knee angle θ is measured from the horizontal, so gravity acts with cos θ. The motion equation and the passive torque of the sheet:
+
+```math
+I\ddot\theta=mgl_c\cos\theta+\tau_p,\qquad
+\tau_p=-c\,\dot\theta+k_1e^{-k_2(\theta-\varphi_1)}+k_3e^{\,k_4(\theta-\varphi_2)}
+```
+
+The anthropometry of the shank and foot from body weight BW and body height BH, with I about the knee from the parallel-axis theorem (0.416² + 0.606² = 0.735²):
+
+```math
+m=0.061\,BW,\qquad L=0.246\,BH,\qquad l_c=0.606\,L,\qquad I=m\,(0.735\,L)^{2}
+```
+
+The Least Squared Error criterion and its gradient from the sensitivities sᵢ = ∂θ/∂pᵢ, which obey a linear equation driven by the motion:
+
+```math
+J=\frac12\sum_k e_k^{2},\qquad e_k=\theta_{data}(t_k)-\theta(t_k),\qquad
+\frac{\partial J}{\partial p_i}=-\sum_k e_k\,s_i(t_k),\qquad
+\ddot s_i=\alpha_\theta\,s_i+\alpha_\omega\,\dot s_i+\frac{\partial\alpha}{\partial p_i}
+```
+
+The update with the adaptation coefficient of the sheet, the diagonal scaling and a cap of 25 % per step:
+
+```math
+p_i\leftarrow p_i-\mu(k)\,D_i\,\frac{\partial J}{\partial p_i},\qquad
+\mu(k)=\frac{\mu_0}{1+k/\tau},\qquad
+D_i=\Big(\sum_k s_i^{2}(t_k)\Big)^{-1}
+```
+
+<p align="right"><sub><a href="#top">Back to top</a></sub></p>
+
+## What I found
+
+| Finding                                                   | Detail                                                                                                                                                                                                                                              |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The data file holds three trials                          | `passsive2 (1).DAT` has 1192 samples at T = 3/64 s (time stamps rounded to 0.046 or 0.047 s) and three releases at 3.281 s, 23.297 s and 42.656 s. Each trial uses 256 samples (12 s) from its release.                                         |
+| The flexion term of the sheet needs k3 < 0                | With θ from the horizontal, k3 e^(k4 (θ - φ2)) grows towards flexion. A positive k3 pushes the leg further into flexion and the simulation leaves the plausible range, so the program stops such a run with a message instead of an exception.   |
+| φ1 and φ2 cannot be identified with k1 and k3             | k1 e^(-k2 (θ - φ1)) = (k1 e^(k2 φ1)) e^(-k2 θ), so the sensitivity of φ1 is k1 k2 times that of k1 (and the same for φ2 and k3). I keep φ1 = 10° and φ2 = 70° fixed and identify c, k1, k2, k3 and k4. With all seven ticked the angles drift and the fit does not improve. |
+| J has two minima                                          | With μ0 = 0.5 the search ends at k2 = 7.2 (RMSE 1.56°), with μ0 = 5 at k2 = 73 (RMSE 1.72°). Both reproduce the swings, they differ in how the extension term rises near full extension.                                                          |
+| Plain gradient descent stalls                             | The sensitivities of the parameters differ by more than two orders of magnitude. Dividing each step by the sum of sᵢ² makes μ0 dimensionless and the search converges in 172 iterations, while the plain form is still at RMSE 1.59° after 5000.    |
+| The LSE example of the sheet drops a factor 2π            | The exact derivative of sin(2π f t) with respect to f is 2π t cos(2π f t). The sheet form only rescales μ, so both forms reach 1.68 Hz when μ0 is divided by 2π for the exact form. The program offers both.                                     |
+| The parameters scale with the body weight                 | Dividing the motion equation by I shows that c, k1 and k3 scale with m when the leg length stays the same. The test confirms the same J to 1e-11, and my own values (74 kg, 171 cm) give c, k1 and k3 about 1.24 times those of 60 kg.           |
+| Earlier programs of this course differ in the model       | They count the inertia twice, scale the torque by π/180, measure θ from the vertical and stop on a signed error sum. One of them, replayed with its reported parameters, misses these data by an RMSE of 10.8°. I used them only for comparison.      |
+
+<p align="right"><sub><a href="#top">Back to top</a></sub></p>
+
+## Program
+
+| Unit                                                             | Role                                                                                                                                 |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| [`KneeModel.pas`](Program/KneeModel.pas)                         | Numerical unit without UI: data file and trials, anthropometry, passive torque, RK4 with 16 states, J and gradient, identifier, rest angle, parameter file, pass timing |
+| [`LseDemo.pas`](Program/LseDemo.pas)                             | LSE example of the sheet (frequency of a sine), both forms of the derivative                                                         |
+| [`KneeView.pas`](Program/KneeView.pas)                           | OpenGL view of thigh, shank and foot with labels, torque arrows, angle arc, axis cross and a text overlay                           |
+| [`Unit1.pas`](Program/Unit1.pas) / `.dfm`                        | Main form: 3D view and run controls above the tabs, input column, three chart tabs, result box, message log                         |
+| [`Unit2.pas`](Program/Unit2.pas) / `.dfm`                        | Equation window (LaTeX sheet stored in the form, used equations in yellow)                                                           |
+| [`Verification/TestKnee.dpr`](Program/Verification/TestKnee.dpr) | FPC test of the numerical units, run by CI (exit code = failed checks)                                                               |
+
+| Part                               | Controls                                                                                                    | Shows                                                                                                                       |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 3D view (always visible)           | Play, time slider, measured angle, slow playback, yaw, pitch, distance, Reset view, Labels                  | leg in the pose of the present sample, θ arc, m g and τp arrows, axis cross, time and parameters in the overlay              |
+| Run card                           | Simulate, Identify, Stop, START REAL-TIME (STOP while running), speed x1 to x100, update after each pass    | progress and status of the run                                                                                              |
+| Input column                       | trial, Load data, subject presets, start values with tick boxes, Save parameters, Load parameters, μ0, τ, scaling | the data and the settings of the next run                                                                                   |
+| Knee joint identification          |                                                                                                             | measured and simulated angle, J and RMSE per iteration, parameter trajectories, result box                                 |
+| Torque, phase plane and residual   |                                                                                                             | static torques with the present state, phase plane, residual, torques over time                                            |
+| LSE example (sine frequency)       | derivative form, Run LSE, Defaults                                                                          | system and model output, error and gradient, μ(k), model frequency f(k)                                                           |
+
+Identify runs the gradient descent in a timer, so the charts grow while it works. START REAL-TIME plays the trial at the chosen speed from the moment I press it until I press STOP, and the 3D leg, the angle chart and every chart of the second tab follow the wall clock, also when I switch tabs. With the update box ticked, every pass through the trial makes one iteration of the identification, so the model converges while it moves. At x20 the run needs 172 passes (about 103 s) and ends at exactly the parameters of Identify. Save parameters writes c, k1 to k4, φ1, φ2 (in degrees), BW and BH as `key=value` lines with comments, and Load parameters reads that file back. It also reads the `parameter.txt` files of earlier programs of this course (keys `C`, `phase_1`, `phase_2`) and warns that they come from a different model. Wrong inputs stop with a message, and warnings stay in the message log. F1 opens the equations. Every tab can be saved as CSV (all chart data, with a result text for the first two tabs) and PNG. My exports of the three tabs and a saved parameter file are in [`Data/`](Data/).
+
+<p align="center"><img src="Program/Resources/sheet_equations.png" alt="Equation sheet of the program" width="70%"></p>
+
+<p align="right"><sub><a href="#top">Back to top</a></sub></p>
+
+## Results
+
+Subject BW 60 kg and BH 170 cm unless stated, φ1 = 10° and φ2 = 70° fixed, scaled gradient descent with μ0 = 0.5 and τ = 1000 iterations.
+
+| Case                     | c (N m s/rad) | k1 (N m) | k2 (1/rad) | k3 (N m) | k4 (1/rad) | RMSE (deg) | Iterations |
+| ------------------------ | ------------- | -------- | ---------- | -------- | ---------- | ---------- | ---------- |
+| Start values             | 0.5           | 0.1      | 5          | -1       | 3          | 9.12       |            |
+| Trial 1                  | 0.3137        | -3.369   | 7.209      | -2.247   | 1.731      | 1.56       | 172        |
+| Trial 1, μ0 = 5          | 0.3293        | -0.2318  | 72.91      | -2.263   | 1.696      | 1.72       | 278        |
+| Trial 2                  | 0.3044        | -3.935   | 8.763      | -2.233   | 1.735      | 1.78       | 126        |
+| Trial 3                  | 0.3315        | -3.257   | 5.998      | -2.313   | 1.724      | 1.65       | 775        |
+| All three trials         | 0.3149        | -3.381   | 5.611      | -2.253   | 1.747      | 1.75       | 3466       |
+| Trial 1, BW 74 kg, BH 171 cm | 0.3913    | -4.160   | 7.262      | -2.780   | 1.758      | 1.58       | 153        |
+
+The identified model of trial 1 reaches its first peak at 111.8° (data 110.1°) and rests at 73.9° (data 73.2°). Its error is largest in the first downswing (5.5° at 0.94 s), where the release falls inside one sample period, and the RMSE drops from 2.76° in the first 2 s to 1.18° afterwards. RK4 with four steps per sample is accurate to 1e-4 degrees, and the sensitivities agree with finite differences to about 1e-8.
+
+<p align="right"><sub><a href="#top">Back to top</a></sub></p>
+
+## Build and run
+
+1. Open [`Program/Project1.dproj`](Program/Project1.dproj) in RAD Studio Delphi 13 Florence (Community Edition is enough).
+2. Check that `KneeModel.pas`, `LseDemo.pas`, `KneeView.pas`, `Unit1.pas` and `Unit2.pas` are in the Project Manager.
+3. Build and run (Win32 or Win64). TeeChart Standard and the OpenGL headers ship with Delphi. Load data opens the data file, or the program finds `passsive2 (1).DAT` in this folder.
+
+The CI test can be repeated with Free Pascal:
+
+```bash
+cd "Assignment 5_System Identification by Model Parameter Identification for Knee Joint/Program/Verification"
+fpc -O2 -Fu.. -FU. -FE. TestKnee.dpr
+./TestKnee "../../passsive2 (1).DAT" > actual.txt && diff -u --strip-trailing-cr TestKnee_output.txt actual.txt
+```
+
+[`Report/source/figdata.dpr`](Report/source/figdata.dpr) writes the CSV files that [`Report/source/figs.py`](Report/source/figs.py) plots for the report, and `python figs.py --readme` draws the picture at the top of this page.
+
+<p align="right"><sub><a href="#top">Back to top</a></sub></p>
+
+## Notes and issues
+
+I checked the model against the problem sheet, the lecture slides, the papers on the pendulum test and the anthropometric tables, and, as references only, against earlier student programs of this course and a classmate's program. No code was copied from them. The findings on the sheet, the data and the earlier programs are ISS-092 to ISS-103 and ISS-105 to ISS-106, and the fixes after my tests in Delphi are ISS-104 and ISS-107 to ISS-109 in the [issue log](../ISSUES.md). The changes are in the [changelog](../CHANGELOG.md). The report sources and the scripts that build the Word file and the figures are in [`Report/source`](Report/source/).
+
+<p align="right"><sub><a href="#top">Back to top</a></sub></p>

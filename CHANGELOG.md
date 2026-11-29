@@ -6,6 +6,110 @@ assignment. Issue identifiers (`ISS-xxx`) refer to [ISSUES.md](ISSUES.md).
 
 ## [Unreleased]
 
+### 2026-11-30 - Assignment 5: knee joint model parameter identification (session 2, program revision)
+
+#### Changed
+
+- `Program/Unit1.dfm` and `Unit1.pas`: new layout. The OpenGL view is a
+  column outside the tabs (splitter, camera track bars, Reset view, Labels),
+  so it stays visible on every tab. A Run card above the input column holds
+  Simulate, Identify, Stop and START REAL-TIME with its speed (x1 to x100).
+  The input column shows the knee inputs or the LSE inputs, by tab. The
+  first tab shows the angle fit over the full width and J and the parameter
+  trajectories below it. The torque chart shows the present state (net
+  torque I theta''). The message log scrolls to the newest line (ISS-107,
+  ISS-109).
+- `Program/KneeView.pas`: labels in the scene (reference lines, theta,
+  m g, tau_p), camera line and run caption in the upper left corner, axis
+  cross in the lower left corner, wider field of view for a tall panel,
+  font lists without an offset (ISS-108).
+- `Program/KneeModel.pas`: status isStopped for a run ended by the user.
+
+#### Added
+
+- Real-time run: START REAL-TIME, then STOP. The swing is drawn sample by
+  sample on the 3D view and the charts of both tabs until STOP is pressed.
+  With "Update parameters after each pass (LSE)" one LSE iteration is made
+  per pass, as the earlier programs update once per epoch.
+- Save parameters and Load parameters (text file with c, k1 to k4, phi1,
+  phi2 and the subject; the earlier parameter.txt keys C, phase_1 and
+  phase_2 are also read): `ParamFileLines`, `ParseParamFile` and
+  `PassSampleIndex` in `KneeModel.pas`.
+- `Verification/TestKnee.dpr`: C16 (parameter file) and C17 (real-time
+  scheduling gives the same result as Identify). Golden output updated:
+  42 PASS, 0 FAIL.
+- `Report/`: the Word report is built from my existing file with
+  `Report/source/build_report.py` (cover and Problem Statements imported
+  unchanged): Chapter I, Sections 2.2 to 2.4, Chapter III and 13 IEEE
+  references, 19 code listings with line numbers, Equations 1.1 to 2.9,
+  Tables 1.1 to 2.6 and Figures 1.1 to 2.12. Seven figures are marked
+  placeholders for my own screenshots. The file before the build is kept
+  as `Report/drafts/Template_before_A5_report.docx`.
+- `README.md` of Assignment 5 and its overview picture
+  `docs/img/knee-overview-light.png` / `-dark.png`
+  (`Report/source/figs.py --readme`).
+- Root `README.md`: Assignment 5 row (done), A5 regression badge, Featured
+  block, repository layout, CI table and tech stack.
+- `Data/`: my exports of the three tabs (`knee_tsident`, `knee_tsanalysis`,
+  `knee_tslse` as CSV and PNG, result texts of the first two tabs) and a
+  saved parameter file (`knee_parameters.txt`, real-time run stopped after
+  48 iterations).
+- The data file `passsive2 (1).DAT` is committed for the CI test (ISS-105
+  resolved). The demo handout PDFs in the repository root are ignored.
+
+#### Verified
+
+- Free Pascal: 42 PASS, 0 FAIL; the cases C1 to C15 print the same values as
+  before.
+- Delphi 13 build: 0 errors, 0 warnings, 0 hints. Real-time run at x20 on
+  both tabs, STOP keeps the best parameters (49 passes, 48 iterations, RMSE
+  1.607 deg), Save parameters writes full precision, the classmate-style
+  parameter.txt loads with a warning and k3 > 0 ends each pass without an
+  exception, camera track bars and mouse stay in step.
+
+### 2026-11-29 - Assignment 5: knee joint model parameter identification (session 1, program and CI)
+
+#### Added
+
+- `Program/KneeModel.pas`: data reader and release detection (three trials),
+  foot and leg anthropometry (Winter), equation of motion with the passive
+  torque of the sheet, RK4 with forward sensitivities, J = 1/2 sum e^2 and its
+  exact gradient, gradient descent with mu(k) = mu0 / (1 + k / tau), diagonal
+  scaling, step limit, rejection of steps that raise J, rest angle, pose of
+  the 3D view. Guards for exponent overflow and runaway simulations.
+- `Program/LseDemo.pas`: the sine frequency example of the sheet (sheet and
+  exact derivative).
+- `Program/KneeView.pas`: OpenGL view of the pendulum test (bench, thigh,
+  shank and foot from the model's anthropometry, measured leg as a
+  transparent copy, angle arc, centre of mass, weight and passive torque).
+- `Program/Unit1.pas` and `Unit1.dfm`: three tabs (identification,
+  torque and phase plane, LSE example), all charts and series designed in the
+  form, animation in real time, CSV, TXT and PNG export.
+- `Program/Unit2.pas` and `Unit2.dfm` with `Resources/sheet_equations.png`
+  (source `Resources/tex/sheet_equations.tex`): equation sheet, implemented
+  equations in yellow.
+- `Program/Verification/TestKnee.dpr` and `TestKnee_output.txt`: 15 cases,
+  32 checks (data, RK4 order, energy, sensitivities against finite
+  differences, identifiability of phi, guards, identification of each trial,
+  mass scaling, mu0 variation, LSE example, replay of the earlier
+  formulation, rest angle and pose).
+- `.github/workflows/a5-model-regression.yml` (Free Pascal, golden output,
+  passes actionlint 1.7.7).
+- `ISSUES.md`: ISS-092 to ISS-106.
+
+#### Changed
+
+- `Program/Project1.dpr` and `Project1.dproj`: the template of the
+  assignment now lists the five units and creates both forms.
+- `.gitignore`: problem sheet of Assignment 5, TestKnee build and CSV output.
+
+#### Verified
+
+- Delphi 13 CE build (Win32 Debug): 0 errors, 0 warnings, 0 hints. Trial 1
+  identified in 172 iterations: c = 0.3137 N m s/rad, k1 = -3.369 N m,
+  k2 = 7.209 /rad, k3 = -2.247 N m, k4 = 1.731 /rad, J from 3.242 to
+  0.0951 rad^2, RMSE 1.56 deg (same values as the Free Pascal test).
+
 ### 2026-11-28 - Assignment 4: MPC experimental steps (session 5, comparison with the working lecturer program)
 
 #### Changed

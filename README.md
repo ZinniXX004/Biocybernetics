@@ -14,7 +14,8 @@
 [![A2 regression](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/a2-model-regression.yml/badge.svg)](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/a2-model-regression.yml)
 [![A3 regression](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/a3-model-regression.yml/badge.svg)](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/a3-model-regression.yml)
 [![A4 regression](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/a4-model-regression.yml/badge.svg)](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/a4-model-regression.yml)
-[![Assignments](https://img.shields.io/badge/assignments-4%20of%205%20done-2E7D32)](#assignments)
+[![A5 regression](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/a5-model-regression.yml/badge.svg)](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/a5-model-regression.yml)
+[![Assignments](https://img.shields.io/badge/assignments-5%20of%205%20done-2E7D32)](#assignments)
 
 [About](#about) ·
 [Assignments](#assignments) ·
@@ -47,7 +48,7 @@ Simulation programs and reports for **Biocybernetics (EB234701), Class Q**, Depa
 | 2   | [**Lagrangian and Hamiltonian Mechanics**](Assignment%202_Lagrangian%20and%20Hamiltonian%20Mechanics/): Hamilton's principle, spherical pendulum with the Lagrangian and the Hamiltonian method (RK4) | [Program](Assignment%202_Lagrangian%20and%20Hamiltonian%20Mechanics/Program/) | [Report](Assignment%202_Lagrangian%20and%20Hamiltonian%20Mechanics/Report/) | ![done](https://img.shields.io/badge/-done-2E7D32)       |
 | 3   | [**Preliminary: PID by Ziegler-Nichols**](Assignment%203_Preliminary/): two second-order plants (RK4), ZN Method 1 (reaction curve) and Method 2 (critical gain), closed-loop P, PI, PID | [Program](Assignment%203_Preliminary/Program/) | [Report](Assignment%203_Preliminary/Report/) | ![done](https://img.shields.io/badge/-done-2E7D32)       |
 | 4   | [**MPC Experimental Steps**](Assignment%204_MPC%20Experimental%20Step/): bilinear discretisation, Ho-Kalman realisation from step data with my own Jacobi SVD, observer gain by pole placement | [Program](Assignment%204_MPC%20Experimental%20Step/Program/) | [Report](Assignment%204_MPC%20Experimental%20Step/Report/) | ![done](https://img.shields.io/badge/-done-2E7D32)       |
-| 5   | System identification by model parameter identification                                                                                                                      |                                               |                                             | ![planned](https://img.shields.io/badge/-planned-9E9E9E) |
+| 5   | [**System Identification for the Knee Joint**](Assignment%205_System%20Identification%20by%20Model%20Parameter%20Identification%20for%20Knee%20Joint/): pendulum test, passive torque identified by Least Squared Error with forward sensitivities (RK4), real-time run with an OpenGL leg | [Program](Assignment%205_System%20Identification%20by%20Model%20Parameter%20Identification%20for%20Knee%20Joint/Program/) | [Report](Assignment%205_System%20Identification%20by%20Model%20Parameter%20Identification%20for%20Knee%20Joint/Report/) | ![done](https://img.shields.io/badge/-done-2E7D32)       |
 | FP  | Final project (topic announced later)                                                                                                                                        |                                               |                                             | ![planned](https://img.shields.io/badge/-planned-9E9E9E) |
 
 A folder is added to the repository only when its assignment is finished, because task details may still change before then.
@@ -132,12 +133,28 @@ The lecture form of the bilinear transformation reproduces every digit of the pr
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 
+### Assignment 5: System Identification for the Knee Joint
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="Assignment%205_System%20Identification%20by%20Model%20Parameter%20Identification%20for%20Knee%20Joint/docs/img/knee-overview-dark.png">
+  <img alt="Assignment 5: measured knee angle of trial 1 with the identified model, the objective J per iteration, and the static torques with the rest angle" src="Assignment%205_System%20Identification%20by%20Model%20Parameter%20Identification%20for%20Knee%20Joint/docs/img/knee-overview-light.png" width="100%">
+</picture>
+
+```math
+I\ddot\theta=mgl_c\cos\theta-c\,\dot\theta+k_1e^{-k_2(\theta-\varphi_1)}+k_3e^{\,k_4(\theta-\varphi_2)},\qquad
+\frac{\partial J}{\partial p_i}=-\sum_k e_k\,s_i(t_k)
+```
+
+The pendulum test data hold three trials, which the program finds by itself. Forward sensitivity equations integrated with RK4 give J and its gradient in one simulation, and a scaled gradient descent with the adaptation coefficient of the sheet fits trial 1 to an RMSE of 1.56 degrees. The two angles of the sheet cannot be identified together with the stiffness factors and stay fixed, and J has a second minimum. An OpenGL leg sits above the chart tabs and follows a real-time run that improves the parameters with every pass until I stop it. The parameters can be saved and loaded as a text file. Full description: **[Assignment 5 README](Assignment%205_System%20Identification%20by%20Model%20Parameter%20Identification%20for%20Knee%20Joint/README.md)**.
+
+<p align="right"><sub><a href="#top">Back to top</a></sub></p>
+
 ## Tech stack
 
 | Layer                     | Tools                                                                                          |
 | ------------------------- | ---------------------------------------------------------------------------------------------- |
-| Programs                  | RAD Studio Delphi 13 Florence CE, Object Pascal, VCL, TeeChart Standard                        |
-| Equations in the programs | LaTeX rendered to PNG, linked as RCDATA resources (A1) or stored in the form file (A2 to A4)  |
+| Programs                  | RAD Studio Delphi 13 Florence CE, Object Pascal, VCL, TeeChart Standard, OpenGL (A5)           |
+| Equations in the programs | LaTeX rendered to PNG, linked as RCDATA resources (A1) or stored in the form file (A2 to A5)  |
 | Verification              | Free Pascal 3.2.2 (Delphi mode) for the numerical cores, independent Python references (NumPy) |
 | Reports                   | Microsoft Word, IEEE references; figures and code listings generated by Python scripts         |
 | Automation                | GitHub Actions                                                                                 |
@@ -155,6 +172,8 @@ Biocybernetics/
 ├── Assignment 3_Preliminary/ program, report and README of Assignment 3
 ├── Assignment 4_MPC Experimental Step/
 │                             program, data, report and README of Assignment 4
+├── Assignment 5_System Identification by Model Parameter Identification for Knee Joint/
+│                             program, data file, report and README of Assignment 5
 ├── docs/                     images of this README and the script that builds them
 ├── CHANGELOG.md              dated record of every change
 ├── ISSUES.md                 problems found and how they were resolved
@@ -183,6 +202,7 @@ flowchart LR
 | [`a2-model-regression.yml`](.github/workflows/a2-model-regression.yml) | Assignment 2: pendulum core (Lagrange vs Hamilton, planar periods, conical pendulum, H and p_phi)     |
 | [`a3-model-regression.yml`](.github/workflows/a3-model-regression.yml) | Assignment 3: plants, RK4 vs exact, ZN Method 1 and 2, Ku vs dt, closed-loop stability                |
 | [`a4-model-regression.yml`](.github/workflows/a4-model-regression.yml) | Assignment 4: bilinear discretisation vs the sheet, eigenvalues, Jacobi SVD, Ho-Kalman, observer gain |
+| [`a5-model-regression.yml`](.github/workflows/a5-model-regression.yml) | Assignment 5: data file and trials, RK4 order, sensitivities vs finite differences, identification, parameter file, real-time pass timing |
 
 Run history: [Actions](https://github.com/ZinniXX004/Biocybernetics/actions).
 

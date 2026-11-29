@@ -1,0 +1,6 @@
+﻿Subject: BW 60 kg, BH 170 cm -> m = 3.660 kg, L = 0.4182 m, lc = 0.2534 m, I = 0.34580 kg m^2, m g lc = 9.099 N m
+Trial: release at t = 3.281 s, theta0 = 7.23 deg, theta0' = 0, 256 samples, T = 46.875 ms
+Parameters: c = 0.313636 N m s/rad, k1 = -3.36975 N m, k2 = 7.20252 1/rad, k3 = -2.24673 N m, k4 = 1.73095 1/rad, phi1 = 10 deg phi2 = 70 deg
+J = 0.095084802 rad^2, RMSE = 1.5616 deg, max |e| = 5.545 deg over 256 samples
+Identification: stopped by the user after 0 iterations (0 accepted, 0 rejected), J0 = 0.0950848 -> J = 0.0950848 rad^2 (100.00 %), last mu = 0.5. Real-time run stopped by the user after 0 iterations.
+Rest angle of the model (theta' = 0, Equations 1.3 and 1.4): 73.88 deg; data, mean of the last 2 s: 73.23 deg

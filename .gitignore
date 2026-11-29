@@ -108,3 +108,12 @@ __pycache__/
 /Assignment 4_MPC Experimental Step/Claude outputs/
 /Assignment 4_MPC Experimental Step/Report/drafts/A4_report_before_*.docx
 **/Verification/TestMPC
+
+# Assignment 5: problem sheet of the lecturer and the test build
+/Assignment 5_System Identification by Model Parameter Identification for Knee Joint/*.docx
+**/Verification/TestKnee
+**/Verification/csv/
+/Assignment 5_System Identification by Model Parameter Identification for Knee Joint/Report/drafts/Template_before_A5_report.docx
+
+# Demo handouts (exported from Claude Docs, kept locally)
+/*Demo Handout.pdf

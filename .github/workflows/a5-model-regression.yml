@@ -1,0 +1,77 @@
+# Regression test for the numerical units of Assignment 5 (KneeModel.pas
+# and LseDemo.pas).
+#
+# The VCL form and the OpenGL view need Windows and RAD Studio, so CI
+# compiles only the UI-independent units with Free Pascal in Delphi mode,
+# runs the console test on the pendulum data file (exit code = number of
+# failed checks) and compares its output with the committed golden file.
+
+name: A5 knee joint identification regression
+
+on:
+  push:
+    paths:
+      - "Assignment 5_System Identification by Model Parameter Identification for Knee Joint/Program/KneeModel.pas"
+      - "Assignment 5_System Identification by Model Parameter Identification for Knee Joint/Program/LseDemo.pas"
+      - "Assignment 5_System Identification by Model Parameter Identification for Knee Joint/Program/Verification/**"
+      - "Assignment 5_System Identification by Model Parameter Identification for Knee Joint/passsive2 (1).DAT"
+      - ".github/workflows/a5-model-regression.yml"
+  pull_request:
+    paths:
+      - "Assignment 5_System Identification by Model Parameter Identification for Knee Joint/Program/KneeModel.pas"
+      - "Assignment 5_System Identification by Model Parameter Identification for Knee Joint/Program/LseDemo.pas"
+      - "Assignment 5_System Identification by Model Parameter Identification for Knee Joint/Program/Verification/**"
+      - "Assignment 5_System Identification by Model Parameter Identification for Knee Joint/passsive2 (1).DAT"
+      - ".github/workflows/a5-model-regression.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a5-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fpc-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: "Assignment 5_System Identification by Model Parameter Identification for Knee Joint/Program/Verification"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install Free Pascal 3.2.2
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fp-compiler fp-units-base
+          fpc -iV
+
+      - name: Build the test
+        run: fpc -O2 -Fu.. -FU. -FE. TestKnee.dpr
+
+      - name: Run the checks
+        run: |
+          set -o pipefail
+          ./TestKnee "../../passsive2 (1).DAT" | tee actual.txt
+
+      - name: Compare with golden output
+        run: diff -u --strip-trailing-cr TestKnee_output.txt actual.txt
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "### Assignment 5 knee joint identification"
+            echo
+            if [ -f actual.txt ]; then
+              echo '```'
+              cat actual.txt
+              echo '```'
+            else
+              echo "The test did not run (see the failed step)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

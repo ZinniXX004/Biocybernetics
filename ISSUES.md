@@ -93,6 +93,24 @@ confirmation** (requires the lecturer or my own check).
 | ISS-089 | A4 / UI              | Pole chart drawn the unit circle as a line, and two clicks on a legend box reset it to the whole circle | Resolved (retest)  |
 | ISS-090 | A4 / method          | Impulse response 1000 times larger than the earlier student program (pulse u(0) = 1/T against u(0) = 1) | Documented         |
 | ISS-091 | A4 / lecturer program | Working `MPC.exe` analysed: same formulas, three defects (state reset, stage time as input, output one sample early) | Documented         |
+| ISS-092 | A5 / lecturer sheet   | LSE example: dy/df printed as t cos(2 pi f t), the exact derivative has a factor 2 pi | Documented         |
+| ISS-093 | A5 / lecturer sheet   | Passive torque term + k3 exp(k4 (theta - phi2)) needs k3 < 0 with theta from the horizontal | Documented         |
+| ISS-094 | A5 / model            | phi1 and phi2 cannot be identified together with k1 and k3 (parallel sensitivities) | Resolved           |
+| ISS-095 | A5 / data             | Sampling period of the data file is 3/64 s; time stamps rounded to 0.046 or 0.047 s | Resolved           |
+| ISS-096 | A5 / data             | The data file holds three pendulum trials with manual lifts, not one swing | Resolved           |
+| ISS-097 | A5 / earlier programs | Inertia counted twice (m l^2/4 + I with I = m l^2/3); in one version I computed before m | Documented         |
+| ISS-098 | A5 / earlier programs | Torque scaled by pi/180 and the k3 term by 1/50, angle measured from the vertical | Documented         |
+| ISS-099 | A5 / earlier programs | Signed error sum, J = 1/2 (sum e)^2 and a stop at mean e <= 0.001 hide a poor fit | Documented         |
+| ISS-100 | A5 / earlier programs | Gradient from theta'' at the last state, dt = 0.047 s fixed, start 10 deg away from the data | Documented         |
+| ISS-101 | A5 / earlier programs | Untraceable mass regression 0.044 BW - 1.60; reused OpenGL hand scene without quadrics | Documented         |
+| ISS-102 | A5 / numerics         | J is not convex in (k1, k2): two minima, chosen by mu0 and the start values | Documented         |
+| ISS-103 | A5 / numerics         | Plain gradient descent stalls on the badly scaled parameters | Resolved           |
+| ISS-104 | A5 / UI               | First real build: form taller than the screen, no wheel scrolling in the input column | Resolved           |
+| ISS-105 | A5 / repository       | The data file passsive2 (1).DAT is lecturer data but the CI test needs it | Resolved           |
+| ISS-106 | A5 / model            | Release inside one sample period: the extension term absorbs the release (k1 < 0) | Documented         |
+| ISS-107 | A5 / UI               | 3D view too small inside the first tab, no continuous real-time run, no parameter file | Resolved           |
+| ISS-108 | A5 / UI               | Bitmap font list base minus 32 overflowed under overflow checking: 3D view fell back to 2D | Resolved           |
+| ISS-109 | A5 / UI               | Message log did not scroll to the newest line | Resolved           |
 
 ---
 
@@ -1503,3 +1521,209 @@ moment, and never rewrites entries of the other session.
 - **Consequence:** no change to my program. Section 2.3.4, Table 2.4 and a
   paragraph in Section 2.4 of the report describe the comparison.
 - **Status:** documented.
+
+### ISS-092 - Derivative of the LSE example on the sheet
+
+- **Found in:** the problem sheet of Assignment 5, LSE example with
+  y = sin(2 pi f t): dy/df is printed as t cos(2 pi f t).
+- **Analysis:** d/df sin(2 pi f t) = 2 pi t cos(2 pi f t). The missing factor
+  only rescales the adaptation coefficient, so the sheet form works with
+  mu0 = 2.8 and the exact form with mu0 = 2.8 / (2 pi). With the exact form
+  and mu0 = 2.8 the frequency runs away to 17.9 Hz (a different local minimum
+  of J, since J of a sine has many minima in f).
+- **Resolution:** the LSE tab offers both forms, the sheet form is the
+  default (it reproduces the chart of the sheet: within 1 % from sample 28).
+  Checked by TestKnee case C13.
+- **Status:** documented.
+
+### ISS-093 - Sign of the k3 term
+
+- **Found in:** the passive torque of the sheet,
+  tau_p = -c theta' + k1 exp(-k2 (theta - phi1)) + k3 exp(k4 (theta - phi2)),
+  with theta measured from the horizontal (figure of the sheet and the limb
+  equation of the lecture paper).
+- **Analysis:** for theta > phi2 the term grows with theta. With k3 > 0 it
+  pushes the leg further into flexion, so the simulation leaves any plausible
+  range within about 0.6 s (TestKnee C7). With k3 < 0 it resists flexion and
+  balances gravity at the rest angle.
+- **Decision:** the formula is kept exactly as on the sheet and k3 starts at
+  -1. The identification gives k3 = -2.25 N m. The program warns when k3 > 0
+  and stops such a run without an exception (exponent limit, range check).
+- **Status:** documented.
+
+### ISS-094 - phi1 and phi2 are not identifiable together with k1 and k3
+
+- **Analysis:** k1 exp(-k2 (theta - phi1)) = (k1 exp(k2 phi1)) exp(-k2 theta),
+  so d theta''/d phi1 = k1 k2 d theta''/d k1 and, because the sensitivity
+  equations are linear in this forcing, s_phi1 = k1 k2 s_k1 for all t
+  (likewise s_phi2 = -k3 k4 s_k3). TestKnee C6 confirms both to 1e-15. J has
+  a valley of equal values along these directions. Earlier programs report
+  phi values that stay near their start values.
+- **Resolution:** phi1 = 10 deg and phi2 = 70 deg are fixed by default. Their
+  check boxes remain so that the valley can be shown (C11: seven parameters
+  give the same RMSE with different phi).
+- **Status:** resolved.
+
+### ISS-095 - Sampling period of the data file
+
+- **Analysis:** the time column alternates between steps of 0.047 s (1042
+  times) and 0.046 s (149 times). The mean is 0.0468749 s = 3/64 s
+  (21.33 Hz) within 1e-7 s, so the time stamps are rounded to milliseconds.
+- **Resolution:** the model runs with the mean period and an RK4 step of
+  T/4 (error below 1e-4 deg against T/64, TestKnee C3). A fixed step of
+  0.047 s drifts by 37 ms over 300 samples.
+- **Status:** resolved.
+
+### ISS-096 - Three trials in the data file
+
+- **Analysis:** the file starts at the rest angle (72.9 deg), the leg is lifted
+  by hand, held near full extension and released three times (t = 3.281,
+  23.297 and 42.656 s). Each trial ends in rest at about 73 deg before the next
+  lift.
+- **Resolution:** `DetectTrials` finds each release (last sample of a
+  plateau below 20 deg before a rise of more than 1 deg per sample) and
+  limits a trial to 256 samples or the next lift. The program fits one trial
+  or all three.
+- **Status:** resolved.
+
+### ISS-097 - Inertia in the earlier programs
+
+- **Found in:** the senior programs and a classmate's program (reference
+  only). The denominator is m l^2/4 + I with I = m l^2/4 + m l^2/12, which is
+  7/12 m l^2 instead of the rod value m l^2/3 about the knee. In one version
+  I is computed before m is set, so I = 0.
+- **Consequence:** none for my program, which uses the foot and leg segment
+  of Winter (I = m (0.735 L)^2). Documented in the report comparison.
+- **Status:** documented.
+
+### ISS-098 - Torque scaling in the earlier programs
+
+- **Analysis:** the earlier programs multiply the passive torque by pi/180
+  and divide the k3 term by 50, and they measure the angle from the vertical
+  (90 deg minus the data) with gravity as sin(theta). The unit factors make
+  the identified values incomparable with N m, N m s/rad and 1/rad. The 1/50
+  factor appears to tame the flexion-assisting sign of ISS-093.
+- **Status:** documented.
+
+### ISS-099 - Objective and stop criterion in the earlier programs
+
+- **Analysis:** the error is accumulated with its sign (e = e + error) and
+  J = 1/2 (sum e)^2. Positive and negative errors cancel, so the stop
+  criterion (absolute mean error at most 0.001) can be met with a poor fit. The classmate's
+  report states RMSE = 9.967 deg at that point. My J = 1/2 sum e^2 cannot
+  cancel.
+- **Status:** documented.
+
+### ISS-100 - Gradient, step and start in the earlier programs
+
+- **Analysis:** the update uses the partial derivative of theta'' at the last
+  state of an epoch instead of d theta(t_k)/dp over the whole trial. The step
+  is fixed at 0.047 s with one Runge-Kutta-Nystrom step per sample, and each epoch
+  restarts at theta_v = 73 deg (17 deg from the horizontal) while the data
+  window starts at 7 deg. TestKnee C14 replays that formulation with the
+  reported parameters: RMSE 10.76 deg over 305 samples.
+- **Status:** documented.
+
+### ISS-101 - Mass regression and 3D scene of the earlier programs
+
+- **Analysis:** m = 0.044 BW - 1.60 (1.04 kg at 60 kg) has no source in the
+  programs or reports. Winter gives 0.061 BW = 3.66 kg for the foot and leg.
+  The OpenGL scene is a hand with fingers taken over from another program,
+  and the classmate's version declares the quadric objects without
+  `gluNewQuadric`. My view draws the bench, thigh, shank and foot from the
+  same anthropometry and pose as the model (`KneePose`).
+- **Status:** documented.
+
+### ISS-102 - Two minima of J
+
+- **Analysis:** with phi fixed, gradient descent ends in one of two minima
+  that differ only in the extension term: k1 = -3.37 N m, k2 = 7.2 /rad
+  (J = 0.0951 rad^2, RMSE 1.56 deg) or k1 = -0.2 N m, k2 = 73 /rad
+  (J = 0.116 rad^2, RMSE 1.72 deg). Which one is reached depends on mu0 and the
+  start of k1 (TestKnee C12). c, k3 and k4 agree within 5 % in both.
+- **Decision:** the default start (k1 = 0.1) and mu0 = 0.5 reach the lower
+  minimum. The report shows both.
+- **Status:** documented.
+
+### ISS-103 - Plain gradient descent and parameter scaling
+
+- **Analysis:** the parameters differ by two orders of magnitude in their
+  effect on theta, so one mu for all of them is either unstable for c or far
+  too slow for k2. Plain descent with mu0 = 0.1 still has RMSE 1.59 deg after
+  5000 iterations.
+- **Resolution:** each step is divided by sum s_i^2 (diagonal of the
+  Gauss-Newton matrix, Equation 2.5), limited to 25 % of the absolute value of p_i and rejected
+  with mu0 halved when J would grow. The sheet's mu(k) = mu0 / (1 + k / tau)
+  is kept. Plain descent stays selectable.
+- **Status:** resolved.
+
+### ISS-104 - First real build of the A5 program
+
+- **Found:** 2026-11-29, Delphi 13 CE, Win32 Debug: 0 errors, 0 warnings,
+  0 hints. On a 1456 x 819 screen the 880 px high form was cut off, and the
+  wheel did not scroll the input column (a TScrollBox does not scroll with the
+  wheel by itself, as in A3 ISS-071).
+- **Resolution:** the form opens maximized and MouseWheelHandler scrolls the
+  column when the cursor is inside it. Rebuilt and rerun: identification of
+  trial 1 gives the same values as the Free Pascal test (172 iterations,
+  RMSE 1.5616 deg). The OpenGL view, animation, analysis tab, LSE tab,
+  equation sheet and the k3 > 0 warning work.
+- **Status:** resolved.
+
+### ISS-105 - Data file and CI
+
+- **Analysis:** `passsive2 (1).DAT` comes from the lecturer. The CI test
+  (a5-model-regression) reads it, so the test only runs if the file is in
+  the repository.
+- **Resolution (2026-11-30):** I decided to commit the 19 KB data file, so
+  the CI test runs on the same data as the program and the report.
+- **Status:** resolved.
+
+### ISS-106 - Release instant and the extension term
+
+- **Analysis:** the release lies somewhere inside one sampling period. The
+  model starts at the last plateau sample with theta' = 0. Starting one sample
+  later changes the fit noticeably, and the identified extension term is
+  negative (k1 < 0): near full extension it holds the leg back for about
+  0.2 s, which describes the release by hand rather than tissue stiffness.
+- **Status:** documented (limitation discussed in the report).
+
+### ISS-107 - 3D view size, real-time run and parameter file
+
+- **Analysis:** after running the first version I found the 3D view too
+  small (one quarter of the first tab, about 600 x 180 px) and hidden on the
+  other tabs. The earlier student programs run the swing on a timer from a
+  Start button until Stop, update the parameters once per epoch, and save
+  and reload c, k1 to k4, phase_1 and phase_2 in parameter.txt. My program
+  only had a fast identification and a playback.
+- **Resolution:** the 3D view is now a column outside the tabs (about
+  410 x 490 px on a 1456 x 819 screen, width adjustable with a splitter),
+  with yaw, pitch and distance track bars, an axis cross (x forward, y up,
+  z lateral) and labels in the scene. START REAL-TIME (caption STOP while it
+  runs) draws the swing sample by sample at x1 to x100 on the 3D view and on
+  the charts of both tabs, pass after pass, until it is pressed again. With
+  the box ticked one LSE iteration is made after each pass; TestKnee C17
+  shows that this gives the same parameters as Identify. Save parameters and
+  Load parameters write and read the seven values of Equation 1.4 and the
+  subject (TestKnee C16, which also reads a parameter.txt of the earlier
+  programs).
+- **Status:** resolved.
+
+### ISS-108 - Font lists and overflow checking
+
+- **Analysis:** the labels use wglUseFontBitmaps for the codes 32 to 255 and
+  glListBase(base - 32). The debug build checks overflow, and with a list
+  base below 32 the subtraction left the unsigned range (EIntOverflow), so
+  the 3D view switched to its 2D fallback.
+- **Resolution:** one display list per code from 0 to 255 and
+  glListBase(base), so no offset is subtracted. Rebuilt with 0 errors, 0
+  warnings and 0 hints; the OpenGL view with labels runs.
+- **Status:** resolved.
+
+### ISS-109 - Message log scrolling
+
+- **Analysis:** the newest message was added at the end of the read-only
+  RichEdit, but EM_SCROLLCARET does not scroll a box without focus, so the
+  log kept showing its first lines.
+- **Resolution:** WM_VSCROLL with SB_BOTTOM after every message.
+- **Status:** resolved.
