@@ -53,9 +53,9 @@ object Form1: TForm1
       ExplicitLeft = 740
     end
     object lblActiveChart: TLabel
-      Left = 480
+      Left = 614
       Top = 0
-      Width = 268
+      Width = 134
       Height = 38
       Align = alClient
       AutoSize = False
@@ -68,8 +68,8 @@ object Form1: TForm1
       Font.Style = [fsBold]
       ParentFont = False
       Layout = tlCenter
-      ExplicitLeft = 484
-      ExplicitWidth = 256
+      ExplicitLeft = 618
+      ExplicitWidth = 122
     end
     object btnZoomIn: TPanel
       AlignWithMargins = True
@@ -201,6 +201,34 @@ object Form1: TForm1
       TabOrder = 4
       OnClick = btnCopyChartClick
     end
+    object btnRefFigures: TPanel
+      AlignWithMargins = True
+      Left = 484
+      Top = 4
+      Width = 128
+      Height = 30
+      Cursor = crHandPoint
+      Hint =
+        'Figures from the lecture slides and the 1952 paper for the activ' +
+        'e tab (F2)'
+      Margins.Left = 4
+      Margins.Top = 4
+      Margins.Right = 2
+      Margins.Bottom = 4
+      Align = alLeft
+      BevelOuter = bvNone
+      Caption = 'Reference figures'
+      Color = 10108266
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWhite
+      Font.Height = -12
+      Font.Name = 'Segoe UI'
+      Font.Style = [fsBold]
+      ParentBackground = False
+      ParentFont = False
+      TabOrder = 5
+      OnClick = btnRefFiguresClick
+    end
     object btnExit: TPanel
       AlignWithMargins = True
       Left = 1192
@@ -224,7 +252,7 @@ object Form1: TForm1
       Font.Style = [fsBold]
       ParentBackground = False
       ParentFont = False
-      TabOrder = 5
+      TabOrder = 6
       OnClick = btnExitClick
       ExplicitLeft = 1190
     end
@@ -2875,15 +2903,16 @@ object Form1: TForm1
           end
           object lblSheetsNote: TLabel
             Left = 0
-            Top = 251
+            Top = 289
             Width = 388
-            Height = 60
+            Height = 80
             Align = alTop
             AutoSize = False
             Caption = 
               'Sheet 5 is the Problem 2 derivation. Yellow boxes mark the equat' +
               'ions implemented in the program. F1 opens the sheet of the activ' +
-              'e tab.'
+              'e tab. The purple button (F2) shows the figures of the problem m' +
+              'aterial that the program follows, with their sources.'
             Font.Charset = DEFAULT_CHARSET
             Font.Color = clGrayText
             Font.Height = -12
@@ -2891,7 +2920,7 @@ object Form1: TForm1
             Font.Style = []
             ParentFont = False
             WordWrap = True
-            ExplicitTop = 260
+            ExplicitTop = 298
           end
           object btnSheet1: TPanel
             AlignWithMargins = True
@@ -3046,6 +3075,32 @@ object Form1: TForm1
             ParentFont = False
             TabOrder = 5
             OnClick = btnSheetClick
+          end
+          object btnSheetFigures: TPanel
+            AlignWithMargins = True
+            Left = 0
+            Top = 254
+            Width = 388
+            Height = 32
+            Cursor = crHandPoint
+            Hint =
+              'Open in a separate window: figures of the lecture slides and of' +
+              ' Hodgkin and Huxley (1952) used by the program'
+            Margins.Left = 0
+            Margins.Right = 0
+            Align = alTop
+            BevelOuter = bvNone
+            Caption = 'Reference figures - lecture slides and HH 1952 paper'
+            Color = 10108266
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clWhite
+            Font.Height = -12
+            Font.Name = 'Segoe UI'
+            Font.Style = [fsBold]
+            ParentBackground = False
+            ParentFont = False
+            TabOrder = 6
+            OnClick = btnRefFiguresClick
           end
         end
       end

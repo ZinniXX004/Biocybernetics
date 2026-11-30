@@ -39,11 +39,11 @@
 | **Course**   | Biocybernetics (EB234701), Class Q, Department of Biomedical Engineering, ITS |
 | **Student**  | Jeremia Christ Immanuel Manalu (5023231017)                                   |
 | **Lecturer** | Course lecturer                                                               |
-| **Program**  | `HHSimulator`, UI v4.3: six tabs, six derivation windows, CSV and PNG export  |
+| **Program**  | `HHSimulator`, UI v4.4: six tabs, six derivation windows, 15 source figures   |
 | **Model**    | Hodgkin and Huxley (1952), squid giant axon, original sign convention         |
 | **Status**   | Submitted on MyITS Classroom; the program and the report are maintained here  |
 
-The simulator integrates the four Hodgkin-Huxley equations with a coupled fourth-order Runge-Kutta scheme (and, for comparison, the lecturer's sequential RK4), and solves the cable equation of the axon with an explicit central-forward difference scheme or with Crank-Nicolson. Every equation that the program uses can be opened from the main window in a separate derivation sheet, where it is highlighted in yellow.
+The simulator integrates the four Hodgkin-Huxley equations with a coupled fourth-order Runge-Kutta scheme (and, for comparison, the lecturer's sequential RK4), and solves the cable equation of the axon with an explicit central-forward difference scheme or with Crank-Nicolson. Every equation that the program uses can be opened from the main window in a separate derivation sheet, where it is highlighted in yellow. A second window shows the figures of the lecture slides and of the 1952 paper that each part of the program starts from, with their sources, so the simulator can be traced back to the material given with the assignment.
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 
@@ -172,6 +172,32 @@ The LaTeX sources of the sheets are in [Program/Resources/tex](Program/Resources
 
 </details>
 
+<details>
+<summary><b>The fifteen reference figures</b> (from the problem material, with their sources)</summary>
+<br>
+
+The purple **Reference figures** button of the toolbar, the same button in tab 6 and F2 open a window with one page per figure. Each page shows the figure, the part of the program that uses it and its source. The pictures are stored as PNG in [`Program/FigureViewer.dfm`](Program/FigureViewer.dfm), so they are visible in the Form Designer. They are excerpts reproduced unchanged (cropped and scaled only) for study. The name in the window title of the three screenshots of the lecturer's simulator is masked, as everywhere in this repository (ISS-110).
+
+| Figure | Content                                                     | Source                               | Opened by     |
+| ------ | ----------------------------------------------------------- | ------------------------------------ | ------------- |
+| R1     | HH-Sim 1 overview, the four properties, RK4, 10 µs          | Slides [2], HH Simulation, slide 2   | Tab 6, F2     |
+| R2     | Equivalent circuit of the membrane                          | Slides [2], HH Neuron Model, slide 3 |               |
+| R3     | Electrical circuit of the membrane, Fig. 1                  | Paper [1], p. 501                    |               |
+| R4     | APG circuit, equations and circled gating equations         | Slides [2], HH Simulation, slide 5   | Tab 1, F2     |
+| R5     | Lecturer simulator, APG result                              | Slides [2], HH Simulation, slide 6   | Tab 2, F2     |
+| R6     | Theoretical basis of the refractory period, Fig. 20         | Paper [1], p. 534                    | Tab 3, F2     |
+| R7     | C-F converter, simulation condition                         | Slides [2], HH Simulation, slide 7   | Tab 4, F2     |
+| R8     | Lecturer simulator, C-F result                              | Slides [2], HH Simulation, slide 8   |               |
+| R9     | Passive RC transmission line                                | Slides [2], HH Neuron Model, slide 5 |               |
+| R10    | Cable with an HH membrane per segment                       | Slides [2], HH Neuron Model, slide 7 |               |
+| R11    | APP, neuron, RC line and cable equation                     | Slides [2], HH Simulation, slide 9   | Tab 5, F2     |
+| R12    | Integrating a PDE, heat-flow analogy                        | Slides [2], HH Neuron Model, slide 9 |               |
+| R13    | PDE solution, central and forward difference                | Slides [2], HH Simulation, slide 10  |               |
+| R14    | Lecturer simulator, APP result                              | Slides [2], HH Simulation, slide 11  |               |
+| R15    | Conductance during the propagated action potential, Fig. 17 | Paper [1], p. 530                    |               |
+
+</details>
+
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 
 ## Numerical methods
@@ -291,9 +317,11 @@ flowchart TB
     UI["Unit1.pas / Unit1.dfm<br/>main form: 6 tabs, 14 charts and 48 series<br/>designed in the form, presets, export"]
     CORE["HHModel.pas<br/>rates, RK4, cable solvers (no UI)"]
     EV["EquationViewer.pas<br/>derivation windows"]
+    FV["FigureViewer.pas / .dfm<br/>15 reference figures with sources<br/>(PNG in the form)"]
     RES["Resources/*.png<br/>linked as RCDATA by Equations.rc"]
     UI --> CORE
     UI --> EV
+    UI --> FV
     EV --> RES
     CORE -. compiled by FPC in CI .-> T["Verification/TestHH.dpr"]
 ```
@@ -305,6 +333,7 @@ Assignment 1_HH Model/
 │   ├── HHModel.pas             numerical core
 │   ├── Unit1.pas / Unit1.dfm   main form (charts, series, tables designed in the .dfm)
 │   ├── EquationViewer.pas      sheet windows
+│   ├── FigureViewer.pas / .dfm reference figure window (slides, HH 1952)
 │   ├── Equations.rc            resource script for the sheet images
 │   ├── Resources/              rendered equations and sheets (+ tex/ sources)
 │   └── Verification/           FPC harness, golden output, Python references
@@ -318,7 +347,7 @@ Assignment 1_HH Model/
 ## Build and run
 
 1. Open [`Program/Project1.dproj`](Program/Project1.dproj) in RAD Studio Delphi 13 Florence (Community Edition is enough).
-2. Check that `HHModel.pas` and `EquationViewer.pas` are listed in the Project Manager; if not, use _Project > Add to Project..._.
+2. Check that `HHModel.pas`, `EquationViewer.pas` and `FigureViewer.pas` are listed in the Project Manager; if not, use _Project > Add to Project..._.
 3. Build and run for Win32 or Win64. No third-party packages are needed (TeeChart Standard ships with Delphi).
 
 To repeat the CI checks on any machine with Free Pascal and Python:
@@ -341,7 +370,7 @@ python crosscheck.py actual.txt
 | 3. Refractory Period          | Test-pulse threshold against interval                                      | Absolute and relative refractory period, supernormal phase                      |
 | 4. C-F Converter (Jin vs ISI) | Steady ISI and frequency against \|Jin\|                                   | How the input level programs the inter-pulse interval                           |
 | 5. APP (Cable)                | Vm(t) at sites, Vm(x) snapshots, heat map, 3D waterfall, 3D mesh, velocity | Active or passive cable; current pulses or APG waveform; FTCS or Crank-Nicolson |
-| 6. Model and Equations        | Constants, rendered equations, the six sheets                              | Parameter variation; derivations                                                |
+| 6. Model and Equations        | Constants, rendered equations, the six sheets, the reference figures       | Parameter variation; derivations                                                |
 
 <details>
 <summary><b>Chart interaction and keyboard</b></summary>
@@ -360,7 +389,7 @@ python crosscheck.py actual.txt
 | APG time axes         | The four APG charts zoom and pan together                                                            |
 | APP animation         | Play/Pause and the time slider move the bold Vm(x) profile, the Vm(t) cursor and the heat-map cursor |
 | APP 3D view           | Yaw (-90 to 90 deg) and Pitch (0 to 80 deg) track bars                                               |
-| Keyboard              | F5 runs the active tab, F1 opens its sheet, Esc stops the animation, Alt+F4 or Exit closes           |
+| Keyboard              | F5 runs the active tab, F1 opens its sheet, F2 its reference figure, Esc stops the animation         |
 | Errors                | Unexpected exceptions are written to `HHSimulator_error.log` next to the executable                  |
 
 Colours follow the Okabe-Ito palette (colour-blind safe): sodium vermillion, potassium blue, leak green, stimulus grey, Vm black; ordered series and the heat map use viridis.

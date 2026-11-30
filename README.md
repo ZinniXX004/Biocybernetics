@@ -78,7 +78,7 @@ C_m\frac{dv}{dt} = J_{in} - \bar g_{Na}m^{3}h\,(v-V_{Na}) - \bar g_{K}n^{4}\,(v-
 \frac{\partial v}{\partial t} = \frac{1}{(r_o+r_i)\,c_m}\frac{\partial^{2} v}{\partial x^{2}} + \frac{J_{in}-J_{ion}}{C_m}
 ```
 
-Six tabs, six derivation windows with the implemented equations highlighted, CSV and PNG export, and a CI-checked numerical core. Full description: **[Assignment 1 README](Assignment%201_HH%20Model/README.md)**.
+Six tabs, six derivation windows with the implemented equations highlighted, a window with the figures of the lecture slides and the 1952 paper that the program starts from, CSV and PNG export, and a CI-checked numerical core. Full description: **[Assignment 1 README](Assignment%201_HH%20Model/README.md)**.
 
 ### Assignment 2: Lagrangian and Hamiltonian Mechanics
 

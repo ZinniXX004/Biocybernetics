@@ -128,6 +128,10 @@
         </RcCompile>
         <DCCReference Include="HHModel.pas"/>
         <DCCReference Include="EquationViewer.pas"/>
+        <DCCReference Include="FigureViewer.pas">
+            <Form>FigureViewerForm</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
         <DCCReference Include="Unit1.pas">
             <Form>Form1</Form>
             <FormType>dfm</FormType>

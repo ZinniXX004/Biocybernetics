@@ -9,6 +9,7 @@ uses
   Vcl.Forms,
   HHModel in 'HHModel.pas',
   EquationViewer in 'EquationViewer.pas',
+  FigureViewer in 'FigureViewer.pas' {FigureViewerForm},
   Unit1 in 'Unit1.pas' {Form1};
 
 {$R *.res}

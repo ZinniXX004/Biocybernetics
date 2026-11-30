@@ -6,6 +6,32 @@ assignment. Issue identifiers (`ISS-xxx`) refer to [ISSUES.md](ISSUES.md).
 
 ## [Unreleased]
 
+### 2026-11-30 - Assignment 1 (session 11): reference figures of the problem material
+
+#### Added
+
+- `Program/FigureViewer.pas` and `FigureViewer.dfm`: a window with the 15
+  figures the program starts from (lecture slides "Hodgkin-Huxley Neuron
+  Model" and "Hodgkin-Huxley Neuron Model Simulation", Hodgkin and Huxley
+  1952 Fig. 1, 17 and 20). Pictures stored in the form (TPngImage), title,
+  link to the program and source line on every page, Previous/Next, Fit to
+  window, Copy image, Save PNG (ISS-110).
+- `Report/source/revisions/session11/`: crop, form and report scripts of
+  this session.
+
+#### Changed
+
+- UI v4.4. `Unit1.dfm`: purple Reference figures button in the toolbar
+  and in tab 6, longer note under the sheet buttons. `Unit1.pas`: button
+  kind `bkReference`, F2 opens the figure of the active tab,
+  `CloseReferenceFigures` in `FormDestroy`. `Project1.dpr` and
+  `Project1.dproj` list the new unit (not auto-created).
+- Report Section 2.2.1: four units, one paragraph on the reference figure
+  window. The Unit1.pas line numbers of the listings follow the new file.
+  Numerical results unchanged (`HHModel.pas` untouched).
+- README of Assignment 1 (table of the figures, architecture, keyboard),
+  the Assignment 1 block of the root README and the .gitignore header.
+
 ### 2026-11-30 - Assignment 5: knee joint model parameter identification (session 2, program revision)
 
 #### Changed

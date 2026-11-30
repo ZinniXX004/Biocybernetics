@@ -1,7 +1,7 @@
 unit Unit1;
 
 {
-  Unit1.pas - Main form of the Hodgkin-Huxley neuron simulator (UI v4.3).
+  Unit1.pas - Main form of the Hodgkin-Huxley neuron simulator (UI v4.4).
 
   Course : Biocybernetics (EB234701), Class Q - Assignment 1
   Author : Jeremia Christ Immanuel Manalu (5023231017)
@@ -21,6 +21,12 @@ unit Unit1;
     Every equation and derivation is a LaTeX-rendered PNG shown in its own
     window (EquationViewer.pas). Tab 6 lists all six sheets; the Theory
     buttons of tabs 1-5 and F1 open the sheet that belongs to the tab.
+
+  Reference figures
+    The figures the program is built on (lecture slides and Hodgkin and
+    Huxley 1952) are shown in a separate window (FigureViewer.pas). The
+    purple Reference figures button of the toolbar and F2 open the
+    figure of the active tab; tab 6 has the same button.
 
   Design rules applied in this unit
     - Colour: Okabe-Ito palette for categorical series (colour-blind safe),
@@ -42,7 +48,8 @@ unit Unit1;
       axes of the four APG charts are
       synchronised. The status bar shows the cursor coordinates.
     - Buttons are flat TPanel controls with role colours (primary blue,
-      secondary grey, success green, danger red) and hover/pressed shades.
+      secondary grey, success green, danger red, info teal for a sheet,
+      reference purple for the source figures) and hover/pressed shades.
     - Unhandled exceptions are written to HHSimulator_error.log next to the
       executable (Application.OnException) and reported once per 2 s.
     - Lengths of the cable (tab 5) are entered and shown in mm; HHModel
@@ -58,7 +65,7 @@ uses
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.ExtCtrls,
   Vcl.ComCtrls, Vcl.Grids, Vcl.ValEdit, Vcl.Clipbrd, Vcl.Imaging.pngimage,
   VCLTee.TeEngine, VCLTee.TeeProcs, VCLTee.Chart, VCLTee.Series, HHModel,
-  EquationViewer;
+  EquationViewer, FigureViewer;
 
 const
   { recording sites (and Vm(x) snapshots) designed on the form in tab 5 }
@@ -66,7 +73,8 @@ const
 
 type
   { Visual role of a flat (TPanel-based) button }
-  TButtonKind = (bkPrimary, bkSecondary, bkDanger, bkSuccess, bkInfo);
+  TButtonKind = (bkPrimary, bkSecondary, bkDanger, bkSuccess, bkInfo,
+    bkReference);
 
   { Layers of a 3D space-time view: the surface is cached, the overlay
     (time-slider profile and caption) is redrawn on every frame }
@@ -79,6 +87,7 @@ type
     btnZoomReset: TPanel;
     btnSavePNG: TPanel;
     btnCopyChart: TPanel;
+    btnRefFigures: TPanel;
     btnExit: TPanel;
     lblActiveChart: TLabel;
     lblChartHelp: TLabel;
@@ -235,6 +244,7 @@ type
     btnSheet4: TPanel;
     btnSheet5: TPanel;
     btnSheet6: TPanel;
+    btnSheetFigures: TPanel;
     lblSheetsNote: TLabel;
     memModelInfo: TMemo;
     sbEquations: TScrollBox;
@@ -272,6 +282,7 @@ type
     procedure pbSpaceTimePaint(Sender: TObject);
     procedure btnResetModelClick(Sender: TObject);
     procedure btnSheetClick(Sender: TObject);
+    procedure btnRefFiguresClick(Sender: TObject);
     procedure btnPresetSquidClick(Sender: TObject);
     procedure btnPresetLecturerClick(Sender: TObject);
     procedure btnClearAPGClick(Sender: TObject);
@@ -329,6 +340,8 @@ type
     function SheetForControl(Sender: TObject): Integer;
     function SheetForActiveTab: Integer;
     procedure OpenSheet(AIndex: Integer);
+    function FigureForActiveTab: Integer;
+    procedure OpenReferenceFigures;
     procedure FillAPPEditor(const ACable: TCableParams; ASites: Integer);
     procedure ApplyAPPPreset(const ACable: TCableParams; AMode, ADrive,
       AScheme: Integer);
@@ -402,18 +415,19 @@ type
 const
   { flat button palette: normal / hover / pressed, text }
   { order: primary (blue), secondary (grey), danger (red), success (green),
-    info (teal, opens a mathematical sheet) }
+    info (teal, opens a mathematical sheet), reference (purple, opens the
+    figures of the lecture slides and the 1952 paper) }
   C_BTN_FACE: array[TButtonKind] of TColor = (
     TColor($00B27200), TColor($00E8E8E8), TColor($002828C6), TColor($00327D2E),
-    TColor($006B7900));
+    TColor($006B7900), TColor($009A3D6A));
   C_BTN_HOVER: array[TButtonKind] of TColor = (
     TColor($008C5A00), TColor($00D6D6D6), TColor($001F1FA3), TColor($00245E22),
-    TColor($005C6900));
+    TColor($005C6900), TColor($007B3054));
   C_BTN_DOWN: array[TButtonKind] of TColor = (
     TColor($00734A00), TColor($00C4C4C4), TColor($00181880), TColor($001B4A1A),
-    TColor($00404D00));
+    TColor($00404D00), TColor($005E2440));
   C_BTN_TEXT: array[TButtonKind] of TColor = (
-    clWhite, TColor($00333333), clWhite, clWhite, clWhite);
+    clWhite, TColor($00333333), clWhite, clWhite, clWhite, clWhite);
   C_ERROR_REPEAT_MS = 2000;   // identical errors are shown once per 2 s
   C_LOG_NAME = 'HHSimulator_error.log';
 
@@ -662,6 +676,7 @@ procedure TForm1.FormDestroy(Sender: TObject);
 begin
   Application.OnException := nil;
   CloseAllEquationSheets;
+  CloseReferenceFigures;
   tmrPlay.Enabled := False;
   tmrRefDebounce.Enabled := False;
   FHeatMap.Free;
@@ -679,10 +694,15 @@ procedure TForm1.FormKeyDown(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 begin
   // F5 runs the simulation of the active tab, F1 opens its theory sheet,
-  // Esc stops the APP animation
+  // F2 its reference figure, Esc stops the APP animation
   if Key = VK_F1 then
   begin
     OpenSheet(SheetForActiveTab);
+    Key := 0;
+  end
+  else if Key = VK_F2 then
+  begin
+    OpenReferenceFigures;
     Key := 0;
   end
   else if Key = VK_F5 then
@@ -732,6 +752,7 @@ begin
   StyleFlatButton(btnZoomReset, bkSecondary);
   StyleFlatButton(btnSavePNG, bkSecondary);
   StyleFlatButton(btnCopyChart, bkSecondary);
+  StyleFlatButton(btnRefFigures, bkReference);
   StyleFlatButton(btnExit, bkDanger);
   StyleFlatButton(btnRunAPG, bkPrimary);
   StyleFlatButton(btnExportAPG, bkSecondary);
@@ -762,6 +783,7 @@ begin
   StyleFlatButton(btnSheet4, bkInfo);
   StyleFlatButton(btnSheet5, bkInfo);
   StyleFlatButton(btnSheet6, bkInfo);
+  StyleFlatButton(btnSheetFigures, bkReference);
 end;
 
 procedure TForm1.FlatButtonEnter(Sender: TObject);
@@ -3031,6 +3053,46 @@ end;
 procedure TForm1.btnSheetClick(Sender: TObject);
 begin
   OpenSheet(SheetForControl(Sender));
+end;
+
+{ Reference figures (lecture slides and the 1952 paper, FigureViewer.pas) }
+
+function TForm1.FigureForActiveTab: Integer;
+begin
+  if PageControl1.ActivePage = tsAPG then
+    Result := FIG_APG
+  else if PageControl1.ActivePage = tsPhase then
+    Result := FIG_PHASE
+  else if PageControl1.ActivePage = tsRefractory then
+    Result := FIG_REFRACTORY
+  else if PageControl1.ActivePage = tsISI then
+    Result := FIG_CF
+  else if PageControl1.ActivePage = tsAPP then
+    Result := FIG_APP
+  else
+    Result := FIG_OVERVIEW;
+end;
+
+procedure TForm1.OpenReferenceFigures;
+var
+  LFigure: Integer;
+begin
+  LFigure := FigureForActiveTab;
+  try
+    ShowReferenceFigures(Self, LFigure);
+    SetStatus('Reference figure opened: ' + ReferenceFigureTitle(LFigure));
+  except
+    on E: Exception do
+    begin
+      AppendLog('ERROR', 'Reference figures: ' + E.Message);
+      ShowError('The reference figures could not be opened: ' + E.Message);
+    end;
+  end;
+end;
+
+procedure TForm1.btnRefFiguresClick(Sender: TObject);
+begin
+  OpenReferenceFigures;
 end;
 
 end.

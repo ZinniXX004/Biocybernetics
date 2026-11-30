@@ -111,6 +111,7 @@ confirmation** (requires the lecturer or my own check).
 | ISS-107 | A5 / UI               | 3D view too small inside the first tab, no continuous real-time run, no parameter file | Resolved           |
 | ISS-108 | A5 / UI               | Bitmap font list base minus 32 overflowed under overflow checking: 3D view fell back to 2D | Resolved           |
 | ISS-109 | A5 / UI               | Message log did not scroll to the newest line | Resolved           |
+| ISS-110 | A1 / UI, copyright    | Figures of the problem material were not shown in the program, and lecturer material is not redistributed | Resolved           |
 
 ---
 
@@ -1727,3 +1728,27 @@ moment, and never rewrites entries of the other session.
   log kept showing its first lines.
 - **Resolution:** WM_VSCROLL with SB_BOTTOM after every message.
 - **Status:** resolved.
+
+### ISS-110 - Reference figures of the problem material
+
+- **Analysis:** the program showed only my own derivation sheets. The
+  figures that the problems are built on (equivalent circuit, APG equations,
+  transmission lines, difference formulas, results of the lecturer's
+  simulator, figures of the 1952 paper) were not visible in the program, so
+  it was not clear which part starts from which given material. The
+  repository policy (.gitignore) does not redistribute lecturer slides or
+  papers.
+- **Resolution (UI v4.4):** a fourth unit, `FigureViewer.pas` with
+  `FigureViewer.dfm`, one page per figure (15 pages). The pictures are
+  cropped and scaled from the PDFs, never redrawn, and stored in the form as
+  TPngImage, so they are visible in the Form Designer. Every page states the
+  source (slide number or page and figure number of the paper) and the tab
+  or sheet that uses the figure. The purple Reference figures button in the
+  toolbar and in tab 6 and the key F2 open the page of the active tab. Only
+  short attributed excerpts are stored, the PDFs stay ignored, and the
+  .gitignore header names this exception. In the three screenshots of the
+  lecturer's simulator the name in the window title is masked, so the
+  lecturer stays anonymous in the repository as before. The IEEE papers of
+  Problem 4 are not used (their figures are results of other models).
+- **Status:** resolved. Screenshots of the README and the report still show
+  the toolbar without the new button until they are taken again.

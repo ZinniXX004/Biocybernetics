@@ -2,6 +2,9 @@
 # Policy: only the student's own work (assignments, final project,
 # documentation) is versioned. Lecturer slides, textbooks, senior/peer
 # reports and personal administrative files are NOT redistributed.
+# Exception (ISS-110): figures cropped from the lecture slides and from
+# Hodgkin and Huxley (1952) are embedded with their source in
+# Assignment 1_HH Model/Program/FigureViewer.dfm, as attributed excerpts.
 
 # Third-party / reference material (copyright, not redistributed)
 /Materials/
