@@ -1,0 +1,96 @@
+C1 Harless: m = 4.2920 kg, Ig = 0.156232, Io = 0.624928 kg m^2, m g l/2 = 13.9138 N m
+C1 Braune and Fischer: m = 4.5880 kg, Ig = 0.167007, Io = 0.668026 kg m^2, m g l/2 = 14.8733 N m
+C1 Dempster: m = 3.7000 kg, Ig = 0.134683, Io = 0.538731 kg m^2, m g l/2 = 11.9946 N m
+C1 Clauser et al.: m = 3.6260 kg, Ig = 0.131989, Io = 0.527956 kg m^2, m g l/2 = 11.7547 N m
+C1 Hall: m = 4.2180 kg, Ig = 0.153538, Io = 0.614153 kg m^2, m g l/2 = 13.6739 N m
+C1 Dempster: l = 0.660915 m, composite COM = 0.276212 m, l/2 = 0.330457
+[PASS] C1 Dempster mass 5.0 % of 74 kg = 3.7
+[PASS] C1 length 38.65 % of 1.71 m = 0.660915
+[PASS] C1 Io = m l^2 / 3 = 0.53873065
+[PASS] C1 composite COM below l/2 = 0.27621172
+C2 undamped release from 30 deg, 10 s: max relative energy drift = 5.05E-12
+[PASS] C2 energy drift below 1e-8 = 5.0470027E-12
+C2 theta(2 s) error vs dt = 0.125 ms: dt 2 ms 1.62E-11, dt 1 ms 1.00E-12
+[PASS] C2 error ratio dt 2 ms / 1 ms (about 16) = 16.201063
+C5 Sagittal targets: k_lit = 17.4000 N m/rad, zeta = 0.7600, wn = 7.386659 rad/s
+C5 Sagittal iteration 0: C = 0.500000, k = 1.000000, wn = 4.879074, zeta = 0.095625
+C5 Sagittal iteration 1: C = 6.046019, k = 17.569938, wn = 7.407972, zeta = 0.757475
+C5 Sagittal iteration 2: C = 6.048716, k = 17.400067, wn = 7.386656, zeta = 0.760000
+C5 Sagittal result: C = 6.048716 N m s/rad, k = 17.400067 N m/rad (converged)
+[PASS] C5 Sagittal converged = 3
+[PASS] C5 Sagittal iterations at most 6 = 3
+C5 Frontal targets: k_lit = 30.0000 N m/rad, zeta = 0.7600, wn = 8.828989 rad/s
+C5 Frontal iteration 0: C = 0.500000, k = 1.000000, wn = 4.879074, zeta = 0.095625
+C5 Frontal iteration 1: C = 7.227100, k = 30.169938, wn = 8.846827, zeta = 0.758184
+C5 Frontal iteration 2: C = 7.229799, k = 30.000075, wn = 8.828992, zeta = 0.760000
+C5 Frontal result: C = 7.229799 N m s/rad, k = 30.000075 N m/rad (converged)
+[PASS] C5 Frontal converged = 3
+[PASS] C5 Frontal iterations at most 6 = 3
+C3 constant torque 5 N m (sagittal C, k): theta(20 s) = 9.765206 deg, static solution = 9.765206 deg
+[PASS] C3 |theta(20 s) - static| (deg) = 2.4581032E-15
+C4 exact oscillation wn = 6, zeta = 0.3: measured wn = 6.000000, zeta = 0.300000
+[PASS] C4 measurement succeeded = 1
+[PASS] C4 |wn - 6| / 6 = 4.361527E-8
+[PASS] C4 |zeta - 0.3| = 6.4282722E-10
+[PASS] C4 critically damped response rejected = 0
+C6 Sagittal grid: 92 of 140 sets pass; chosen Kp = 10.0000, Ki = 40.0000, Kd = 0.1000, RMSE = 0.4005 deg, ts = 0.0890 s, max |tau| = 15.2632 N m
+[PASS] C6 Sagittal grid found a passing set = 92
+[PASS] C6 Sagittal default gains equal the grid choice = 10
+C6 Frontal grid: 81 of 140 sets pass; chosen Kp = 10.0000, Ki = 20.0000, Kd = 0.2500, RMSE = 0.7035 deg, ts = 0.1480 s, max |tau| = 100.2000 N m
+[PASS] C6 Frontal grid found a passing set = 81
+[PASS] C6 Frontal default gains equal the grid choice = 10
+C7 Sagittal 0.25 Hz: RMSE = 0.400474 deg, RMSE after ts = 0.388741 deg, ts = 0.0890 s, max |e| = 1.2603 deg, max |tau| = 15.2632 N m, after 0.1 s = 15.2632 N m, RMS tau = 10.8667 N m
+[PASS] C7 Sagittal RMSE below 0.75 deg = 0.40047415
+[PASS] C7 Sagittal settles = 0.089
+C7 Frontal 0.25 Hz: RMSE = 0.703460 deg, RMSE after ts = 0.330626 deg, ts = 0.1480 s, max |e| = 10.0000 deg, max |tau| = 100.2000 N m, after 0.1 s = 7.9657 N m, RMS tau = 6.6791 N m
+[PASS] C7 Frontal RMSE below 0.75 deg = 0.70346011
+[PASS] C7 Frontal settles = 0.148
+[PASS] C7 frontal tau(0) = Kp e(0) + Ki e(0) dt (no derivative kick) = 100.2
+C8 Sagittal f = 0.1000 Hz (peak 18.8496 deg/s): RMSE = 0.163210 deg, ts = 0.0000 s, max |tau| = 15.1304 N m
+C8 Sagittal f = 0.2500 Hz (peak 47.1239 deg/s): RMSE = 0.400474 deg, ts = 0.0890 s, max |tau| = 15.2632 N m
+C8 Sagittal f = 0.5000 Hz (peak 94.2478 deg/s): RMSE = 0.721710 deg, ts = -1.0000 s, max |tau| = 28.7620 N m
+C8 Sagittal f = 1.0000 Hz (peak 188.4956 deg/s): RMSE = 1.323590 deg, ts = -1.0000 s, max |tau| = 56.5154 N m
+C8 Frontal f = 0.1000 Hz (peak 6.2832 deg/s): RMSE = 0.642042 deg, ts = 0.1450 s, max |tau| = 100.2000 N m
+C8 Frontal f = 0.2500 Hz (peak 15.7080 deg/s): RMSE = 0.703460 deg, ts = 0.1480 s, max |tau| = 100.2000 N m
+C8 Frontal f = 0.5000 Hz (peak 31.4159 deg/s): RMSE = 0.775485 deg, ts = 0.1590 s, max |tau| = 100.2000 N m
+C8 Frontal f = 1.0000 Hz (peak 62.8319 deg/s): RMSE = 0.870011 deg, ts = 7.8790 s, max |tau| = 100.2000 N m
+C9 Sagittal cycle 0: RMSE = 1.678207 deg, Kp = 10.0000, Ki = 40.0000, Kd = 0.1000
+C9 Sagittal cycle 4: RMSE = 0.490451 deg, Kp = 28.7431, Ki = 40.0094, Kd = 0.1448
+C9 Sagittal cycle 8: RMSE = 0.427965 deg, Kp = 33.0619, Ki = 40.0116, Kd = 0.1423
+C9 Sagittal cycle 12: RMSE = 0.388882 deg, Kp = 36.4614, Ki = 40.0133, Kd = 0.1411
+C9 Sagittal cycle 16: RMSE = 0.361142 deg, Kp = 39.3178, Ki = 40.0148, Kd = 0.1405
+C9 Sagittal cycle 19: RMSE = 0.344807 deg, Kp = 41.2135, Ki = 40.0157, Kd = 0.1403
+C9 Sagittal end gains Kp = 41.8080, Ki = 40.0160, Kd = 0.1402, run RMSE = 0.563982 deg
+[PASS] C9 Sagittal last cycle RMSE below 0.75 deg = 0.34480727
+[PASS] C9 Sagittal Kp never decreases (ISS-066) = 1
+C9 Frontal cycle 0: RMSE = 1.894358 deg, Kp = 10.0000, Ki = 20.0000, Kd = 0.2500
+C9 Frontal cycle 4: RMSE = 0.212343 deg, Kp = 28.6964, Ki = 20.0182, Kd = 0.0002
+C9 Frontal cycle 8: RMSE = 0.205184 deg, Kp = 29.5733, Ki = 20.0149, Kd = 0.0004
+C9 Frontal cycle 12: RMSE = 0.199658 deg, Kp = 30.3980, Ki = 20.0148, Kd = 0.0006
+C9 Frontal cycle 16: RMSE = 0.194728 deg, Kp = 31.1803, Ki = 20.0149, Kd = 0.0007
+C9 Frontal cycle 19: RMSE = 0.191336 deg, Kp = 31.7424, Ki = 20.0151, Kd = 0.0008
+C9 Frontal end gains Kp = 31.9255, Ki = 20.0151, Kd = 0.0008, run RMSE = 0.468235 deg
+[PASS] C9 Frontal last cycle RMSE below 0.75 deg = 0.19133592
+[PASS] C9 Frontal Kp never decreases (ISS-066) = 1
+C10 Harless / Dempster mass ratio = 1.160000, max |theta difference| = 1.42E-14 deg, peak torque 15.2632 vs 17.7053 N m
+[PASS] C10 same trajectory when C, k and gains scale with m = 1.4210855E-14
+C11 frontal 0.25 Hz with |tau| <= 30 N m: RMSE = 0.843750 deg, ts = 0.1070 s, max |tau| = 30.0000 N m
+[PASS] C11 torque within the limit = 30
+C12 Sagittal stepper: RMSE = 0.400474 deg, ts = 0.0890 s, RMS tau = 10.8667 N m
+[PASS] C12 Sagittal stepper RMSE equals SimulateTracking = 0
+[PASS] C12 Sagittal stepper RMS tau equals SimulateTracking = 0
+[PASS] C12 Sagittal stepper max |tau| equals SimulateTracking = 0
+[PASS] C12 Sagittal stepper settling time equals SimulateTracking = 0
+[PASS] C12 Sagittal stored running RMSE equals the running RMSE of the stepper = 0
+C12 Frontal stepper: RMSE = 0.703460 deg, ts = 0.1480 s, RMS tau = 6.6791 N m
+[PASS] C12 Frontal stepper RMSE equals SimulateTracking = 0
+[PASS] C12 Frontal stepper RMS tau equals SimulateTracking = 0
+[PASS] C12 Frontal stepper max |tau| equals SimulateTracking = 0
+[PASS] C12 Frontal stepper settling time equals SimulateTracking = 0
+[PASS] C12 Frontal stored running RMSE equals the running RMSE of the stepper = 0
+C12 adaptation stepper: Kp = 41.8080, Ki = 40.0160, Kd = 0.1402
+[PASS] C12 adapted gains of the stepper equal SimulateTracking = 0
+C12 passive stepper: 6001 samples compared, theta(6 s) = -0.000000 deg, max |tau| = 0.0000 N m
+[PASS] C12 passive stepper equals SimulatePassive = 0
+[PASS] C12 passive stepper has no active torque = 0
+Failures: 0

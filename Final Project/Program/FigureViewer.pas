@@ -1,0 +1,451 @@
+unit FigureViewer;
+
+{
+  FigureViewer.pas - Window with the reference figures of the assignment.
+
+  Course : Biocybernetics (EB234701), Class Q - Final Project
+  Author : Jeremia Christ Immanuel Manalu (5023231017)
+
+  The program is built on figures that were given with the problem: the
+  project assignment "Shoulder Joint Movement Model Simulation" (problem
+  text, single pendulum, anthropometric tables, lecturer program) and the
+  lecture slides "Control Engineering in Biomedical Application 1:
+  Controller" (Lagrangian method, Runge-Kutta, PID, tracking control,
+  adaptive PID). This window shows those figures next to the simulator,
+  one page per figure. They are excerpts reproduced unchanged (cropped and
+  scaled only; the lecturer's initials in the window title of the
+  lecturer program screenshot are masked, as everywhere in the
+  repository). Every page names its source and the part of the program
+  that uses it. Same design as Assignment 1 (ISS-110).
+
+  Form rules
+    - Everything is designed in FigureViewer.dfm and visible in the Form
+      Designer: one tab per figure with its title, the picture (PNG stored
+      in the form), the link to the program and the source line.
+    - The form is not auto-created. ShowReferenceFigures creates it once,
+      selects the figure that belongs to the active tab of the main form and
+      shows it non-modal, owned by the main form.
+    - Pictures are shown at 1:1 (scroll bars, mouse wheel) unless "Fit to
+      window" is ticked. Left/Right arrows or the buttons change the figure,
+      Esc closes the window.
+    - The program's own derivations stay in the equation sheet (Unit2.pas);
+      this window holds source material only.
+}
+
+interface
+
+uses
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Classes,
+  System.Types, System.Math, System.UITypes, Vcl.Graphics, Vcl.Controls,
+  Vcl.Forms, Vcl.ExtCtrls, Vcl.StdCtrls, Vcl.ComCtrls, Vcl.Dialogs,
+  Vcl.Clipbrd, Vcl.Imaging.pngimage;
+
+const
+  FIG_FIRST = 1;
+  FIG_LAST = 10;
+
+  { first figure shown for each tab of the main form and the equation sheet }
+  FIG_PROBLEMS = 1;      // the four problems of the handout
+  FIG_MODEL = 2;         // tab 1, model and passive test
+  FIG_LAGRANGE = 5;      // equation sheet (Unit2)
+  FIG_PID = 7;           // tab 2, PID tracking
+  FIG_ADAPT = 9;         // tab 3, speed and adaptation
+  FIG_PROGRAM = 10;      // tab 4, phase plots, and the 3D view
+
+type
+  TFigureViewerForm = class(TForm)
+    pnlBar: TPanel;
+    lblNote: TLabel;
+    btnClose: TPanel;
+    btnSavePNG: TPanel;
+    btnCopy: TPanel;
+    btnNext: TPanel;
+    btnPrev: TPanel;
+    cbFit: TCheckBox;
+    pgFigures: TPageControl;
+    tsFig01: TTabSheet;
+    lblTitle01: TLabel;
+    lblUse01: TLabel;
+    lblSource01: TLabel;
+    sbFig01: TScrollBox;
+    imgFig01: TImage;
+    tsFig02: TTabSheet;
+    lblTitle02: TLabel;
+    lblUse02: TLabel;
+    lblSource02: TLabel;
+    sbFig02: TScrollBox;
+    imgFig02: TImage;
+    tsFig03: TTabSheet;
+    lblTitle03: TLabel;
+    lblUse03: TLabel;
+    lblSource03: TLabel;
+    sbFig03: TScrollBox;
+    imgFig03: TImage;
+    tsFig04: TTabSheet;
+    lblTitle04: TLabel;
+    lblUse04: TLabel;
+    lblSource04: TLabel;
+    sbFig04: TScrollBox;
+    imgFig04: TImage;
+    tsFig05: TTabSheet;
+    lblTitle05: TLabel;
+    lblUse05: TLabel;
+    lblSource05: TLabel;
+    sbFig05: TScrollBox;
+    imgFig05: TImage;
+    tsFig06: TTabSheet;
+    lblTitle06: TLabel;
+    lblUse06: TLabel;
+    lblSource06: TLabel;
+    sbFig06: TScrollBox;
+    imgFig06: TImage;
+    tsFig07: TTabSheet;
+    lblTitle07: TLabel;
+    lblUse07: TLabel;
+    lblSource07: TLabel;
+    sbFig07: TScrollBox;
+    imgFig07: TImage;
+    tsFig08: TTabSheet;
+    lblTitle08: TLabel;
+    lblUse08: TLabel;
+    lblSource08: TLabel;
+    sbFig08: TScrollBox;
+    imgFig08: TImage;
+    tsFig09: TTabSheet;
+    lblTitle09: TLabel;
+    lblUse09: TLabel;
+    lblSource09: TLabel;
+    sbFig09: TScrollBox;
+    imgFig09: TImage;
+    tsFig10: TTabSheet;
+    lblTitle10: TLabel;
+    lblUse10: TLabel;
+    lblSource10: TLabel;
+    sbFig10: TScrollBox;
+    imgFig10: TImage;
+    procedure FormCreate(Sender: TObject);
+    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure pgFiguresChange(Sender: TObject);
+    procedure cbFitClick(Sender: TObject);
+    procedure btnPrevClick(Sender: TObject);
+    procedure btnNextClick(Sender: TObject);
+    procedure btnCopyClick(Sender: TObject);
+    procedure btnSavePNGClick(Sender: TObject);
+    procedure btnCloseClick(Sender: TObject);
+    procedure FlatButtonEnter(Sender: TObject);
+    procedure FlatButtonLeave(Sender: TObject);
+  private
+    FImages: array[FIG_FIRST..FIG_LAST] of TImage;
+    FBoxes: array[FIG_FIRST..FIG_LAST] of TScrollBox;
+    function ActiveFigure: Integer;
+    procedure ApplyFit(AIndex: Integer);
+    procedure UpdateCaption;
+    procedure FitToWorkArea(AOwnerForm: TForm);
+  public
+    procedure SelectFigure(AIndex: Integer);
+    { every wheel message of this window: scroll the visible figure }
+    procedure MouseWheelHandler(var Message: TMessage); override;
+  end;
+
+{ Short title of reference figure AIndex (FIG_FIRST..FIG_LAST) }
+function ReferenceFigureTitle(AIndex: Integer): string;
+{ Creates the window once, selects figure AIndex and shows it non-modal }
+procedure ShowReferenceFigures(AOwnerForm: TForm; AIndex: Integer);
+{ Frees the window (called by the main form when it is destroyed) }
+procedure CloseReferenceFigures;
+
+implementation
+
+{$R *.dfm}
+
+const
+  C_AUTHOR_PREFIX = 'Jeremia Christ Immanuel Manalu - 5023231017 - ';
+
+  C_FIG_TITLE: array[FIG_FIRST..FIG_LAST] of string = (
+    'Problems of the Final Project',
+    'Single pendulum (uniform rod) model',
+    'Segment weights as percentage of body weight',
+    'Segment lengths as percentage of body height',
+    'Lagrangian method',
+    'Fourth-order Runge-Kutta method',
+    'PID controller in a closed loop',
+    'Tracking control and discrete PID code',
+    'Adaptive PID by gradient descent',
+    'Lecturer program, Sag-Front run');
+
+  C_FIG_FILE: array[FIG_FIRST..FIG_LAST] of string = (
+    'R01_Problems.png', 'R02_Pendulum.png', 'R03_Segment_Weights.png',
+    'R04_Segment_Lengths.png', 'R05_Lagrangian.png', 'R06_Runge_Kutta.png',
+    'R07_PID_Loop.png', 'R08_Tracking_Control.png', 'R09_Adaptive_PID.png',
+    'R10_Lecturer_Program.png');
+
+  { flat button colours, identical to the palette of Unit1 (TColor = BGR) }
+  C_FACE_SECONDARY = TColor($00E8E8E8);
+  C_HOVER_SECONDARY = TColor($00D6D6D6);
+  C_FACE_DANGER = TColor($002828C6);
+  C_HOVER_DANGER = TColor($001F1FA3);
+
+  C_IMAGE_MARGIN = 8;
+  C_WORKAREA_FRACTION = 0.9;
+  C_WHEEL_LINES = 3;
+  C_LINE_PIXELS = 20;
+
+var
+  GFigureForm: TFigureViewerForm = nil;
+
+function ReferenceFigureTitle(AIndex: Integer): string;
+begin
+  if (AIndex >= FIG_FIRST) and (AIndex <= FIG_LAST) then
+    Result := Format('R%d %s', [AIndex, C_FIG_TITLE[AIndex]])
+  else
+    Result := '';
+end;
+
+procedure ShowReferenceFigures(AOwnerForm: TForm; AIndex: Integer);
+begin
+  if GFigureForm = nil then
+  begin
+    GFigureForm := TFigureViewerForm.Create(Application);
+    // owned by the main form: stays above it, no extra task-bar button
+    if AOwnerForm <> nil then
+    begin
+      GFigureForm.PopupMode := pmExplicit;
+      GFigureForm.PopupParent := AOwnerForm;
+    end;
+    GFigureForm.FitToWorkArea(AOwnerForm);
+  end;
+  GFigureForm.SelectFigure(AIndex);
+  GFigureForm.Show;
+  if GFigureForm.WindowState = wsMinimized then
+    GFigureForm.WindowState := wsNormal;
+  GFigureForm.BringToFront;
+end;
+
+procedure CloseReferenceFigures;
+begin
+  FreeAndNil(GFigureForm);
+end;
+
+{ TFigureViewerForm }
+
+procedure TFigureViewerForm.FormCreate(Sender: TObject);
+var
+  LIdx: Integer;
+  LComp: TComponent;
+begin
+  // the pages are designed in the form; the arrays only index them
+  for LIdx := FIG_FIRST to FIG_LAST do
+  begin
+    LComp := FindComponent(Format('imgFig%.2d', [LIdx]));
+    if not (LComp is TImage) then
+      raise Exception.CreateFmt('imgFig%.2d is missing in FigureViewer.dfm', [LIdx]);
+    FImages[LIdx] := TImage(LComp);
+    LComp := FindComponent(Format('sbFig%.2d', [LIdx]));
+    if not (LComp is TScrollBox) then
+      raise Exception.CreateFmt('sbFig%.2d is missing in FigureViewer.dfm', [LIdx]);
+    FBoxes[LIdx] := TScrollBox(LComp);
+  end;
+  for LIdx := FIG_FIRST to FIG_LAST do
+    ApplyFit(LIdx);
+  UpdateCaption;
+end;
+
+function TFigureViewerForm.ActiveFigure: Integer;
+begin
+  // tab order of pgFigures equals the figure numbers
+  Result := pgFigures.ActivePageIndex + FIG_FIRST;
+end;
+
+procedure TFigureViewerForm.SelectFigure(AIndex: Integer);
+begin
+  AIndex := EnsureRange(AIndex, FIG_FIRST, FIG_LAST);
+  pgFigures.ActivePageIndex := AIndex - FIG_FIRST;
+  UpdateCaption;
+end;
+
+procedure TFigureViewerForm.UpdateCaption;
+begin
+  Caption := C_AUTHOR_PREFIX + 'Reference Figures - ' +
+    ReferenceFigureTitle(ActiveFigure);
+  lblNote.Caption := Format('Figure R%d of %d. Source material given with ' +
+    'the Final Project, reproduced unchanged; each page names its source. ' +
+    'Left/Right: figure, wheel: scroll, Esc: close.', [ActiveFigure, FIG_LAST]);
+end;
+
+procedure TFigureViewerForm.ApplyFit(AIndex: Integer);
+var
+  LImg: TImage;
+begin
+  LImg := FImages[AIndex];
+  if cbFit.Checked then
+  begin
+    // scaled down (never up) to the visible area, aspect ratio kept
+    LImg.AutoSize := False;
+    LImg.Align := alClient;
+    LImg.Stretch := False;
+    LImg.Proportional := True;
+    LImg.Center := True;
+  end
+  else
+  begin
+    // 1:1 pixels; the scroll box scrolls when the picture is larger
+    LImg.Align := alNone;
+    LImg.Proportional := False;
+    LImg.Center := False;
+    LImg.Left := C_IMAGE_MARGIN;
+    LImg.Top := C_IMAGE_MARGIN;
+    LImg.AutoSize := True;
+  end;
+end;
+
+procedure TFigureViewerForm.FitToWorkArea(AOwnerForm: TForm);
+var
+  LWork: TRect;
+begin
+  if AOwnerForm <> nil then
+    LWork := Screen.MonitorFromWindow(AOwnerForm.Handle).WorkareaRect
+  else
+    LWork := Screen.WorkAreaRect;
+  // designed size, but never more than 90 % of the work area; centred
+  Width := Min(Width, Round(LWork.Width * C_WORKAREA_FRACTION));
+  Height := Min(Height, Round(LWork.Height * C_WORKAREA_FRACTION));
+  Left := LWork.Left + (LWork.Width - Width) div 2;
+  Top := LWork.Top + (LWork.Height - Height) div 2;
+end;
+
+procedure TFigureViewerForm.pgFiguresChange(Sender: TObject);
+begin
+  UpdateCaption;
+end;
+
+procedure TFigureViewerForm.cbFitClick(Sender: TObject);
+var
+  LIdx: Integer;
+begin
+  for LIdx := FIG_FIRST to FIG_LAST do
+    ApplyFit(LIdx);
+end;
+
+procedure TFigureViewerForm.btnPrevClick(Sender: TObject);
+begin
+  if ActiveFigure > FIG_FIRST then
+    SelectFigure(ActiveFigure - 1);
+end;
+
+procedure TFigureViewerForm.btnNextClick(Sender: TObject);
+begin
+  if ActiveFigure < FIG_LAST then
+    SelectFigure(ActiveFigure + 1);
+end;
+
+procedure TFigureViewerForm.btnCopyClick(Sender: TObject);
+var
+  LBitmap: TBitmap;
+  LGraphic: TGraphic;
+begin
+  LGraphic := FImages[ActiveFigure].Picture.Graphic;
+  if (LGraphic = nil) or LGraphic.Empty then
+    Exit;
+  LBitmap := TBitmap.Create;
+  try
+    LBitmap.Assign(LGraphic);
+    Clipboard.Assign(LBitmap);
+  finally
+    LBitmap.Free;
+  end;
+end;
+
+procedure TFigureViewerForm.btnSavePNGClick(Sender: TObject);
+var
+  LDialog: TSaveDialog;
+  LGraphic: TGraphic;
+begin
+  LGraphic := FImages[ActiveFigure].Picture.Graphic;
+  if (LGraphic = nil) or LGraphic.Empty then
+    Exit;
+  LDialog := TSaveDialog.Create(Self);
+  try
+    LDialog.DefaultExt := 'png';
+    LDialog.Filter := 'PNG images (*.png)|*.png';
+    LDialog.Options := [ofOverwritePrompt, ofHideReadOnly, ofEnableSizing];
+    LDialog.FileName := C_FIG_FILE[ActiveFigure];
+    if LDialog.Execute then
+      LGraphic.SaveToFile(LDialog.FileName);
+  finally
+    LDialog.Free;
+  end;
+end;
+
+procedure TFigureViewerForm.btnCloseClick(Sender: TObject);
+begin
+  Close;
+end;
+
+procedure TFigureViewerForm.FormClose(Sender: TObject;
+  var Action: TCloseAction);
+begin
+  // hidden, not freed: reopening keeps the selected figure and fit mode
+  Action := caHide;
+end;
+
+procedure TFigureViewerForm.FormKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  case Key of
+    VK_ESCAPE:
+      begin
+        Key := 0;
+        Close;
+      end;
+    VK_LEFT:
+      begin
+        Key := 0;
+        btnPrevClick(nil);
+      end;
+    VK_RIGHT:
+      begin
+        Key := 0;
+        btnNextClick(nil);
+      end;
+  end;
+end;
+
+procedure TFigureViewerForm.FlatButtonEnter(Sender: TObject);
+begin
+  if not (Sender is TPanel) then
+    Exit;
+  if TPanel(Sender).Tag = 1 then
+    TPanel(Sender).Color := C_HOVER_DANGER
+  else
+    TPanel(Sender).Color := C_HOVER_SECONDARY;
+end;
+
+procedure TFigureViewerForm.FlatButtonLeave(Sender: TObject);
+begin
+  if not (Sender is TPanel) then
+    Exit;
+  if TPanel(Sender).Tag = 1 then
+    TPanel(Sender).Color := C_FACE_DANGER
+  else
+    TPanel(Sender).Color := C_FACE_SECONDARY;
+end;
+
+procedure TFigureViewerForm.MouseWheelHandler(var Message: TMessage);
+var
+  LDelta, LStep: Integer;
+  LBox: TScrollBox;
+begin
+  // the scroll box of the visible figure scrolls with the wheel wherever
+  // the focus is; Shift + wheel scrolls horizontally
+  LBox := FBoxes[ActiveFigure];
+  LDelta := SmallInt(HiWord(Message.WParam));
+  LStep := Round(LDelta / WHEEL_DELTA * C_WHEEL_LINES * C_LINE_PIXELS);
+  if (LoWord(Message.WParam) and MK_SHIFT) <> 0 then
+    LBox.HorzScrollBar.Position := LBox.HorzScrollBar.Position - LStep
+  else
+    LBox.VertScrollBar.Position := LBox.VertScrollBar.Position - LStep;
+  Message.Result := 1;
+end;
+
+end.

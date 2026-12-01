@@ -15,7 +15,8 @@
 [![A3 regression](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/a3-model-regression.yml/badge.svg)](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/a3-model-regression.yml)
 [![A4 regression](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/a4-model-regression.yml/badge.svg)](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/a4-model-regression.yml)
 [![A5 regression](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/a5-model-regression.yml/badge.svg)](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/a5-model-regression.yml)
-[![Assignments](https://img.shields.io/badge/assignments-5%20of%205%20done-2E7D32)](#assignments)
+[![FP regression](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/fp-model-regression.yml/badge.svg)](https://github.com/ZinniXX004/Biocybernetics/actions/workflows/fp-model-regression.yml)
+[![Assignments](https://img.shields.io/badge/assignments-5%20of%205%20%2B%20FP%20done-2E7D32)](#assignments)
 
 [About](#about) ·
 [Assignments](#assignments) ·
@@ -49,7 +50,7 @@ Simulation programs and reports for **Biocybernetics (EB234701), Class Q**, Depa
 | 3   | [**Preliminary: PID by Ziegler-Nichols**](Assignment%203_Preliminary/): two second-order plants (RK4), ZN Method 1 (reaction curve) and Method 2 (critical gain), closed-loop P, PI, PID | [Program](Assignment%203_Preliminary/Program/) | [Report](Assignment%203_Preliminary/Report/) | ![done](https://img.shields.io/badge/-done-2E7D32)       |
 | 4   | [**MPC Experimental Steps**](Assignment%204_MPC%20Experimental%20Step/): bilinear discretisation, Ho-Kalman realisation from step data with my own Jacobi SVD, observer gain by pole placement | [Program](Assignment%204_MPC%20Experimental%20Step/Program/) | [Report](Assignment%204_MPC%20Experimental%20Step/Report/) | ![done](https://img.shields.io/badge/-done-2E7D32)       |
 | 5   | [**System Identification for the Knee Joint**](Assignment%205_System%20Identification%20by%20Model%20Parameter%20Identification%20for%20Knee%20Joint/): pendulum test, passive torque identified by Least Squared Error with forward sensitivities (RK4), real-time run with an OpenGL leg | [Program](Assignment%205_System%20Identification%20by%20Model%20Parameter%20Identification%20for%20Knee%20Joint/Program/) | [Report](Assignment%205_System%20Identification%20by%20Model%20Parameter%20Identification%20for%20Knee%20Joint/Report/) | ![done](https://img.shields.io/badge/-done-2E7D32)       |
-| FP  | Final project (topic announced later)                                                                                                                                        |                                               |                                             | ![planned](https://img.shields.io/badge/-planned-9E9E9E) |
+| FP  | [**Shoulder Joint Movement Model Simulation**](Final%20Project/): single pendulum arm in the sagittal and frontal plane (RKN), passive torque identified by an iterative test, PID tracking with gradient adaptation, real-time OpenGL arm | [Program](Final%20Project/Program/) | [Report](Final%20Project/Report/) | ![done](https://img.shields.io/badge/-done-2E7D32)       |
 
 A folder is added to the repository only when its assignment is finished, because task details may still change before then.
 
@@ -149,6 +150,19 @@ The pendulum test data hold three trials, which the program finds by itself. For
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 
+### Final Project: Shoulder Joint Movement Model Simulation
+
+<img alt="Final Project: tracking of the sagittal and frontal references at 0.25 Hz with joint torque and error" src="Final%20Project/docs/img/track.png" width="100%">
+
+```math
+I_o\ddot\theta=\tau-mg\frac l2\sin\theta-C\dot\theta-k(\theta-\theta_0),\qquad
+\tau_n=K_pe_n+K_iI_n+K_dD_n,\qquad p_{c+1}=p_c-\eta_p\frac{\partial V}{\partial p}
+```
+
+One rod per plane for a subject of 74 kg and 171 cm, C and k corrected by a passive release test until the free response has the damping and frequency of the literature, a PID loop that meets the RMSE criterion of 0.75 degrees at 0.25 Hz, and a gradient adaptation of the gains for faster movements. An OpenGL arm in a root column follows an active or a passive real-time run with every chart and the running RMSE, and a window shows the figures of the handout and the controller lecture that the program starts from. Full description: **[Final Project README](Final%20Project/README.md)**.
+
+<p align="right"><sub><a href="#top">Back to top</a></sub></p>
+
 ## Tech stack
 
 | Layer                     | Tools                                                                                          |
@@ -174,6 +188,7 @@ Biocybernetics/
 │                             program, data, report and README of Assignment 4
 ├── Assignment 5_System Identification by Model Parameter Identification for Knee Joint/
 │                             program, data file, report and README of Assignment 5
+├── Final Project/            program, report and README of the Final Project
 ├── docs/                     images of this README and the script that builds them
 ├── CHANGELOG.md              dated record of every change
 ├── ISSUES.md                 problems found and how they were resolved
@@ -203,6 +218,7 @@ flowchart LR
 | [`a3-model-regression.yml`](.github/workflows/a3-model-regression.yml) | Assignment 3: plants, RK4 vs exact, ZN Method 1 and 2, Ku vs dt, closed-loop stability                |
 | [`a4-model-regression.yml`](.github/workflows/a4-model-regression.yml) | Assignment 4: bilinear discretisation vs the sheet, eigenvalues, Jacobi SVD, Ho-Kalman, observer gain |
 | [`a5-model-regression.yml`](.github/workflows/a5-model-regression.yml) | Assignment 5: data file and trials, RK4 order, sensitivities vs finite differences, identification, parameter file, real-time pass timing |
+| [`fp-model-regression.yml`](.github/workflows/fp-model-regression.yml) | Final Project: arm model, RKN, passive identification, PID tracking, adaptation, real-time stepper (active and passive) |
 
 Run history: [Actions](https://github.com/ZinniXX004/Biocybernetics/actions).
 

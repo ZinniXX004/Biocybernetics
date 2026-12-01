@@ -1752,3 +1752,75 @@ moment, and never rewrites entries of the other session.
   Problem 4 are not used (their figures are results of other models).
 - **Status:** resolved. Screenshots of the README and the report still show
   the toolbar without the new button until they are taken again.
+
+### ISS-111 - Final Project: 3D view at the root and real-time run
+
+- **Analysis:** after running UI v2 I found the 3D arm too small and hidden
+  in tab 4, drawn without a hand, joint axes or labels, and only able to
+  replay a finished batch run. The charts that belong to the arm (flexion,
+  abduction, torque, error, cycle RMSE, gains, target and realized angle,
+  phase plots) were only filled by batch runs. The lecturer program shows a
+  large arm with a ball shoulder, an elbow and a hand on a purple scene.
+- **Resolution (UI v3):** `ShoulderModel.pas` has a class `TTrackStepper`
+  that advances the closed loop one sample at a time, and
+  `SimulateTracking` now runs on it, so the golden output stayed identical.
+  The 3D view is a root column left of the tabs (splitter, track bars for
+  yaw, pitch and distance, check boxes for target arm, planes and labels)
+  and stays visible on every tab. `ArmView.pas` draws a humeral head, a
+  tapered upper arm, the elbow with its hinge ring and axis, the forearm,
+  the palm, four fingers of three phalanges and a thumb, the flexion and
+  abduction axes, angle arcs, the sagittal and frontal planes, bitmap font
+  labels, a HUD and an axis cross on a purple gradient. The moving arm is
+  the left arm, so the frame (x lateral, y up, z anterior) is right-handed
+  and the picture is not mirrored. Start runs both planes in real time
+  (stopwatch, catch-up steps of dt, at most 0.25 s behind) until Stop, with
+  optional adaptation, and fills every chart of tabs 2, 3 and 4 (last 10 s
+  on the time axes). A zoom or pan stops the scrolling of that chart until
+  a double click. Buttons that cannot be used are disabled while a batch
+  computation or the real-time run is active. Test case C12 shows that the
+  stepper gives the numbers of `SimulateTracking`. The message log now
+  scrolls with WM_VSCROLL (lesson of ISS-109).
+- **Status:** resolved in the sources, waiting for the build and run in
+  Delphi 13.
+
+### ISS-112 - Final Project: passive real-time run, running RMSE, reference figures and report fixes
+
+- **Analysis:** after running UI v3 I found four gaps. The real-time run
+  only had the active case, so the passive movement test of Problem 2
+  (release without torque, return to rest) could not be watched in the 3D
+  view. The RMSE was only a number after a run, not a curve that grows with
+  the run. The program did not show which given figure each part starts
+  from. Word reported unreadable content (Endnotes 1) in the report, and
+  the report had two equation numbers on one line, equations wider than the
+  page, figures at the left margin and arrows in Figures 1.3 and 2.1 that
+  ended inside or beside the boxes. The first build of the new version
+  stopped in Unit1 because a new local `LRmse` (TChartSeries) clashed with
+  the existing `LRMSE` (TEdit), and Delphi ignores letter case.
+- **Resolution (UI v3.1):** `TTrackStepper.SetPassive` turns a stepper into
+  the passive release (theta = release angle, omega = 0, tau = 0, error =
+  deviation from rest, no adaptation). Start passive in the root column
+  releases both arms from the release angle of tab 1 in real time and also
+  fills the passive chart of tab 1. `SimulateTracking` stores the running
+  RMSE with every sample (`TResponse.RmseDeg`), and the error chart of tab 2
+  draws it for batch and real-time runs. Test case C12 now checks the stored
+  running RMSE and the passive stepper against `SimulatePassive` (both
+  exact). `FigureViewer.pas` and `FigureViewer.dfm` follow ISS-110 with ten
+  figures (handout and controller lecture), opened by the purple Ref.
+  figures button, the same button on the equation sheet and F2. The
+  lecturer's initials in the window title of the lecturer program
+  screenshot are masked. The local variable is renamed `LRunRmse`, and a
+  check of every routine found no other clash. The report build removes
+  the endnote settings that pointed to a missing part, centres the picture
+  paragraphs, gives every equation its own number with long ones split
+  into aligned rows, and draws Figures 1.3 and 2.1 with orthogonal lines
+  whose arrow tips end on the box edges.
+- **Follow-up (same session):** the rebuilt program ran, but both real-time
+  runs always moved the sagittal and the frontal plane together. A radio
+  group `rgLivePlane` in the root column now chooses the sagittal plane
+  only, the frontal plane only or both, for the active and the passive run,
+  as the Sagittal, Frontal and Sag-Front batch runs of tab 2 do. A plane
+  that is not chosen gets no stepper, its arm stays at rest, its curves are
+  not drawn, and the transversal phase angle is only drawn with both
+  planes. The choice and the adaptation switch are locked during a run.
+- **Status:** resolved in the sources, waiting for the rebuild in Delphi 13
+  and the check of the report in Word.

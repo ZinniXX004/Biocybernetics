@@ -1,0 +1,510 @@
+program TestShoulder;
+
+{
+  Console test of ShoulderModel.pas (Biocybernetics Final Project).
+  Compiled with Free Pascal in CI; the output is compared with the golden
+  file TestShoulder_output.txt, and the exit code is the number of failed
+  acceptance checks. crosscheck.py then compares selected numbers with an
+  independent Python implementation. With "--csv <folder>" the responses
+  used for the report figures are also written as CSV files.
+
+  Subject: BW 74 kg, BH 171 cm, Dempster table, RKN step 1 ms.
+  Cases
+    C1  anthropometry of all investigators, Dempster m, l, Ig, Io, COM
+    C2  RKN step: energy drift without damping, fourth-order convergence
+    C3  static equilibrium under a constant torque
+    C4  wn and zeta measured from an exact damped oscillation
+    C5  passive identification (Problem 2), both planes
+    C6  grid search of the PID gains (Problem 3), both planes
+    C7  tracking with the default gains at 0.25 Hz, no derivative kick
+    C8  other movement speeds 0.1, 0.25, 0.5, 1.0 Hz (Problem 4)
+    C9  per-cycle gain adaptation at 1 Hz (Problem 4)
+    C10 scaling: another table with C, k and gains scaled by the mass ratio
+    C11 torque limit
+    C12 TTrackStepper sample by sample (real-time mode) equals SimulateTracking
+}
+
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}
+{$APPTYPE CONSOLE}
+
+uses
+  SysUtils, Math, ShoulderModel;
+
+var
+  GFailures: Integer = 0;
+  GCsvDir: string = '';
+  GArm: TArmParams;
+  GPas: array[TPlane] of TPassiveParams;
+
+procedure Check(const AName: string; ACondition: Boolean; AValue: Double);
+begin
+  if ACondition then
+    Writeln('[PASS] ', AName, ' = ', FloatToStrF(AValue, ffGeneral, 8, 0))
+  else
+  begin
+    Writeln('[FAIL] ', AName, ' = ', FloatToStrF(AValue, ffGeneral, 8, 0));
+    Inc(GFailures);
+  end;
+end;
+
+function F4(AValue: Double): string;
+begin
+  Result := FormatFloat('0.0000', AValue);
+end;
+
+function F6(AValue: Double): string;
+begin
+  Result := FormatFloat('0.000000', AValue);
+end;
+
+function GainText(const AG: TPIDGains): string;
+begin
+  Result := 'Kp = ' + F4(AG.Kp) + ', Ki = ' + F4(AG.Ki) + ', Kd = ' + F4(AG.Kd);
+end;
+
+procedure WriteCsv(const AName: string; const AResp: TResponse);
+var
+  LF: TextFile;
+  LI: Integer;
+begin
+  if GCsvDir = '' then
+    Exit;
+  AssignFile(LF, IncludeTrailingPathDelimiter(GCsvDir) + AName + '.csv');
+  Rewrite(LF);
+  Writeln(LF, 't_s,theta_deg,omega_deg_s,ref_deg,err_deg,tau_Nm');
+  for LI := 0 to AResp.Count - 1 do
+    Writeln(LF, FormatFloat('0.000000', AResp.T[LI]), ',', F6(AResp.ThetaDeg[LI]), ',',
+      F6(AResp.OmegaDeg[LI]), ',', F6(AResp.RefDeg[LI]), ',', F6(AResp.ErrDeg[LI]), ',',
+      F6(AResp.Tau[LI]));
+  CloseFile(LF);
+end;
+
+procedure CaseC1;
+var
+  LInv: TInvestigator;
+  LArm: TArmParams;
+begin
+  for LInv := Low(TInvestigator) to High(TInvestigator) do
+  begin
+    LArm := BuildArm(74.0, 171.0, LInv);
+    Writeln('C1 ', C_INVESTIGATOR_NAMES[LInv], ': m = ', F4(LArm.Mass), ' kg, Ig = ',
+      F6(LArm.Ig), ', Io = ', F6(LArm.Io), ' kg m^2, m g l/2 = ', F4(LArm.GravMoment), ' N m');
+  end;
+  GArm := BuildArm(74.0, 171.0, ivDempster);
+  Writeln('C1 Dempster: l = ', F6(GArm.Length), ' m, composite COM = ', F6(CompositeCOM(GArm)),
+    ' m, l/2 = ', F6(GArm.Length / 2));
+  Check('C1 Dempster mass 5.0 % of 74 kg', Abs(GArm.Mass - 3.7) < 1.0e-12, GArm.Mass);
+  Check('C1 length 38.65 % of 1.71 m', Abs(GArm.Length - 0.660915) < 1.0e-12, GArm.Length);
+  Check('C1 Io = m l^2 / 3', Abs(GArm.Io - GArm.Mass * Sqr(GArm.Length) / 3) < 1.0e-12, GArm.Io);
+  Check('C1 composite COM below l/2', CompositeCOM(GArm) < GArm.Length / 2, CompositeCOM(GArm));
+end;
+
+function ThetaAfter(const APas: TPassiveParams; ATheta0Deg, ATime, ADt: Double): Double;
+var
+  LTheta, LOmega: Double;
+  LI, LN: Integer;
+begin
+  LTheta := DegToRad(ATheta0Deg);
+  LOmega := 0.0;
+  LN := Round(ATime / ADt);
+  for LI := 1 to LN do
+    RKNStep(GArm, APas, LTheta, LOmega, 0.0, ADt);
+  Result := LTheta;
+end;
+
+procedure CaseC2;
+var
+  LPas: TPassiveParams;
+  LTheta, LOmega, LE0, LDrift, LRef, LErr1, LErr2: Double;
+  LI: Integer;
+begin
+  LPas.C := 0.0;
+  LPas.K := 0.0;
+  LPas.Theta0Deg := 0.0;
+  LTheta := DegToRad(30.0);
+  LOmega := 0.0;
+  LE0 := TotalEnergy(GArm, LTheta, LOmega);
+  LDrift := 0.0;
+  for LI := 1 to 10000 do
+  begin
+    RKNStep(GArm, LPas, LTheta, LOmega, 0.0, 1.0e-3);
+    LDrift := Max(LDrift, Abs(TotalEnergy(GArm, LTheta, LOmega) - LE0) / LE0);
+  end;
+  Writeln('C2 undamped release from 30 deg, 10 s: max relative energy drift = ',
+    FloatToStrF(LDrift, ffExponent, 3, 2));
+  Check('C2 energy drift below 1e-8', LDrift < 1.0e-8, LDrift);
+  LRef := ThetaAfter(LPas, 30.0, 2.0, 1.25e-4);
+  LErr1 := Abs(ThetaAfter(LPas, 30.0, 2.0, 2.0e-3) - LRef);
+  LErr2 := Abs(ThetaAfter(LPas, 30.0, 2.0, 1.0e-3) - LRef);
+  Writeln('C2 theta(2 s) error vs dt = 0.125 ms: dt 2 ms ', FloatToStrF(LErr1, ffExponent, 3, 2),
+    ', dt 1 ms ', FloatToStrF(LErr2, ffExponent, 3, 2));
+  Check('C2 error ratio dt 2 ms / 1 ms (about 16)', (LErr1 / LErr2 > 12) and (LErr1 / LErr2 < 20),
+    LErr1 / LErr2);
+end;
+
+procedure CaseC3;
+var
+  LTheta, LOmega, LStatic: Double;
+  LI: Integer;
+begin
+  LTheta := 0.0;
+  LOmega := 0.0;
+  for LI := 1 to 20000 do
+    RKNStep(GArm, GPas[plSagittal], LTheta, LOmega, 5.0, 1.0e-3);
+  LStatic := StaticAngleDeg(GArm, GPas[plSagittal], 5.0);
+  Writeln('C3 constant torque 5 N m (sagittal C, k): theta(20 s) = ', F6(RadToDeg(LTheta)),
+    ' deg, static solution = ', F6(LStatic), ' deg');
+  Check('C3 |theta(20 s) - static| (deg)', Abs(RadToDeg(LTheta) - LStatic) < 1.0e-6,
+    Abs(RadToDeg(LTheta) - LStatic));
+end;
+
+procedure CaseC4;
+const
+  CWn = 6.0;
+  CZeta = 0.3;
+var
+  LResp: TResponse;
+  LI, LN: Integer;
+  LWd, LA, LT, LWn, LZeta: Double;
+  LOk: Boolean;
+begin
+  LN := 3000;
+  LWd := CWn * Sqrt(1 - Sqr(CZeta));
+  LA := CZeta / Sqrt(1 - Sqr(CZeta));
+  LResp.Count := LN;
+  SetLength(LResp.T, LN);
+  SetLength(LResp.ThetaDeg, LN);
+  SetLength(LResp.RefDeg, LN);
+  for LI := 0 to LN - 1 do
+  begin
+    LT := LI * 1.0e-3;
+    LResp.T[LI] := LT;
+    LResp.ThetaDeg[LI] := 20.0 * Exp(-CZeta * CWn * LT) * (Cos(LWd * LT) + LA * Sin(LWd * LT));
+    LResp.RefDeg[LI] := 0.0;
+  end;
+  LOk := MeasureFreeResponse(LResp, LWn, LZeta);
+  Writeln('C4 exact oscillation wn = 6, zeta = 0.3: measured wn = ', F6(LWn), ', zeta = ', F6(LZeta));
+  Check('C4 measurement succeeded', LOk, Ord(LOk));
+  Check('C4 |wn - 6| / 6', Abs(LWn - CWn) / CWn < 1.0e-4, Abs(LWn - CWn) / CWn);
+  Check('C4 |zeta - 0.3|', Abs(LZeta - CZeta) < 1.0e-4, Abs(LZeta - CZeta));
+  for LI := 0 to LN - 1 do
+    LResp.ThetaDeg[LI] := 20.0 * Exp(-CWn * LResp.T[LI]) * (1 + CWn * LResp.T[LI]);
+  LOk := MeasureFreeResponse(LResp, LWn, LZeta);
+  Check('C4 critically damped response rejected', not LOk, Ord(LOk));
+end;
+
+procedure CaseC5;
+var
+  LPlane: TPlane;
+  LRes: TIdentResult;
+  LSet: TSimSettings;
+  LI: Integer;
+begin
+  LSet := DefaultSettings;
+  LSet.TEnd := 6.0;
+  for LPlane := Low(TPlane) to High(TPlane) do
+  begin
+    IdentifyPassive(GArm, LiteratureTargets(LPlane, GArm), 0.5, 1.0, 30.0, 1.0e-3, 30, LSet, LRes);
+    Writeln('C5 ', C_PLANE_NAMES[LPlane], ' targets: k_lit = ', F4(LRes.Targets.KLit),
+      ' N m/rad, zeta = ', F4(LRes.Targets.ZetaLit), ', wn = ', F6(LRes.Targets.WnTarget), ' rad/s');
+    for LI := 0 to High(LRes.Steps) do
+      Writeln('C5 ', C_PLANE_NAMES[LPlane], ' iteration ', LRes.Steps[LI].Iter, ': C = ',
+        F6(LRes.Steps[LI].C), ', k = ', F6(LRes.Steps[LI].K), ', wn = ', F6(LRes.Steps[LI].Wn),
+        ', zeta = ', F6(LRes.Steps[LI].Zeta));
+    Writeln('C5 ', C_PLANE_NAMES[LPlane], ' result: C = ', F6(LRes.Passive.C), ' N m s/rad, k = ',
+      F6(LRes.Passive.K), ' N m/rad (', LRes.Reason, ')');
+    Check('C5 ' + C_PLANE_NAMES[LPlane] + ' converged', LRes.Converged, Length(LRes.Steps));
+    Check('C5 ' + C_PLANE_NAMES[LPlane] + ' iterations at most 6', Length(LRes.Steps) <= 6,
+      Length(LRes.Steps));
+    GPas[LPlane] := LRes.Passive;
+    WriteCsv('passive_' + LowerCase(C_PLANE_NAMES[LPlane]), LRes.Response);
+  end;
+end;
+
+procedure CaseC6;
+var
+  LPlane: TPlane;
+  LGrid: TGridResult;
+  LDef: TPIDGains;
+begin
+  for LPlane := Low(TPlane) to High(TPlane) do
+  begin
+    GridSearchGains(GArm, GPas[LPlane], DefaultReference(LPlane), DefaultSettings,
+      [2, 5, 10, 15, 20, 30, 40], [0, 5, 10, 20, 40], [0.1, 0.25, 0.5, 1.0], LGrid);
+    Writeln('C6 ', C_PLANE_NAMES[LPlane], ' grid: ', LGrid.Passing, ' of ', LGrid.Evaluated,
+      ' sets pass; chosen ', GainText(LGrid.Best), ', RMSE = ', F4(LGrid.BestMetrics.RMSE),
+      ' deg, ts = ', F4(LGrid.BestMetrics.SettlingTime), ' s, max |tau| = ',
+      F4(LGrid.BestMetrics.MaxAbsTau), ' N m');
+    LDef := DefaultGains(LPlane);
+    Check('C6 ' + C_PLANE_NAMES[LPlane] + ' grid found a passing set', LGrid.Found, LGrid.Passing);
+    Check('C6 ' + C_PLANE_NAMES[LPlane] + ' default gains equal the grid choice',
+      (LDef.Kp = LGrid.Best.Kp) and (LDef.Ki = LGrid.Best.Ki) and (LDef.Kd = LGrid.Best.Kd),
+      LGrid.Best.Kp);
+  end;
+end;
+
+procedure CaseC7;
+var
+  LPlane: TPlane;
+  LRes: TTrackResult;
+  LG: TPIDGains;
+begin
+  for LPlane := Low(TPlane) to High(TPlane) do
+  begin
+    LG := DefaultGains(LPlane);
+    SimulateTracking(GArm, GPas[LPlane], DefaultReference(LPlane), LG, DefaultSettings,
+      DefaultAdaptSettings, LRes);
+    Writeln('C7 ', C_PLANE_NAMES[LPlane], ' 0.25 Hz: RMSE = ', F6(LRes.Metrics.RMSE),
+      ' deg, RMSE after ts = ', F6(LRes.Metrics.RMSESettled), ' deg, ts = ',
+      F4(LRes.Metrics.SettlingTime), ' s, max |e| = ', F4(LRes.Metrics.MaxAbsErr),
+      ' deg, max |tau| = ', F4(LRes.Metrics.MaxAbsTau), ' N m, after 0.1 s = ',
+      F4(LRes.Metrics.MaxAbsTauAfter), ' N m, RMS tau = ', F4(LRes.Metrics.RMSTau), ' N m');
+    Check('C7 ' + C_PLANE_NAMES[LPlane] + ' RMSE below 0.75 deg', LRes.Metrics.RMSE < C_RMSE_CRITERION,
+      LRes.Metrics.RMSE);
+    Check('C7 ' + C_PLANE_NAMES[LPlane] + ' settles', LRes.Metrics.SettlingTime >= 0,
+      LRes.Metrics.SettlingTime);
+    WriteCsv('track_' + LowerCase(C_PLANE_NAMES[LPlane]) + '_025', LRes.Response);
+    if LPlane = plFrontal then
+      Check('C7 frontal tau(0) = Kp e(0) + Ki e(0) dt (no derivative kick)',
+        Abs(LRes.Response.Tau[0] - (LG.Kp * 10.0 + LG.Ki * 10.0 * 1.0e-3)) < 1.0e-9,
+        LRes.Response.Tau[0]);
+  end;
+end;
+
+procedure CaseC8;
+const
+  CFreq: array[0..3] of Double = (0.1, 0.25, 0.5, 1.0);
+var
+  LPlane: TPlane;
+  LRef: TReference;
+  LRes: TTrackResult;
+  LI: Integer;
+begin
+  for LPlane := Low(TPlane) to High(TPlane) do
+    for LI := 0 to High(CFreq) do
+    begin
+      LRef := DefaultReference(LPlane);
+      LRef.FrequencyHz := CFreq[LI];
+      SimulateTracking(GArm, GPas[LPlane], LRef, DefaultGains(LPlane), DefaultSettings,
+        DefaultAdaptSettings, LRes);
+      Writeln('C8 ', C_PLANE_NAMES[LPlane], ' f = ', F4(CFreq[LI]), ' Hz (peak ',
+        F4(ReferencePeakVelocity(LRef)), ' deg/s): RMSE = ', F6(LRes.Metrics.RMSE),
+        ' deg, ts = ', F4(LRes.Metrics.SettlingTime), ' s, max |tau| = ',
+        F4(LRes.Metrics.MaxAbsTau), ' N m');
+    end;
+end;
+
+procedure CaseC9;
+var
+  LPlane: TPlane;
+  LRef: TReference;
+  LSet: TSimSettings;
+  LAd: TAdaptSettings;
+  LRes: TTrackResult;
+  LI: Integer;
+  LMonotone: Boolean;
+begin
+  for LPlane := Low(TPlane) to High(TPlane) do
+  begin
+    LRef := DefaultReference(LPlane);
+    LRef.FrequencyHz := 1.0;
+    LSet := DefaultSettings;
+    LSet.TEnd := 20.0;
+    LAd := DefaultAdaptSettings;
+    LAd.Mode := amPerCycle;
+    SimulateTracking(GArm, GPas[LPlane], LRef, DefaultGains(LPlane), LSet, LAd, LRes);
+    LMonotone := True;
+    for LI := 0 to High(LRes.Cycles) do
+    begin
+      if (LI mod 4 = 0) or (LI = High(LRes.Cycles)) then
+        Writeln('C9 ', C_PLANE_NAMES[LPlane], ' cycle ', LRes.Cycles[LI].Cycle, ': RMSE = ',
+          F6(LRes.Cycles[LI].RMSE), ' deg, ', GainText(LRes.Cycles[LI].Gains));
+      if (LI > 0) and (LRes.Cycles[LI].Gains.Kp < LRes.Cycles[LI - 1].Gains.Kp - 1.0e-12) then
+        LMonotone := False;
+    end;
+    Writeln('C9 ', C_PLANE_NAMES[LPlane], ' end gains ', GainText(LRes.GainsEnd), ', run RMSE = ',
+      F6(LRes.Metrics.RMSE), ' deg');
+    Check('C9 ' + C_PLANE_NAMES[LPlane] + ' last cycle RMSE below 0.75 deg',
+      LRes.Cycles[High(LRes.Cycles)].RMSE < C_RMSE_CRITERION, LRes.Cycles[High(LRes.Cycles)].RMSE);
+    Check('C9 ' + C_PLANE_NAMES[LPlane] + ' Kp never decreases (ISS-066)', LMonotone, Ord(LMonotone));
+    WriteCsv('adapt_' + LowerCase(C_PLANE_NAMES[LPlane]) + '_1hz', LRes.Response);
+  end;
+end;
+
+procedure CaseC10;
+var
+  LArmH: TArmParams;
+  LPasH: TPassiveParams;
+  LRatio, LMaxDiff: Double;
+  LResD, LResH: TTrackResult;
+  LG: TPIDGains;
+  LI: Integer;
+begin
+  LArmH := BuildArm(74.0, 171.0, ivHarless);
+  LRatio := LArmH.Mass / GArm.Mass;
+  LPasH := GPas[plSagittal];
+  LPasH.C := LPasH.C * LRatio;
+  LPasH.K := LPasH.K * LRatio;
+  LG := DefaultGains(plSagittal);
+  SimulateTracking(GArm, GPas[plSagittal], DefaultReference(plSagittal), LG, DefaultSettings,
+    DefaultAdaptSettings, LResD);
+  LG := MakeGains(LG.Kp * LRatio, LG.Ki * LRatio, LG.Kd * LRatio);
+  SimulateTracking(LArmH, LPasH, DefaultReference(plSagittal), LG, DefaultSettings,
+    DefaultAdaptSettings, LResH);
+  LMaxDiff := 0.0;
+  for LI := 0 to Min(LResD.Response.Count, LResH.Response.Count) - 1 do
+    LMaxDiff := Max(LMaxDiff, Abs(LResD.Response.ThetaDeg[LI] - LResH.Response.ThetaDeg[LI]));
+  Writeln('C10 Harless / Dempster mass ratio = ', F6(LRatio), ', max |theta difference| = ',
+    FloatToStrF(LMaxDiff, ffExponent, 3, 2), ' deg, peak torque ', F4(LResD.Metrics.MaxAbsTau),
+    ' vs ', F4(LResH.Metrics.MaxAbsTau), ' N m');
+  Check('C10 same trajectory when C, k and gains scale with m', LMaxDiff < 1.0e-9, LMaxDiff);
+end;
+
+procedure CaseC11;
+var
+  LSet: TSimSettings;
+  LRes: TTrackResult;
+begin
+  LSet := DefaultSettings;
+  LSet.TauLimit := 30.0;
+  SimulateTracking(GArm, GPas[plFrontal], DefaultReference(plFrontal), DefaultGains(plFrontal),
+    LSet, DefaultAdaptSettings, LRes);
+  Writeln('C11 frontal 0.25 Hz with |tau| <= 30 N m: RMSE = ', F6(LRes.Metrics.RMSE),
+    ' deg, ts = ', F4(LRes.Metrics.SettlingTime), ' s, max |tau| = ', F4(LRes.Metrics.MaxAbsTau), ' N m');
+  Check('C11 torque within the limit', LRes.Metrics.MaxAbsTau <= 30.0 + 1.0e-12, LRes.Metrics.MaxAbsTau);
+end;
+
+{ C12: the real-time run of the program steps TTrackStepper sample by
+  sample (ISS-111). Over the samples of a batch run it must give the same
+  RMSE, torques, settling time and adapted gains as SimulateTracking, and
+  the running RMSE stored for the error chart must be that of the stepper.
+  In the passive mode of the real-time run (ISS-112) the stepper must
+  reproduce SimulatePassive with no active torque. }
+procedure CaseC12;
+var
+  LPlane: TPlane;
+  LSet: TSimSettings;
+  LAd: TAdaptSettings;
+  LRef: TReference;
+  LRes: TTrackResult;
+  LStep: TTrackStepper;
+  LS: TTrackSample;
+  LPasResp: TResponse;
+  LMaxDiff: Double;
+  LI, LN, LJ, LMatched: Integer;
+begin
+  LSet := DefaultSettings;
+  for LPlane := Low(TPlane) to High(TPlane) do
+  begin
+    SimulateTracking(GArm, GPas[LPlane], DefaultReference(LPlane), DefaultGains(LPlane), LSet,
+      DefaultAdaptSettings, LRes);
+    LN := Round(LSet.TEnd / LSet.Dt);
+    LStep := TTrackStepper.Create(GArm, GPas[LPlane], DefaultReference(LPlane), DefaultGains(LPlane), LSet,
+      DefaultAdaptSettings);
+    try
+      LMaxDiff := 0.0;
+      LJ := 0;
+      LMatched := 0;
+      for LI := 0 to LN do
+      begin
+        LStep.Step(LI < LN, LS);
+        while (LJ < LRes.Response.Count) and (LRes.Response.T[LJ] < LS.T - 0.5 * LSet.Dt) do
+          Inc(LJ);
+        if (LJ < LRes.Response.Count) and (Abs(LRes.Response.T[LJ] - LS.T) < 0.5 * LSet.Dt) then
+        begin
+          LMaxDiff := Max(LMaxDiff, Abs(LRes.Response.RmseDeg[LJ] - LStep.RunningRMSE));
+          Inc(LMatched);
+        end;
+      end;
+      Writeln('C12 ', C_PLANE_NAMES[LPlane], ' stepper: RMSE = ', F6(LStep.RunningRMSE), ' deg, ts = ',
+        F4(LStep.LastOutsideBand + LSet.Dt), ' s, RMS tau = ', F4(LStep.RunningRMSTau), ' N m');
+      Check('C12 ' + C_PLANE_NAMES[LPlane] + ' stepper RMSE equals SimulateTracking',
+        Abs(LStep.RunningRMSE - LRes.Metrics.RMSE) < 1.0e-12, LStep.RunningRMSE - LRes.Metrics.RMSE);
+      Check('C12 ' + C_PLANE_NAMES[LPlane] + ' stepper RMS tau equals SimulateTracking',
+        Abs(LStep.RunningRMSTau - LRes.Metrics.RMSTau) < 1.0e-9, LStep.RunningRMSTau - LRes.Metrics.RMSTau);
+      Check('C12 ' + C_PLANE_NAMES[LPlane] + ' stepper max |tau| equals SimulateTracking',
+        Abs(LStep.MaxAbsTau - LRes.Metrics.MaxAbsTau) < 1.0e-12, LStep.MaxAbsTau - LRes.Metrics.MaxAbsTau);
+      Check('C12 ' + C_PLANE_NAMES[LPlane] + ' stepper settling time equals SimulateTracking',
+        Abs(LStep.LastOutsideBand + LSet.Dt - LRes.Metrics.SettlingTime) < 1.0e-9,
+        LStep.LastOutsideBand + LSet.Dt - LRes.Metrics.SettlingTime);
+      Check('C12 ' + C_PLANE_NAMES[LPlane] + ' stored running RMSE equals the running RMSE of the stepper',
+        (LMatched = LRes.Response.Count) and (LMaxDiff < 1.0e-12), LMaxDiff);
+    finally
+      LStep.Free;
+    end;
+  end;
+  { per-cycle adaptation, sagittal, 1 Hz, 20 s }
+  LAd := DefaultAdaptSettings;
+  LAd.Mode := amPerCycle;
+  LRef := DefaultReference(plSagittal);
+  LRef.FrequencyHz := 1.0;
+  LSet.TEnd := 20.0;
+  SimulateTracking(GArm, GPas[plSagittal], LRef, DefaultGains(plSagittal), LSet, LAd, LRes);
+  LN := Round(LSet.TEnd / LSet.Dt);
+  LStep := TTrackStepper.Create(GArm, GPas[plSagittal], LRef, DefaultGains(plSagittal), LSet, LAd);
+  try
+    for LI := 0 to LN do
+      LStep.Step(True, LS);
+    Writeln('C12 adaptation stepper: Kp = ', F4(LStep.Gains.Kp), ', Ki = ', F4(LStep.Gains.Ki), ', Kd = ',
+      F4(LStep.Gains.Kd));
+    Check('C12 adapted gains of the stepper equal SimulateTracking',
+      (Abs(LStep.Gains.Kp - LRes.GainsEnd.Kp) < 1.0e-12) and (Abs(LStep.Gains.Ki - LRes.GainsEnd.Ki) < 1.0e-12) and
+      (Abs(LStep.Gains.Kd - LRes.GainsEnd.Kd) < 1.0e-12), LStep.Gains.Kp - LRes.GainsEnd.Kp);
+  finally
+    LStep.Free;
+  end;
+  { passive release of the real-time run against SimulatePassive (30 deg, 6 s) }
+  LSet := DefaultSettings;
+  LSet.TEnd := 6.0;
+  SimulatePassive(GArm, GPas[plSagittal], 30.0, 0.0, LSet, LPasResp);
+  LN := Round(LSet.TEnd / LSet.Dt);
+  LStep := TTrackStepper.Create(GArm, GPas[plSagittal], DefaultReference(plSagittal), DefaultGains(plSagittal), LSet,
+    DefaultAdaptSettings);
+  try
+    LStep.SetPassive(30.0);
+    LMaxDiff := 0.0;
+    LJ := 0;
+    LMatched := 0;
+    for LI := 0 to LN do
+    begin
+      LStep.Step(LI < LN, LS);
+      while (LJ < LPasResp.Count) and (LPasResp.T[LJ] < LS.T - 0.5 * LSet.Dt) do
+        Inc(LJ);
+      if (LJ < LPasResp.Count) and (Abs(LPasResp.T[LJ] - LS.T) < 0.5 * LSet.Dt) then
+      begin
+        LMaxDiff := Max(LMaxDiff, Abs(LPasResp.ThetaDeg[LJ] - LS.ThetaDeg));
+        Inc(LMatched);
+      end;
+    end;
+    Writeln('C12 passive stepper: ', LMatched, ' samples compared, theta(6 s) = ', F6(LS.ThetaDeg),
+      ' deg, max |tau| = ', F4(LStep.MaxAbsTau), ' N m');
+    Check('C12 passive stepper equals SimulatePassive', (LMatched = LPasResp.Count) and (LMaxDiff < 1.0e-12),
+      LMaxDiff);
+    Check('C12 passive stepper has no active torque', LStep.MaxAbsTau = 0.0, LStep.MaxAbsTau);
+  finally
+    LStep.Free;
+  end;
+end;
+
+var
+  LI: Integer;
+begin
+  for LI := 1 to ParamCount - 1 do
+    if ParamStr(LI) = '--csv' then
+      GCsvDir := ParamStr(LI + 1);
+  FormatSettings.DecimalSeparator := '.';
+  CaseC1;
+  CaseC2;
+  CaseC5;
+  CaseC3;
+  CaseC4;
+  CaseC6;
+  CaseC7;
+  CaseC8;
+  CaseC9;
+  CaseC10;
+  CaseC11;
+  CaseC12;
+  Writeln('Failures: ', GFailures);
+  Halt(GFailures);
+end.

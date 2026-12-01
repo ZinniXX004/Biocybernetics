@@ -5,6 +5,9 @@
 # Exception (ISS-110): figures cropped from the lecture slides and from
 # Hodgkin and Huxley (1952) are embedded with their source in
 # Assignment 1_HH Model/Program/FigureViewer.dfm, as attributed excerpts.
+# Exception (ISS-112): figures cropped from the Final Project handout and
+# the controller lecture are embedded with their source in
+# Final Project/Program/FigureViewer.dfm, as attributed excerpts.
 
 # Third-party / reference material (copyright, not redistributed)
 /Materials/
@@ -88,6 +91,8 @@ desktop.ini
 
 # Lecturer handout of the final project (third-party material)
 /gasal 2627_*.pdf
+/Final Project/gasal 2627_*.pdf
+/Final Project/gasal 2627_*.docx
 
 # Assignment sheets handed out by the lecturer (third-party material)
 /Assignment 2_Lagrangian and Hamiltonian Mechanics/*.pdf

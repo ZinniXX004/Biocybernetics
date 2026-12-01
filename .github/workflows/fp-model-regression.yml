@@ -1,0 +1,88 @@
+# Regression test for the numerical core of the Final Project (ShoulderModel.pas).
+#
+# The VCL form needs Windows and RAD Studio, so CI compiles only the
+# UI-independent unit with Free Pascal in Delphi mode, runs the console test
+# (exit code = number of failed checks), compares its output with the
+# committed golden file and then cross-checks selected numbers against an
+# independent Python implementation (classic RK4 instead of the RKN step).
+
+name: FP shoulder model regression
+
+on:
+  push:
+    paths:
+      - "Final Project/Program/ShoulderModel.pas"
+      - "Final Project/Program/Verification/**"
+      - ".github/workflows/fp-model-regression.yml"
+  pull_request:
+    paths:
+      - "Final Project/Program/ShoulderModel.pas"
+      - "Final Project/Program/Verification/**"
+      - ".github/workflows/fp-model-regression.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fp-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fpc-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: "Final Project/Program/Verification"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install Free Pascal 3.2.2
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fp-compiler fp-units-base
+          fpc -iV
+
+      - name: Build the test
+        run: fpc -O2 -Fu.. -FU. -FE. TestShoulder.dpr
+
+      - name: Run the checks
+        run: |
+          set -o pipefail
+          ./TestShoulder | tee actual.txt
+
+      - name: Compare with golden output
+        run: diff -u --strip-trailing-cr TestShoulder_output.txt actual.txt
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Cross-check with the independent Python implementation
+        run: |
+          set -o pipefail
+          python crosscheck.py actual.txt | tee crosscheck.txt
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "### Final Project shoulder model"
+            echo
+            if [ -f actual.txt ]; then
+              echo '```'
+              cat actual.txt
+              echo '```'
+            else
+              echo "The test did not run (see the failed step)."
+            fi
+            if [ -f crosscheck.txt ]; then
+              echo '```'
+              cat crosscheck.txt
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

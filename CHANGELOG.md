@@ -6,6 +6,74 @@ assignment. Issue identifiers (`ISS-xxx`) refer to [ISSUES.md](ISSUES.md).
 
 ## [Unreleased]
 
+### 2026-12-01 - Final Project: shoulder joint model (session 5, UI v3.1 and report fixes)
+
+#### Added
+
+- `Program/ShoulderModel.pas`: `TTrackStepper.SetPassive` (passive release
+  for the real-time run) and `TResponse.RmseDeg` (running RMSE stored by
+  `SimulateTracking`) (ISS-112).
+- `Program/Unit1.pas`: Start passive next to Start active, running RMSE
+  series on the error chart, Ref. figures button and F2 (ISS-112).
+- `Program/Unit1.pas` and `Unit1.dfm`: radio group `rgLivePlane` (sagittal
+  only, frontal only, both planes) for the active and the passive real-time
+  run, `LivePlaneText`, plane-aware timer, charts and log (ISS-112).
+- `Program/FigureViewer.pas` and `FigureViewer.dfm`: ten reference figures
+  of the handout and the controller lecture, not auto-created, added to
+  `Project1.dpr` and `Project1.dproj` (ISS-112, pattern of ISS-110).
+- `Program/Unit2.pas`: Ref. figures button and F2 on the equation sheet.
+- `Verification/TestShoulder.dpr`: C12 checks the stored running RMSE and
+  the passive stepper, golden file extended (old lines unchanged).
+- `Report/source/revisions/figures/`: `crops_fp.py`, `design_fp.py`,
+  `checkdfm2.py`.
+- `README.md` of the Final Project.
+
+#### Changed
+
+- Report: equations split one number per line, long equations in aligned
+  rows, figures centred, Figures 1.3 and 2.1 redrawn, endnote settings
+  removed (Word repair prompt), new text on the passive real-time run, the
+  running RMSE and the reference figures, Figure 2.14 placeholder (Start
+  passive), own cases now Figure 2.15.
+- `.gitignore` header names the second figure excerpt exception.
+
+- Report finalized by hand in Word (screenshots in place of the
+  placeholders, Table 2.9 cases, figure numbers, emphasis). The Word file
+  is now the master: `Report/source/build_report.py` must not be run on it
+  again, because it would overwrite these edits. Observation column of
+  Table 2.9 filled (arm parameters and damping ratio of each case). PDF
+  export of the report added.
+
+#### Fixed
+
+- Build error in `Unit1.pas` (`LRmse` against `LRMSE`, case-insensitive
+  duplicate identifier), renamed `LRunRmse`.
+
+### 2026-11-30 - Final Project: shoulder joint model (session 4, UI v3 and report)
+
+#### Added
+
+- `Program/ShoulderModel.pas`: `TTrackSample` and `TTrackStepper` (one
+  sample per call, adaptation, cycle records, running RMSE and RMS torque).
+  `SimulateTracking` uses it (ISS-111).
+- Real-time run in `Unit1.pas`: Start and Stop, `tmrLive`, live charts of
+  tabs 2 to 4, live performance card, real-time adaptation (ISS-111).
+- `Verification/TestShoulder.dpr`: case C12 (stepper against
+  `SimulateTracking`), golden file extended (old lines unchanged).
+- `Report/source/`: Markdown sources, `build_report.py` (adapted from
+  Assignment 5), `figs.py`, `figdata.dpr` and the data and figures of the
+  report.
+
+#### Changed
+
+- UI v3: 3D view in a root column with a splitter, log under the tabs,
+  tab 4 holds the phase plots only, form maximized, cycle, gain and
+  adaptation charts with series for both planes.
+- `ArmView.pas` rewritten: detailed arm and hand, axes, arcs, planes,
+  labels, HUD, axis cross, purple gradient.
+- Report: Chapters I to III, references and screenshot placeholders in the
+  existing Word file (cover and Section 2.1 kept).
+
 ### 2026-11-30 - Assignment 1 (session 11): reference figures of the problem material
 
 #### Added

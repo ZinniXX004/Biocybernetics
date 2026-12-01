@@ -1,0 +1,234 @@
+"""Cross-check of the Free Pascal harness against an independent Python
+implementation (run in CI after the golden-file comparison).
+
+The golden file only proves that ShoulderModel.pas did not change its output.
+This script rebuilds the model from the equations of the report with a
+different integrator (classic fourth-order Runge-Kutta on the state vector
+[theta, omega] instead of the Runge-Kutta-Nystroem form) and compares the
+numbers printed by TestShoulder. Each check prints PASS or FAIL. The exit
+code is the number of failures.
+
+Usage: python crosscheck.py [TestShoulder_output.txt]
+"""
+
+import math
+import re
+import sys
+
+GOLDEN = sys.argv[1] if len(sys.argv) > 1 else "TestShoulder_output.txt"
+FAILURES = []
+
+G = 9.81
+BW, BH = 74.0, 1.71
+MASS_PERCENT = 2.8 + 1.6 + 0.6  # Dempster, upper arm + lower arm + hand
+LENGTH_PERCENT = 17.20 + 15.70 + 5.75
+TARGETS = {"Sagittal": (17.4, 0.76), "Frontal": (30.0, 0.76)}
+REFERENCES = {"Sagittal": (math.sin, 30.0), "Frontal": (math.cos, 10.0)}
+
+
+def check(name, ok, detail):
+    print(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}")
+    if not ok:
+        FAILURES.append(name)
+
+
+def text():
+    with open(GOLDEN, encoding="utf-8") as handle:
+        return handle.read()
+
+
+def number(pattern, source):
+    match = re.search(pattern, source)
+    if match is None:
+        raise ValueError(f"pattern {pattern!r} not found")
+    return float(match.group(1))
+
+
+class Arm:
+    def __init__(self):
+        self.m = MASS_PERCENT * BW / 100.0
+        self.l = LENGTH_PERCENT * BH / 100.0
+        self.io = self.m * self.l**2 / 3.0
+        self.gm = self.m * G * self.l / 2.0
+
+    def accel(self, theta, omega, tau, c, k):
+        return (tau - self.gm * math.sin(theta) - c * omega - k * theta) / self.io
+
+    def rk4(self, theta, omega, tau, c, k, dt):
+        """Classic RK4 on the first-order system, torque held over the step."""
+
+        def f(th, om):
+            return om, self.accel(th, om, tau, c, k)
+
+        a1, b1 = f(theta, omega)
+        a2, b2 = f(theta + 0.5 * dt * a1, omega + 0.5 * dt * b1)
+        a3, b3 = f(theta + 0.5 * dt * a2, omega + 0.5 * dt * b2)
+        a4, b4 = f(theta + dt * a3, omega + dt * b3)
+        return (
+            theta + dt / 6.0 * (a1 + 2 * a2 + 2 * a3 + a4),
+            omega + dt / 6.0 * (b1 + 2 * b2 + 2 * b3 + b4),
+        )
+
+
+def free_response_wn_zeta(arm, c, k, release_deg=30.0, dt=1.0e-4, t_end=6.0):
+    """Release test, then wn from the period between two successive peaks
+    (not from the crossings used in Pascal) and zeta from their ratio."""
+    theta, omega = math.radians(release_deg), 0.0
+    peaks = []
+    prev_omega = omega
+    t = 0.0
+    while t < t_end and len(peaks) < 2:
+        theta_new, omega_new = arm.rk4(theta, omega, 0.0, c, k, dt)
+        t += dt
+        if prev_omega != 0.0 and omega_new * omega < 0.0:
+            frac = omega / (omega - omega_new)
+            peaks.append(
+                (
+                    t - dt + frac * dt,
+                    abs(math.degrees(theta + frac * (theta_new - theta))),
+                )
+            )
+        prev_omega = omega
+        theta, omega = theta_new, omega_new
+    (t1, x1), (t2, x2) = peaks
+    # t1: first extremum beyond rest (half a damped period), t2: next one
+    td = 2.0 * (t2 - t1)
+    delta = math.log(x1 / x2)  # decrement over half a period
+    zeta = delta / math.sqrt(math.pi**2 + delta**2)
+    wd = 2.0 * math.pi / td
+    return wd / math.sqrt(1.0 - zeta**2), zeta
+
+
+def track(
+    arm,
+    c,
+    k,
+    plane,
+    gains,
+    freq=0.25,
+    t_end=8.0,
+    dt=1.0e-3,
+    adapt=False,
+    eta=(5.0, 5.0, 0.05),
+    gmin=(0.0, 0.0, 0.0),
+    gmax=(60.0, 80.0, 3.0),
+):
+    func, amp = REFERENCES[plane]
+    kp, ki, kd = gains
+    theta = omega = ie = 0.0
+    steps = round(t_end / dt)
+    cycle_steps = max(1, round(1.0 / (freq * dt)))
+    sum_e2 = 0.0
+    e_old = None
+    gkp = gki = gkd = 0.0
+    n_in = 0
+    for i in range(steps + 1):
+        t = i * dt
+        e = amp * func(2.0 * math.pi * freq * t) - math.degrees(theta)
+        if e_old is None:
+            e_old = e
+        de = (e - e_old) / dt
+        e_old = e
+        ie += e * dt
+        tau = kp * e + ki * ie + kd * de
+        sum_e2 += e * e
+        gkp -= e * e
+        gki -= e * ie
+        gkd -= e * de
+        n_in += 1
+        if n_in >= cycle_steps or (i == steps and 2 * n_in >= cycle_steps):
+            if adapt:
+                kp = min(max(kp - eta[0] * gkp / n_in, gmin[0]), gmax[0])
+                ki = min(max(ki - eta[1] * gki / n_in, gmin[1]), gmax[1])
+                kd = min(max(kd - eta[2] * gkd / n_in, gmin[2]), gmax[2])
+            gkp = gki = gkd = 0.0
+            n_in = 0
+        if i < steps:
+            theta, omega = arm.rk4(theta, omega, tau, c, k, dt)
+    return math.sqrt(sum_e2 / (steps + 1)), (kp, ki, kd)
+
+
+def static_angle(arm, k, tau):
+    theta = 0.0
+    for _ in range(50):
+        f = arm.gm * math.sin(theta) + k * theta - tau
+        theta -= f / (arm.gm * math.cos(theta) + k)
+    return math.degrees(theta)
+
+
+def main():
+    out = text()
+    arm = Arm()
+    check(
+        "arm mass",
+        abs(arm.m - number(r"C1 Dempster: m = ([\d.]+)", out)) < 5e-5,
+        f"{arm.m:.6f} kg",
+    )
+    check(
+        "arm Io",
+        abs(
+            arm.io
+            - number(r"C1 Dempster: m = [\d.]+ kg, Ig = [\d.]+, Io = ([\d.]+)", out)
+        )
+        < 5e-7,
+        f"{arm.io:.6f} kg m^2",
+    )
+    params = {}
+    for plane, (k_lit, zeta_lit) in TARGETS.items():
+        c = number(rf"C5 {plane} result: C = ([\d.]+)", out)
+        k = number(rf"C5 {plane} result: C = [\d.]+ N m s/rad, k = ([\d.]+)", out)
+        params[plane] = (c, k)
+        wn_target = math.sqrt((k_lit + arm.gm) / arm.io)
+        wn_lin = math.sqrt((k + arm.gm) / arm.io)
+        zeta_lin = c / (2.0 * math.sqrt((k + arm.gm) * arm.io))
+        check(
+            f"{plane} linearised wn of the identified C, k",
+            abs(wn_lin - wn_target) / wn_target < 2e-3,
+            f"{wn_lin:.5f} (target {wn_target:.5f})",
+        )
+        check(
+            f"{plane} linearised zeta of the identified C, k",
+            abs(zeta_lin - zeta_lit) < 2e-3,
+            f"{zeta_lin:.5f} (target {zeta_lit})",
+        )
+        wn, zeta = free_response_wn_zeta(arm, c, k)
+        check(
+            f"{plane} identified C, k reproduce wn",
+            abs(wn - wn_target) / wn_target < 2e-3,
+            f"wn = {wn:.5f} (target {wn_target:.5f})",
+        )
+        check(
+            f"{plane} identified C, k reproduce zeta",
+            abs(zeta - zeta_lit) < 2e-3,
+            f"zeta = {zeta:.5f} (target {zeta_lit})",
+        )
+    c, k = params["Sagittal"]
+    st = static_angle(arm, k, 5.0)
+    check(
+        "static angle under 5 N m",
+        abs(st - number(r"static solution = ([\d.]+)", out)) < 1e-5,
+        f"{st:.6f} deg",
+    )
+    defaults = {"Sagittal": (10.0, 40.0, 0.1), "Frontal": (10.0, 20.0, 0.25)}
+    for plane, gains in defaults.items():
+        c, k = params[plane]
+        rmse, _ = track(arm, c, k, plane, gains)
+        ref = number(rf"C7 {plane} 0.25 Hz: RMSE = ([\d.]+)", out)
+        check(
+            f"{plane} tracking RMSE at 0.25 Hz",
+            abs(rmse - ref) < 1e-4,
+            f"{rmse:.6f} vs {ref:.6f} deg",
+        )
+        _, end_gains = track(arm, c, k, plane, gains, freq=1.0, t_end=20.0, adapt=True)
+        ref_kp = number(rf"C9 {plane} end gains Kp = ([\d.]+)", out)
+        check(
+            f"{plane} adapted Kp after 20 s at 1 Hz",
+            abs(end_gains[0] - ref_kp) < 2e-3 * ref_kp,
+            f"{end_gains[0]:.4f} vs {ref_kp:.4f}",
+        )
+    print(f"Failures: {len(FAILURES)}")
+    return len(FAILURES)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
