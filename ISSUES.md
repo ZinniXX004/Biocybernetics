@@ -1824,3 +1824,37 @@ moment, and never rewrites entries of the other session.
   planes. The choice and the adaptation switch are locked during a run.
 - **Status:** resolved in the sources, waiting for the rebuild in Delphi 13
   and the check of the report in Word.
+
+### ISS-113 - Assignment 4: reference figures of the problem material
+
+- **Analysis:** the program of Assignment 4 showed only my own equation
+  sheet. The figures that the three problems are built on (block diagrams
+  of the problem sheet, the lecture slides on discretisation, the step
+  response model and the observer, the two pages of the Ho-Kalman step
+  response realisation, the pages of the lecturer program) were not visible
+  in the program, so it was not clear that each core part starts from the
+  given material and not from my own design. The repository policy
+  (.gitignore) does not redistribute the sheet or the slides.
+- **Resolution (session 6):** a fourth unit, `FigureViewer.pas` with
+  `FigureViewer.dfm`, following ISS-110. It has one page per figure (14
+  pages). R1 to R8 are the primary figures, R9 to R14 additional references
+  for questions. The slides and pages were rendered at 150 dpi, the
+  pictures of the sheet were taken from the Word file as embedded, then
+  cropped, scaled to at most 1200 x 900 px and reduced to a palette,
+  never redrawn. They are stored in the form as TPngImage, so they are
+  visible in the Form Designer. Every page states the source and the tab
+  that uses the figure. The purple Reference figures button in the header
+  (Tag 9, deep purple) and in the equation window and the key F2 open the
+  first figure of the active tab (R2, R4 or R7). The form is not
+  auto-created and is freed in `FormDestroy` of the main form. In the three
+  screenshots of MPC.exe the lecturer's initials in the window title are
+  masked with the colour of the title bar. To fit the button, the title of
+  the main window is 2 px smaller and the help line of the equation window
+  is shorter. `MPCModel.pas` is unchanged. Both new forms and the patched
+  forms pass `checkdfm2.py`, and `FigureViewer.pas` and `Unit2.pas` compile
+  with Free Pascal against stub units. The report has one new paragraph in
+  Section 2.2, and the Unit1.pas listings were renumbered (778 listing
+  lines checked against the files).
+- **Status:** resolved in the sources, waiting for the rebuild in Delphi 13.
+  Screenshots of the report still show the header without the new button
+  until they are taken again.

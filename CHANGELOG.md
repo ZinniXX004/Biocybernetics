@@ -6,6 +6,34 @@ assignment. Issue identifiers (`ISS-xxx`) refer to [ISSUES.md](ISSUES.md).
 
 ## [Unreleased]
 
+### 2026-12-02 - Assignment 4: MPC experimental steps (session 6, reference figures of the problem material)
+
+#### Added
+
+- `Program/FigureViewer.pas` and `FigureViewer.dfm`: 14 reference figures of
+  the problem sheet, the MPC and state space model lectures and the
+  lecturer program, one page each with source and use in the program, not
+  auto-created, added to `Project1.dpr` and `Project1.dproj` (ISS-113,
+  pattern of ISS-110).
+- `Program/Unit1.pas` and `Unit1.dfm`: purple Reference figures button
+  (Tag 9), F2, `FigureForActiveTab`, `FormDestroy` that frees the figure
+  window (ISS-113).
+- `Program/Unit2.pas` and `Unit2.dfm`: Reference figures button and F2 on
+  the equation window.
+- `Report/source/revisions/session6/`: `crops_a4.py`, `figs_a4.py`,
+  `design_a4.py`, `patch_a4.py`, `checkdfm2.py`, `renum_a4.py`, `rep_a4.py`,
+  `docs_a4.py`.
+
+#### Changed
+
+- Report Section 2.2: unit list with `FigureViewer.pas` and one paragraph
+  on the reference figure window, Unit1.pas listing line numbers and
+  omitted-line markers renumbered.
+- Title of the main window 2 px smaller, shorter help line in the equation
+  window, so the new buttons fit.
+- README of Assignment 4 (reference figure table, keys), root README and
+  the `.gitignore` header (third figure excerpt exception).
+
 ### 2026-12-01 - Final Project: shoulder joint model (session 5, UI v3.1 and report fixes)
 
 #### Added

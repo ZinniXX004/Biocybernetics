@@ -18,6 +18,7 @@ object Form1: TForm1
   Position = poScreenCenter
   ShowHint = True
   OnCreate = FormCreate
+  OnDestroy = FormDestroy
   OnKeyDown = FormKeyDown
   TextHeight = 15
   object pnlHeader: TPanel
@@ -40,12 +41,12 @@ object Form1: TForm1
     object lblTitle: TLabel
       Left = 18
       Top = 6
-      Width = 650
-      Height = 30
+      Width = 590
+      Height = 27
       Caption = 'MPC Experimental Steps: Discretisation, Ho-Kalman and Observer'
       Font.Charset = DEFAULT_CHARSET
       Font.Color = clWhite
-      Font.Height = -22
+      Font.Height = -20
       Font.Name = 'Segoe UI Semibold'
       Font.Style = []
       ParentFont = False
@@ -67,6 +68,30 @@ object Form1: TForm1
       ParentFont = False
       Transparent = True
       OnClick = lblSubtitleClick
+    end
+    object btnReference: TPanel
+      Tag = 9
+      Left = 666
+      Top = 14
+      Width = 148
+      Height = 36
+      Cursor = crHandPoint
+      Hint = 'Figures of the lecturer material behind the active tab (F2)'
+      Anchors = [akTop, akRight]
+      BevelOuter = bvNone
+      Caption = 'Reference figures (F2)'
+      Color = 11613534
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWhite
+      Font.Height = -12
+      Font.Name = 'Segoe UI'
+      Font.Style = [fsBold]
+      ParentBackground = False
+      ParentFont = False
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 5
+      OnClick = btnReferenceClick
     end
     object btnEquations: TPanel
       Tag = 5

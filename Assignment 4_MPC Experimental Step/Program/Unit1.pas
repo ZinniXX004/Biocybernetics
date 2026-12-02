@@ -21,7 +21,9 @@ unit Unit1;
   and pressed state) according to their Tag, so they stay visible in the
   Form Designer. The code reads the inputs and fills the series.
 
-  Keys and mouse: F1 opens the equation sheet (Unit2). Over a chart the
+  Keys and mouse: F1 opens the equation sheet (Unit2), F2 the figures of
+  the lecturer material behind the active tab (FigureViewer, purple button
+  Reference figures). Over a chart the
   nearest point shows its values, the wheel zooms at the cursor (Shift +
   wheel: x axis only), a drag to the lower right zooms into a box, a right
   drag pans and a double click restores the full view.
@@ -75,6 +77,7 @@ type
     lblTitle: TLabel;
     lblSubtitle: TLabel;
     btnEquations: TPanel;
+    btnReference: TPanel;
     btnExportCSV: TPanel;
     btnExportPNG: TPanel;
     btnClear: TPanel;
@@ -169,8 +172,10 @@ type
     SaveDialogPNG: TSaveDialog;
     SaveDialogDAT: TSaveDialog;
     procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure btnEquationsClick(Sender: TObject);
+    procedure btnReferenceClick(Sender: TObject);
     procedure btnExportCSVClick(Sender: TObject);
     procedure btnExportPNGClick(Sender: TObject);
     procedure btnClearClick(Sender: TObject);
@@ -224,6 +229,8 @@ type
     function ReadP3(out AModel: TStateModel; out AP1, AP2: Double): Boolean;
     function ActiveCharts: TArray<TChart>;
   public
+    { first reference figure (FigureViewer) for the active tab }
+    function FigureForActiveTab: Integer;
     procedure MouseWheelHandler(var Message: TMessage); override;
   end;
 
@@ -235,7 +242,7 @@ implementation
 {$R *.dfm}
 
 uses
-  Unit2;
+  Unit2, FigureViewer;
 
 const
   C_KEY_T = 'Sampling time T (s)';
@@ -390,7 +397,8 @@ begin
   end;
   { buttons: top and bottom colour of the vertical gradient by group
     1 compute (blue), 2 export (teal), 3 EXIT (red), 4 files (slate),
-    5 equations (purple), 6 data (amber), 7 CLEAR (green), 8 observer (indigo) }
+    5 equations (purple), 6 data (amber), 7 CLEAR (green), 8 observer (indigo),
+    9 reference figures (deep purple) }
   case Tag of
     2:
       begin
@@ -426,6 +434,11 @@ begin
       begin
         LTop := RGB(121, 134, 203);
         LBottom := RGB(40, 53, 147);
+      end;
+    9:
+      begin
+        LTop := RGB(126, 87, 194);
+        LBottom := RGB(69, 39, 160);
       end;
   else
     LTop := RGB(66, 165, 245);
@@ -568,7 +581,13 @@ begin
   Log('INFO', 'Charts: hover = nearest value, wheel = zoom at the cursor, Shift + wheel = x axis only, ' +
     'drag to the lower right = zoom box, right drag = pan, double click = full view (pole chart: whole ' +
     'unit circle and back), legend boxes hide or show a line.');
-  SetStatus('Ready. F1 shows the equations.');
+  SetStatus('Ready. F1 shows the equations, F2 the reference figures.');
+end;
+
+procedure TForm1.FormDestroy(Sender: TObject);
+begin
+  // the figure window is owned by the application, not by this form
+  CloseReferenceFigures;
 end;
 
 procedure TForm1.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -576,6 +595,11 @@ begin
   if Key = VK_F1 then
   begin
     btnEquationsClick(nil);
+    Key := 0;
+  end
+  else if Key = VK_F2 then
+  begin
+    btnReferenceClick(nil);
     Key := 0;
   end;
 end;
@@ -1600,6 +1624,24 @@ procedure TForm1.btnEquationsClick(Sender: TObject);
 begin
   FormEquations.Show;
   FormEquations.BringToFront;
+end;
+
+{ Figures of the lecturer material (FigureViewer.pas), opened at the first
+  figure of the active problem: R2 continuous model, R4 step response
+  model, R7 observer. Also opened by F2 and from the equation sheet. }
+procedure TForm1.btnReferenceClick(Sender: TObject);
+begin
+  ShowReferenceFigures(Self, FigureForActiveTab);
+end;
+
+function TForm1.FigureForActiveTab: Integer;
+begin
+  if PageControl1.ActivePage = tsP2 then
+    Result := FIG_P2
+  else if PageControl1.ActivePage = tsP3 then
+    Result := FIG_P3
+  else
+    Result := FIG_P1;
 end;
 
 procedure TForm1.btnExitClick(Sender: TObject);

@@ -6798,9 +6798,9 @@ object FormEquations: TFormEquations
     object lblHelp: TLabel
       Left = 12
       Top = 14
-      Width = 640
+      Width = 520
       Height = 15
-      Caption = 'Wheel or two-finger swipe: scroll   |   left drag: move the sheet   |   Ctrl + wheel or pinch: zoom   |   double click: 100 %'
+      Caption = 'Wheel or swipe: scroll   |   drag: move   |   Ctrl + wheel or pinch: zoom   |   double click: 100 %'
       Font.Charset = DEFAULT_CHARSET
       Font.Color = 6576709
       Font.Height = -12
@@ -6823,6 +6823,31 @@ object FormEquations: TFormEquations
       Font.Name = 'Segoe UI Semibold'
       Font.Style = []
       ParentFont = False
+    end
+    object btnReference: TPanel
+      Left = 600
+      Top = 7
+      Width = 150
+      Height = 30
+      Cursor = crHandPoint
+      Hint = 'Figures of the lecturer material behind the active tab of the main window (F2)'
+      Anchors = [akTop, akRight]
+      BevelOuter = bvNone
+      Caption = 'Reference figures (F2)'
+      Color = 11613534
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWhite
+      Font.Height = -12
+      Font.Name = 'Segoe UI'
+      Font.Style = [fsBold]
+      ParentBackground = False
+      ParentFont = False
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 1
+      OnClick = btnReferenceClick
+      OnMouseEnter = btnReferenceMouseEnter
+      OnMouseLeave = btnReferenceMouseLeave
     end
     object btnClose: TButton
       Left = 838

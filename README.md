@@ -130,7 +130,7 @@ A=\Sigma_1^{-1/2}U_1^{\mathsf T}H^{\uparrow}V_1\Sigma_1^{-1/2},\qquad
 \det\left(\lambda I-A+K_{ob}C\right)=(\lambda-p_1)(\lambda-p_2)
 ```
 
-The lecture form of the bilinear transformation reproduces every digit of the problem sheet, and the extra factor T / (1 - T/2) in its input matrix is documented. The Ho-Kalman method with a one-sided Jacobi SVD recovers a second-order model from step data, which turns out to be the plant of the observer problem, and the observer gain of a 2 x 2 plant comes out in closed form. One tab per problem with editable matrices, the z plane, the singular values and the estimation error, CSV, PNG and .dat export. Full description: **[Assignment 4 README](Assignment%204_MPC%20Experimental%20Step/README.md)**.
+The lecture form of the bilinear transformation reproduces every digit of the problem sheet, and the extra factor T / (1 - T/2) in its input matrix is documented. The Ho-Kalman method with a one-sided Jacobi SVD recovers a second-order model from step data, which turns out to be the plant of the observer problem, and the observer gain of a 2 x 2 plant comes out in closed form. One tab per problem with editable matrices, the z plane, the singular values and the estimation error, CSV, PNG and .dat export. A purple Reference figures button (F2) shows the 14 figures of the problem sheet, the lecture slides and the lecturer program that each tab is built on. Full description: **[Assignment 4 README](Assignment%204_MPC%20Experimental%20Step/README.md)**.
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 

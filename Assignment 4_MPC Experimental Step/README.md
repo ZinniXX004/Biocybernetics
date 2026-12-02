@@ -106,6 +106,7 @@ m_{21}=C_1A_{22}-C_2A_{21},\qquad m_{22}=A_{11}C_2-A_{12}C_1,\qquad \det M=C_1m_
 | [`MPCModel.pas`](Program/MPCModel.pas)                         | Numerical unit without UI: matrices, discretisation, responses, eigenvalues, Jacobi SVD, Ho-Kalman, observer |
 | [`Unit1.pas`](Program/Unit1.pas) / `.dfm`                      | Main form: three tabs, editable model tables, separate charts, result panels, message log                    |
 | [`Unit2.pas`](Program/Unit2.pas) / `.dfm`                      | Equation window (LaTeX sheet stored in the form, used equations in yellow)                                   |
+| [`FigureViewer.pas`](Program/FigureViewer.pas) / `.dfm`        | Reference figure window, 14 figures of the given material stored in the form, not auto-created               |
 | [`Verification/TestMPC.dpr`](Program/Verification/TestMPC.dpr) | FPC test of the numerical unit, run by CI (exit code = failed checks)                                        |
 
 | Tab       | Buttons                                                               | Charts and panels                                                                                                                                  |
@@ -114,9 +115,40 @@ m_{21}=C_1A_{22}-C_2A_{21},\qquad m_{22}=A_{11}C_2-A_{12}C_1,\qquad \det M=C_1m_
 | Problem 2 | Generate step data, Ho-Kalman (SVD), Save .dat file, Use in Problem 3 | step data with the identified model, Markov parameters, log10 of the singular values with the order threshold, all matrices of the process         |
 | Problem 3 | Compute Kob, Simulate observer                                        | alpha, beta, det O and Kob, estimation error of the observer and of the open-loop model, both states                                               |
 
-The system, the discretisation method (lecture formula, standard bilinear form, zero-order hold), the data source and the plant preset are chosen with radio buttons, and every matrix is an editable row of numbers in a table. Buttons and panel headers are painted with gradients and react to hover and click, CLEAR (green) asks before it resets every output and EXIT (red) closes the program. Over a chart the nearest point shows its values, the wheel zooms at the cursor, a drag zooms into a box, a right drag pans, a double click restores the full view and the legend check boxes hide or show a line. The pole chart opens scaled to the poles, which lie within 0.003 of z = 1 at T = 0.001 s, so the unit circle appears there as an almost vertical line, and a double click switches to the whole circle and back. Wrong inputs stop with a message (wrong row lengths, a singular I - T/2 A, too few samples for the Hankel matrix, an unobservable plant), and warnings such as an unstable pole stay in the message log. F1 opens the equations. Every tab can be saved as CSV (all chart data) and PNG, and Problem 2 also writes the whole Ho-Kalman process (data, Hankel matrices, U, Σ, V and the model) into one .dat file. My exports of the three tabs are in [`Data/`](Data/).
+The system, the discretisation method (lecture formula, standard bilinear form, zero-order hold), the data source and the plant preset are chosen with radio buttons, and every matrix is an editable row of numbers in a table. Buttons and panel headers are painted with gradients and react to hover and click, CLEAR (green) asks before it resets every output and EXIT (red) closes the program. Over a chart the nearest point shows its values, the wheel zooms at the cursor, a drag zooms into a box, a right drag pans, a double click restores the full view and the legend check boxes hide or show a line. The pole chart opens scaled to the poles, which lie within 0.003 of z = 1 at T = 0.001 s, so the unit circle appears there as an almost vertical line, and a double click switches to the whole circle and back. Wrong inputs stop with a message (wrong row lengths, a singular I - T/2 A, too few samples for the Hankel matrix, an unobservable plant), and warnings such as an unstable pole stay in the message log. F1 opens the equations and F2 the reference figures of the active tab. Every tab can be saved as CSV (all chart data) and PNG, and Problem 2 also writes the whole Ho-Kalman process (data, Hankel matrices, U, Σ, V and the model) into one .dat file. My exports of the three tabs are in [`Data/`](Data/).
 
 <p align="center"><img src="Program/Resources/sheet_equations.png" alt="Equation sheet of the program" width="70%"></p>
+
+### Reference figures
+
+The purple Reference figures button in the header and in the equation window, or F2, opens a window with the figures that the program is built on. They are cropped and scaled from the given material, never redrawn, and each page names its source and the part of the program that uses it. R1 to R8 are the primary figures, R9 to R14 additional references for questions. In the three screenshots of the lecturer's program the lecturer's initials in the window title are masked.
+
+| #   | Content                                                        | Source                                   | Opened from         |
+| --- | -------------------------------------------------------------- | ---------------------------------------- | ------------------- |
+| R1  | Structure of model predictive control                          | MPC lecture slides, slide 16             | all tabs (overview) |
+| R2  | Continuous state-space block diagram                           | Problem sheet, Problem 1                 | Problem 1 (F2)      |
+| R3  | Bilinear discretisation, Ad, Bd, Cd, Dd                        | MPC lecture slides, slide 11             | Problem 1           |
+| R4  | Step response model, h(i) = S(i) - S(i-1)                      | MPC lecture slides, slide 12             | Problem 2 (F2)      |
+| R5  | Ho-Kalman steps 1 to 3, Hankel matrix, Ok and Cl               | State space model program slides, page 1 | Problem 2           |
+| R6  | Ho-Kalman step 4, SVD, shifted Hankel matrix, A, B, C, D       | State space model program slides, page 2 | Problem 2           |
+| R7  | Observer with the gain Kob                                     | Problem sheet, Problem 3                 | Problem 3 (F2)      |
+| R8  | Observer error, open-loop prediction, pole placement           | MPC lecture slides, slide 25             | Problem 3           |
+| R9  | Discrete state equations (additional)                          | MPC lecture slides, slide 10             | Problem 1           |
+| R10 | Lecturer program, Discretization page (additional)             | Screenshot of MPC.exe                    | Problem 1           |
+| R11 | Lecturer program, State Space Model page (additional)          | Screenshot of MPC.exe                    | Problem 2           |
+| R12 | Plant and observer (additional)                                | Problem sheet, Problem 3                 | Problem 3           |
+| R13 | Discrete observer inside the predictive controller (additional) | MPC lecture slides, slide 21             | Problem 3           |
+| R14 | Lecturer program, Observer page (additional)                   | Screenshot of MPC.exe                    | Problem 3           |
+
+| Key or mouse         | Action                                                   |
+| -------------------- | -------------------------------------------------------- |
+| F1                   | Equation window                                          |
+| F2                   | Reference figures at the first figure of the active tab  |
+| Left and Right arrow | Previous and next figure (in the figure window)          |
+| Wheel, Shift + wheel | Scroll the figure, sideways with Shift                   |
+| Esc                  | Close the equation or the figure window                  |
+
+The figures are short attributed excerpts stored in `FigureViewer.dfm` as PNG, so they are visible in the Form Designer. The slides and the sheet themselves stay out of the repository (ISS-113). The crop boxes and the scripts that wrote the form are in [`Report/source/revisions/session6`](Report/source/revisions/session6/).
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 
@@ -134,7 +166,7 @@ The system, the discretisation method (lecture formula, standard bilinear form, 
 ## Build and run
 
 1. Open [`Program/Project1.dproj`](Program/Project1.dproj) in RAD Studio Delphi 13 Florence (Community Edition is enough).
-2. Check that `MPCModel.pas`, `Unit1.pas` and `Unit2.pas` are in the Project Manager.
+2. Check that `MPCModel.pas`, `Unit1.pas`, `Unit2.pas` and `FigureViewer.pas` are in the Project Manager.
 3. Build and run (Win32 or Win64). TeeChart Standard ships with Delphi.
 
 The CI test can be repeated with Free Pascal:
@@ -151,6 +183,6 @@ fpc -O2 -Fu.. -FU. -FE. TestMPC.dpr
 
 ## Notes and issues
 
-I checked the formulas against the lecture slides and the lecturer's data files and, as references only, against an earlier student program of this course. The first copy of the lecturer's simulator was an empty file, so I compared with its output files first. When the working version arrived without source code, I read its forms, strings and machine code and replayed its numerical parts. The findings are ISS-079 to ISS-084 and ISS-091, and the fixes after my first tests in Delphi are ISS-085 to ISS-090 in the [issue log](../ISSUES.md). The changes are in the [changelog](../CHANGELOG.md). The report sources and the scripts that build the Word file and the figures are in [`Report/source`](Report/source/).
+I checked the formulas against the lecture slides and the lecturer's data files and, as references only, against an earlier student program of this course. The first copy of the lecturer's simulator was an empty file, so I compared with its output files first. When the working version arrived without source code, I read its forms, strings and machine code and replayed its numerical parts. The findings are ISS-079 to ISS-084 and ISS-091, and the fixes after my first tests in Delphi are ISS-085 to ISS-090 in the [issue log](../ISSUES.md). The reference figure window is ISS-113. The changes are in the [changelog](../CHANGELOG.md). The report sources and the scripts that build the Word file and the figures are in [`Report/source`](Report/source/).
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
