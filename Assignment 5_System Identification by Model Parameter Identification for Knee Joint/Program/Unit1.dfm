@@ -38,12 +38,12 @@ object Form1: TForm1
     object lblTitle: TLabel
       Left = 18
       Top = 6
-      Width = 700
-      Height = 30
+      Width = 620
+      Height = 27
       Caption = 'Knee Joint Model Parameter Identification (Least Squared Error)'
       Font.Charset = DEFAULT_CHARSET
       Font.Color = clWhite
-      Font.Height = -22
+      Font.Height = -20
       Font.Name = 'Segoe UI Semibold'
       Font.Style = []
       ParentFont = False
@@ -64,6 +64,30 @@ object Form1: TForm1
       Font.Style = []
       ParentFont = False
       Transparent = True
+    end
+    object btnReference: TPanel
+      Tag = 17
+      Left = 654
+      Top = 14
+      Width = 160
+      Height = 36
+      Cursor = crHandPoint
+      Hint = 'Figures of the problem sheet and the lectures behind the active tab (F2)'
+      Anchors = [akTop, akRight]
+      BevelOuter = bvNone
+      Caption = 'Reference figures (F2)'
+      Color = 11613534
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWhite
+      Font.Height = -12
+      Font.Name = 'Segoe UI'
+      Font.Style = [fsBold]
+      ParentBackground = False
+      ParentFont = False
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 5
+      OnClick = btnReferenceClick
     end
     object btnEquations: TPanel
       Tag = 5

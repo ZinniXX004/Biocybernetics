@@ -41,7 +41,9 @@ unit Unit1;
   The identification runs a few iterations per timer tick, so the window
   stays responsive; Stop ends it and keeps the best parameters so far.
 
-  Keys and mouse: F1 opens the equation sheet (Unit2). Over a chart the
+  Keys and mouse: F1 opens the equation sheet (Unit2), F2 the figures of
+  the problem sheet and the lectures behind the active tab (FigureViewer,
+  purple button Reference figures). Over a chart the
   nearest point shows its values, the wheel zooms at the cursor (Shift +
   wheel: x axis only), a drag to the lower right zooms into a box, a right
   drag pans and a double click restores the full view. On the 3D view a
@@ -65,7 +67,8 @@ type
     the role of the card: 10 actions (blue), 12 editable inputs (green),
     13 messages and warnings (red to orange), 14 computed results (teal).
     Button Tag 9 = START REAL-TIME (orange); while it runs the Tag is 3
-    (red) and the caption STOP.
+    (red) and the caption STOP. Button Tag 17 = Reference figures (deep
+    purple).
     Tag 20 = OpenGL host: no background erase, painted by OnGLPaint. }
   TPanel = class(Vcl.ExtCtrls.TPanel)
   private
@@ -116,6 +119,7 @@ type
     lblTitle: TLabel;
     lblSubtitle: TLabel;
     btnEquations: TPanel;
+    btnReference: TPanel;
     btnExportCSV: TPanel;
     btnExportPNG: TPanel;
     btnClear: TPanel;
@@ -256,6 +260,7 @@ type
     procedure FormDestroy(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure btnEquationsClick(Sender: TObject);
+    procedure btnReferenceClick(Sender: TObject);
     procedure btnExportCSVClick(Sender: TObject);
     procedure btnExportPNGClick(Sender: TObject);
     procedure btnClearClick(Sender: TObject);
@@ -372,6 +377,8 @@ type
     function RTAddSample(AIndex: Integer): Boolean;
     procedure RTFixAxes;
   public
+    { first reference figure (FigureViewer) for the active tab }
+    function FigureForActiveTab: Integer;
     procedure MouseWheelHandler(var Message: TMessage); override;
   end;
 
@@ -383,7 +390,7 @@ implementation
 {$R *.dfm}
 
 uses
-  Unit2;
+  Unit2, FigureViewer;
 
 const
   C_KEY_SAMPLES = 'Samples per trial';
@@ -410,6 +417,7 @@ const
   C_TAG_HEADER = 11;
   C_TAG_CARD_LAST = 16;
   C_TAG_GL = 20;
+  C_TAG_REFERENCE = 17;
   C_CARD_STRIP = 26;
   C_ZOOM_IN = 0.8;
   C_ZOOM_OUT = 1.25;
@@ -435,7 +443,7 @@ end;
 
 function TPanel.IsButton: Boolean;
 begin
-  Result := (Tag >= 1) and (Tag <= 9);
+  Result := ((Tag >= 1) and (Tag <= 9)) or (Tag = C_TAG_REFERENCE);
 end;
 
 function TPanel.IsCard: Boolean;
@@ -565,12 +573,18 @@ begin
   { buttons: top and bottom colour of the vertical gradient by group
     1 compute (blue), 2 export (teal), 3 EXIT and running STOP (red),
     4 presets (slate), 5 equations (purple), 6 data and files (amber),
-    7 CLEAR (green), 8 stop (indigo), 9 START REAL-TIME (orange) }
+    7 CLEAR (green), 8 stop (indigo), 9 START REAL-TIME (orange),
+    17 reference figures (deep purple) }
   case Tag of
     9:
       begin
         LTop := RGB(255, 138, 101);
         LBottom := RGB(216, 67, 21);
+      end;
+    C_TAG_REFERENCE:
+      begin
+        LTop := RGB(126, 87, 194);
+        LBottom := RGB(69, 39, 160);
       end;
     2:
       begin
@@ -752,7 +766,7 @@ begin
   SetRTButton(False);
   ShowSidePanels;
   FindDefaultData;
-  SetStatus('Ready. F1 shows the equations.');
+  SetStatus('Ready. F1 shows the equations, F2 the reference figures.');
 end;
 
 procedure TForm1.FormDestroy(Sender: TObject);
@@ -764,6 +778,8 @@ begin
   FreeAndNil(FIdent);
   pnlGL.OnGLPaint := nil;
   FreeAndNil(FView);
+  // the figure window is owned by the application, not by this form
+  CloseReferenceFigures;
 end;
 
 procedure TForm1.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -771,6 +787,11 @@ begin
   if Key = VK_F1 then
   begin
     btnEquationsClick(nil);
+    Key := 0;
+  end
+  else if Key = VK_F2 then
+  begin
+    btnReferenceClick(nil);
     Key := 0;
   end;
 end;
@@ -2623,6 +2644,25 @@ procedure TForm1.btnEquationsClick(Sender: TObject);
 begin
   FormEquations.Show;
   FormEquations.BringToFront;
+end;
+
+{ Figures of the problem sheet and the lectures (FigureViewer.pas), opened
+  at the first figure of the active tab: R2 measured knee angle, R3 leg
+  model and motion equation, R6 LSE example. Also opened by F2; the
+  equation sheet opens R4, the LSE identification loop. }
+procedure TForm1.btnReferenceClick(Sender: TObject);
+begin
+  ShowReferenceFigures(Self, FigureForActiveTab);
+end;
+
+function TForm1.FigureForActiveTab: Integer;
+begin
+  if PageControl1.ActivePage = tsAnalysis then
+    Result := FIG_TORQUE
+  else if PageControl1.ActivePage = tsLse then
+    Result := FIG_LSE
+  else
+    Result := FIG_IDENT;
 end;
 
 procedure TForm1.btnExitClick(Sender: TObject);

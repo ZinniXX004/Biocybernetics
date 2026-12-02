@@ -113,6 +113,7 @@ REFS = {
     "darken": 'C. Darken and J. Moody, "Towards faster stochastic gradient search," in _Advances in Neural Information Processing Systems 4_, San Mateo, CA, USA: Morgan Kaufmann, 1992, pp. 1009-1016.',
     "khalil": 'H. K. Khalil, _Nonlinear Systems_, 3rd ed. Upper Saddle River, NJ, USA: Prentice Hall, 2002.',
     "nocedal": 'J. Nocedal and S. J. Wright, _Numerical Optimization_, 2nd ed. New York, NY, USA: Springer, 2006, doi: 10.1007/978-0-387-40065-5.',
+    "ce2": 'A. Arifin, "Control engineering in biomedical application 2: Closed control of gait restoration by functional electrical stimulation (FES)," lecture slides, Biocybernetics (EB234701), Dept. Biomed. Eng., Inst. Teknologi Sepuluh Nopember, Surabaya, Indonesia, 2026.',
 }
 
 

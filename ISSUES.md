@@ -112,6 +112,8 @@ confirmation** (requires the lecturer or my own check).
 | ISS-108 | A5 / UI               | Bitmap font list base minus 32 overflowed under overflow checking: 3D view fell back to 2D | Resolved           |
 | ISS-109 | A5 / UI               | Message log did not scroll to the newest line | Resolved           |
 | ISS-110 | A1 / UI, copyright    | Figures of the problem material were not shown in the program, and lecturer material is not redistributed | Resolved           |
+| ISS-114 | A1, A4, FP / UI        | "Invalid pointer operation" on EXIT or the X button after the reference figure window was opened | Resolved (A1, A4), FP pending |
+| ISS-115 | A5 / UI, copyright    | Figures of the problem sheet and the lectures were not shown in the program, and lecturer material is not redistributed | Resolved           |
 
 ---
 
@@ -1858,3 +1860,69 @@ moment, and never rewrites entries of the other session.
 - **Status:** resolved in the sources, waiting for the rebuild in Delphi 13.
   Screenshots of the report still show the header without the new button
   until they are taken again.
+
+### ISS-114 - Invalid pointer operation at exit after the reference figure window
+
+- **Symptom (reported 2026-12-02, Assignment 1, Assignment 4 and the Final
+  Project):** with and without the debugger, opening the Reference figures
+  window, closing it and then pressing EXIT or the X button of the main
+  window raised `EInvalidPointer` ("Invalid pointer operation"). Without
+  opening the window, the program closed cleanly.
+- **Cause:** `ShowReferenceFigures` creates the window with
+  `TFigureViewerForm.Create(Application)`, so the Application owns it, and
+  `CloseReferenceFigures` frees it with `FreeAndNil(GFigureForm)` from the
+  `FormDestroy` of the main form. At exit the Application frees its
+  components in reverse order of creation (last created first). The figure
+  window, created after the main form and the equation window, is therefore
+  freed first, but the global `GFigureForm` keeps pointing at it. When the
+  main form is freed next, its `FormDestroy` calls `CloseReferenceFigures`,
+  which frees the same object a second time. The equation sheets of
+  Assignment 1 did not have this problem because their destructor already
+  clears their global entry.
+- **Resolution:** `TFigureViewerForm` has a destructor that sets
+  `GFigureForm := nil` when it is the registered instance, so whichever
+  path frees the window first, the second path finds `nil`. Applied to
+  `FigureViewer.pas` of Assignment 1 and Assignment 4 (no form file
+  change). The Final Project is handled in its own session with the same
+  patch. Every new reference figure window (Assignment 2, 3 and 5) uses the
+  destructor from the start.
+- **Status:** resolved in the sources of Assignment 1 and Assignment 4,
+  waiting for the rebuild in Delphi 13 and the test (open the window, close
+  it, EXIT; open it, X button; open it and leave it open, EXIT). Final
+  Project pending.
+
+### ISS-115 - Assignment 5: reference figures of the problem material
+
+- **Problem:** the program and the report explain the model, the
+  identification loop and the sine example with my own equation sheet. The
+  figures that the five problems are built on (pendulum test and measured
+  knee angle of the problem sheet, its Least Squared Error loop, error
+  surface and sine example, the leg model with the motion equation of the
+  lecture on FES gait control) were not visible in the program, so it was
+  not clear that each core part starts from the given material and not
+  from my own design. The repository policy (.gitignore) does not
+  redistribute the sheet or the slides.
+- **Resolution (session 3):** a new unit, `FigureViewer.pas` with
+  `FigureViewer.dfm`, following ISS-110 and ISS-113. It has one page per
+  figure (8 pages). R1 to R6 are the primary figures, R7 and R8 additional
+  references. The pictures of the sheet were taken from the Word file as
+  embedded, and slides 53, 59 and 63 were rendered at 150 dpi and kept
+  whole. Everything was scaled to at most 1200 x 900 px and reduced to a
+  palette, never redrawn, and stored in the form as TPngImage, so it is
+  visible in the Form Designer. Every page states the source and the part
+  of the program that uses it. The purple Reference figures button in the
+  header (Tag 17, deep purple) and the key F2 open the figure of the active
+  tab (R2, R3 or R6), and the button in the equation window opens R4. The
+  form is not auto-created, is freed in `FormDestroy` of the main form and
+  clears its global reference in its destructor (ISS-114). To fit the
+  button, the title of the main window is 2 px smaller and the help line of
+  the equation window is shorter. `KneeModel.pas`, `LseDemo.pas` and
+  `KneeView.pas` are unchanged, so the CI test and its golden file stay as
+  they are. The three forms pass `checkdfm2.py`, and `FigureViewer.pas` and
+  `Unit2.pas` compile with Free Pascal against stub units. The report has a
+  new paragraph in Section 2.2 and reference [14] (the lecture slides), and
+  the Unit1.pas listings were renumbered (763 listing lines of 19 listings
+  checked against the files).
+- **Status:** resolved in the sources, waiting for the rebuild in Delphi 13,
+  the exit test and the PDF export of the report. The screenshots of the
+  report still show the header without the new button.

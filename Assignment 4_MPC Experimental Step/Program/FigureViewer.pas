@@ -165,6 +165,7 @@ type
     procedure UpdateCaption;
     procedure FitToWorkArea(AOwnerForm: TForm);
   public
+    destructor Destroy; override;
     procedure SelectFigure(AIndex: Integer);
     { every wheel message of this window: scroll the visible figure }
     procedure MouseWheelHandler(var Message: TMessage); override;
@@ -256,6 +257,18 @@ begin
 end;
 
 { TFigureViewerForm }
+
+destructor TFigureViewerForm.Destroy;
+begin
+  // ISS-114: the Application owns this window and frees its components in
+  // reverse order of creation, so at exit this window is freed before the
+  // main form. Clearing the global here keeps CloseReferenceFigures (called
+  // from the main FormDestroy) from freeing it a second time, which raised
+  // EInvalidPointer ("Invalid pointer operation") on EXIT or the X button.
+  if GFigureForm = Self then
+    GFigureForm := nil;
+  inherited Destroy;
+end;
 
 procedure TFigureViewerForm.FormCreate(Sender: TObject);
 var

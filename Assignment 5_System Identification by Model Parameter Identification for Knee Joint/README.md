@@ -113,6 +113,7 @@ D_i=\Big(\sum_k s_i^{2}(t_k)\Big)^{-1}
 | [`KneeView.pas`](Program/KneeView.pas)                           | OpenGL view of thigh, shank and foot with labels, torque arrows, angle arc, axis cross and a text overlay                           |
 | [`Unit1.pas`](Program/Unit1.pas) / `.dfm`                        | Main form: 3D view and run controls above the tabs, input column, three chart tabs, result box, message log                         |
 | [`Unit2.pas`](Program/Unit2.pas) / `.dfm`                        | Equation window (LaTeX sheet stored in the form, used equations in yellow)                                                           |
+| [`FigureViewer.pas`](Program/FigureViewer.pas) / `.dfm`          | Reference figure window, 8 figures of the given material stored in the form, not auto-created                                       |
 | [`Verification/TestKnee.dpr`](Program/Verification/TestKnee.dpr) | FPC test of the numerical units, run by CI (exit code = failed checks)                                                               |
 
 | Part                               | Controls                                                                                                    | Shows                                                                                                                       |
@@ -124,9 +125,34 @@ D_i=\Big(\sum_k s_i^{2}(t_k)\Big)^{-1}
 | Torque, phase plane and residual   |                                                                                                             | static torques with the present state, phase plane, residual, torques over time                                            |
 | LSE example (sine frequency)       | derivative form, Run LSE, Defaults                                                                          | system and model output, error and gradient, μ(k), model frequency f(k)                                                           |
 
-Identify runs the gradient descent in a timer, so the charts grow while it works. START REAL-TIME plays the trial at the chosen speed from the moment I press it until I press STOP, and the 3D leg, the angle chart and every chart of the second tab follow the wall clock, also when I switch tabs. With the update box ticked, every pass through the trial makes one iteration of the identification, so the model converges while it moves. At x20 the run needs 172 passes (about 103 s) and ends at exactly the parameters of Identify. Save parameters writes c, k1 to k4, φ1, φ2 (in degrees), BW and BH as `key=value` lines with comments, and Load parameters reads that file back. It also reads the `parameter.txt` files of earlier programs of this course (keys `C`, `phase_1`, `phase_2`) and warns that they come from a different model. Wrong inputs stop with a message, and warnings stay in the message log. F1 opens the equations. Every tab can be saved as CSV (all chart data, with a result text for the first two tabs) and PNG. My exports of the three tabs and a saved parameter file are in [`Data/`](Data/).
+Identify runs the gradient descent in a timer, so the charts grow while it works. START REAL-TIME plays the trial at the chosen speed from the moment I press it until I press STOP, and the 3D leg, the angle chart and every chart of the second tab follow the wall clock, also when I switch tabs. With the update box ticked, every pass through the trial makes one iteration of the identification, so the model converges while it moves. At x20 the run needs 172 passes (about 103 s) and ends at exactly the parameters of Identify. Save parameters writes c, k1 to k4, φ1, φ2 (in degrees), BW and BH as `key=value` lines with comments, and Load parameters reads that file back. It also reads the `parameter.txt` files of earlier programs of this course (keys `C`, `phase_1`, `phase_2`) and warns that they come from a different model. Wrong inputs stop with a message, and warnings stay in the message log. F1 opens the equations and F2 the reference figures of the active tab. Every tab can be saved as CSV (all chart data, with a result text for the first two tabs) and PNG. My exports of the three tabs and a saved parameter file are in [`Data/`](Data/).
 
 <p align="center"><img src="Program/Resources/sheet_equations.png" alt="Equation sheet of the program" width="70%"></p>
+
+### Reference figures
+
+The purple Reference figures button in the header and in the equation window, or F2, opens a window with the figures that the program is built on. They are cropped and scaled from the given material, never redrawn, and each page names its source and the part of the program that uses it. R1 to R6 are the primary figures, R7 and R8 additional references for questions.
+
+| #   | Content                                                                 | Source                                  | Opened from                     |
+| --- | ----------------------------------------------------------------------- | --------------------------------------- | ------------------------------- |
+| R1  | Pendulum test of the knee, angle theta from the horizontal              | Problem sheet                           | 3D view (all tabs)              |
+| R2  | Measured knee angle of the pendulum test                                | Problem sheet                           | Knee joint identification (F2)  |
+| R3  | Musculoskeletal leg model and motion equation                           | FES gait control lecture, slide 53      | Torque, phase plane and residual (F2) |
+| R4  | Least Squared Error loop: system, model, squared error, adaptation      | Problem sheet                           | Equation window (F2)            |
+| R5  | Objective function J(w) and gradient descent                            | Problem sheet                           | Knee joint identification       |
+| R6  | LSE example of the sheet, f = 1.68 Hz                                   | Problem sheet                           | LSE example (F2)                |
+| R7  | Parameter adaptation by gradient descent (additional)                  | FES gait control lecture, slide 63      | Knee joint identification       |
+| R8  | Response of the knee in the passive test (additional)                  | FES gait control lecture, slide 59      | Knee joint identification       |
+
+| Key or mouse         | Action                                                   |
+| -------------------- | -------------------------------------------------------- |
+| F1                   | Equation window                                          |
+| F2                   | Reference figures at the figure of the active tab (R4 from the equation window) |
+| Left and Right arrow | Previous and next figure (in the figure window)          |
+| Wheel, Shift + wheel | Scroll the figure, sideways with Shift                   |
+| Esc                  | Close the equation or the figure window                  |
+
+The figures are short attributed excerpts stored in `FigureViewer.dfm` as PNG, so they are visible in the Form Designer. The sheet and the slides themselves stay out of the repository (ISS-115). The window frees itself cleanly at exit (ISS-114). The sources of every figure and the scripts that wrote the form are in [`Report/source/revisions/session3`](Report/source/revisions/session3/).
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 
@@ -151,7 +177,7 @@ The identified model of trial 1 reaches its first peak at 111.8° (data 110.1°)
 ## Build and run
 
 1. Open [`Program/Project1.dproj`](Program/Project1.dproj) in RAD Studio Delphi 13 Florence (Community Edition is enough).
-2. Check that `KneeModel.pas`, `LseDemo.pas`, `KneeView.pas`, `Unit1.pas` and `Unit2.pas` are in the Project Manager.
+2. Check that `KneeModel.pas`, `LseDemo.pas`, `KneeView.pas`, `Unit1.pas`, `Unit2.pas` and `FigureViewer.pas` are in the Project Manager.
 3. Build and run (Win32 or Win64). TeeChart Standard and the OpenGL headers ship with Delphi. Load data opens the data file, or the program finds `passsive2 (1).DAT` in this folder.
 
 The CI test can be repeated with Free Pascal:
@@ -168,6 +194,6 @@ fpc -O2 -Fu.. -FU. -FE. TestKnee.dpr
 
 ## Notes and issues
 
-I checked the model against the problem sheet, the lecture slides, the papers on the pendulum test and the anthropometric tables, and, as references only, against earlier student programs of this course and a classmate's program. No code was copied from them. The findings on the sheet, the data and the earlier programs are ISS-092 to ISS-103 and ISS-105 to ISS-106, and the fixes after my tests in Delphi are ISS-104 and ISS-107 to ISS-109 in the [issue log](../ISSUES.md). The changes are in the [changelog](../CHANGELOG.md). The report sources and the scripts that build the Word file and the figures are in [`Report/source`](Report/source/).
+I checked the model against the problem sheet, the lecture slides, the papers on the pendulum test and the anthropometric tables, and, as references only, against earlier student programs of this course and a classmate's program. No code was copied from them. The findings on the sheet, the data and the earlier programs are ISS-092 to ISS-103 and ISS-105 to ISS-106, the fixes after my tests in Delphi are ISS-104 and ISS-107 to ISS-109, and the reference figure window is ISS-115 (with the exit fix ISS-114) in the [issue log](../ISSUES.md). The changes are in the [changelog](../CHANGELOG.md). The report sources and the scripts that build the Word file and the figures are in [`Report/source`](Report/source/).
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>

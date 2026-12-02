@@ -134,6 +134,10 @@
             <Form>FormEquations</Form>
             <FormType>dfm</FormType>
         </DCCReference>
+        <DCCReference Include="FigureViewer.pas">
+            <Form>FigureViewerForm</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

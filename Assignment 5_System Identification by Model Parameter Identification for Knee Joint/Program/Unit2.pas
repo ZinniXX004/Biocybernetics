@@ -19,6 +19,10 @@ unit Unit2;
   Ctrl + wheel or a pinch on a touchpad zooms between 50 % and 250 %, and a
   double click returns to 100 %. A TScrollBox does not scroll with the wheel
   by itself, so the wheel is handled in MouseWheelHandler.
+
+  The purple button Reference figures (or F2) opens the figures of the
+  problem sheet and the lectures (FigureViewer.pas) at the LSE
+  identification loop, so every equation can be traced to its source.
 }
 
 interface
@@ -36,6 +40,7 @@ type
     lblHelp: TLabel;
     lblZoom: TLabel;
     btnClose: TButton;
+    btnReference: TPanel;
     procedure FormCreate(Sender: TObject);
     procedure btnCloseClick(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -45,6 +50,9 @@ type
     procedure imgSheetMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState;
       X, Y: Integer);
     procedure imgSheetDblClick(Sender: TObject);
+    procedure btnReferenceClick(Sender: TObject);
+    procedure btnReferenceMouseEnter(Sender: TObject);
+    procedure btnReferenceMouseLeave(Sender: TObject);
   private
     FDragging: Boolean;
     FDragStart: TPoint;     { cursor position (screen) when the drag began }
@@ -64,10 +72,16 @@ implementation
 
 {$R *.dfm}
 
+uses
+  Unit1, FigureViewer;
+
 const
   C_ZOOM_MIN = 0.5;
   C_ZOOM_MAX = 2.5;
   C_ZOOM_STEP = 1.1;
+  { Reference figures button: RGB(94, 53, 177), hover RGB(69, 39, 160) }
+  C_REF_FACE = TColor($00B1355E);
+  C_REF_HOVER = TColor($00A02745);
 
 procedure TFormEquations.FormCreate(Sender: TObject);
 begin
@@ -87,7 +101,28 @@ begin
   begin
     Close;
     Key := 0;
+  end
+  else if Key = VK_F2 then
+  begin
+    btnReferenceClick(nil);
+    Key := 0;
   end;
+end;
+
+{ The equations of the sheet start from the LSE identification loop (R4). }
+procedure TFormEquations.btnReferenceClick(Sender: TObject);
+begin
+  ShowReferenceFigures(Form1, FIG_EQUATIONS);
+end;
+
+procedure TFormEquations.btnReferenceMouseEnter(Sender: TObject);
+begin
+  btnReference.Color := C_REF_HOVER;
+end;
+
+procedure TFormEquations.btnReferenceMouseLeave(Sender: TObject);
+begin
+  btnReference.Color := C_REF_FACE;
 end;
 
 { Every wheel message of the window arrives here (VCL routes the wheel of

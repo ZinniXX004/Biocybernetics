@@ -9,7 +9,8 @@ uses
   LseDemo in 'LseDemo.pas',
   KneeView in 'KneeView.pas',
   Unit1 in 'Unit1.pas' {Form1},
-  Unit2 in 'Unit2.pas' {FormEquations};
+  Unit2 in 'Unit2.pas' {FormEquations},
+  FigureViewer in 'FigureViewer.pas' {FigureViewerForm};
 
 {$R *.res}
 

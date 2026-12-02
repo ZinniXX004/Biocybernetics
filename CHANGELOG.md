@@ -6,6 +6,46 @@ assignment. Issue identifiers (`ISS-xxx`) refer to [ISSUES.md](ISSUES.md).
 
 ## [Unreleased]
 
+### 2026-12-02 - Assignment 5: knee joint model parameter identification (session 3, reference figures)
+
+#### Added
+
+- `Program/FigureViewer.pas` and `FigureViewer.dfm`: 8 reference figures of
+  the problem sheet and the lecture on FES gait control (slides 53, 59 and
+  63), one page each with source and use in the program, not auto-created,
+  destructor that clears the global reference (ISS-114), added to
+  `Project1.dpr` and `Project1.dproj` (ISS-115, pattern of ISS-110).
+- `Program/Unit1.pas` and `Unit1.dfm`: purple Reference figures button
+  (Tag 17), F2, `FigureForActiveTab`, `CloseReferenceFigures` in
+  `FormDestroy` (ISS-115).
+- `Program/Unit2.pas` and `Unit2.dfm`: Reference figures button and F2 on
+  the equation window (opens R4).
+- `Report/source/revisions/session3/`: `crops_a5.py`, `figs_a5.py`,
+  `design_a5.py`, `patch_a5.py`, `checkdfm2.py`, `rep_a5.py`,
+  `renum_a5.py` and a README.
+
+#### Changed
+
+- Report Section 2.2: unit list with `FigureViewer.pas`, one paragraph on
+  the reference figure window and reference [14] (lecture slides on FES
+  gait control); Unit1.pas listing line numbers and omitted-line markers
+  renumbered. `Report/source/report_part2.md` and `build_report.py`
+  updated the same way.
+- Title of the main window 2 px smaller, shorter help line in the equation
+  window, so the new buttons fit.
+- README of Assignment 5 (reference figure table, keys), root README and
+  the `.gitignore` header (fourth figure excerpt exception).
+
+### 2026-12-02 - Assignment 1 and Assignment 4: exit error after the reference figure window (ISS-114)
+
+#### Fixed
+
+- `Program/FigureViewer.pas` of Assignment 1 and Assignment 4: destructor
+  that clears the global window reference, so `CloseReferenceFigures` in
+  the main `FormDestroy` no longer frees the window a second time after the
+  Application has already freed it ("Invalid pointer operation" on EXIT or
+  the X button). No form file changed.
+
 ### 2026-12-02 - Assignment 4: MPC experimental steps (session 6, reference figures of the problem material)
 
 #### Added
