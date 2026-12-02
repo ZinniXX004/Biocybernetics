@@ -6,6 +6,19 @@ assignment. Issue identifiers (`ISS-xxx`) refer to [ISSUES.md](ISSUES.md).
 
 ## [Unreleased]
 
+### 2026-12-02 - Final Project: exit error after the reference figure window (ISS-114)
+
+#### Fixed
+
+- `Program/FigureViewer.pas`: destructor `TFigureViewerForm.Destroy` sets
+  `GFigureForm := nil` when it is the registered instance. The Application
+  frees the figure window before the main form at exit, and
+  `CloseReferenceFigures` in `FormDestroy` of the main form then freed it a
+  second time ("Invalid pointer operation" on EXIT or the X button after
+  the window was opened). Same patch as Assignment 1 and Assignment 4. No
+  form file, numerical unit or report listing changed (the report does not
+  list `FigureViewer.pas`).
+
 ### 2026-12-02 - Assignment 5: knee joint model parameter identification (session 3, reference figures)
 
 #### Added

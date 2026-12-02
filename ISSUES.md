@@ -112,7 +112,7 @@ confirmation** (requires the lecturer or my own check).
 | ISS-108 | A5 / UI               | Bitmap font list base minus 32 overflowed under overflow checking: 3D view fell back to 2D | Resolved           |
 | ISS-109 | A5 / UI               | Message log did not scroll to the newest line | Resolved           |
 | ISS-110 | A1 / UI, copyright    | Figures of the problem material were not shown in the program, and lecturer material is not redistributed | Resolved           |
-| ISS-114 | A1, A4, FP / UI        | "Invalid pointer operation" on EXIT or the X button after the reference figure window was opened | Resolved (A1, A4), FP pending |
+| ISS-114 | A1, A4, FP / UI        | "Invalid pointer operation" on EXIT or the X button after the reference figure window was opened | Resolved (A1, A4, FP) |
 | ISS-115 | A5 / UI, copyright    | Figures of the problem sheet and the lectures were not shown in the program, and lecturer material is not redistributed | Resolved           |
 
 ---
@@ -1883,13 +1883,15 @@ moment, and never rewrites entries of the other session.
   `GFigureForm := nil` when it is the registered instance, so whichever
   path frees the window first, the second path finds `nil`. Applied to
   `FigureViewer.pas` of Assignment 1 and Assignment 4 (no form file
-  change). The Final Project is handled in its own session with the same
-  patch. Every new reference figure window (Assignment 2, 3 and 5) uses the
-  destructor from the start.
+  change). The Final Project received the same patch in its own session
+  (destructor declared in the public section, implemented after
+  `{ TFigureViewerForm }`, no form file change). Every new reference figure
+  window (Assignment 2, 3 and 5) uses the destructor from the start.
 - **Status:** resolved in the sources of Assignment 1 and Assignment 4,
   waiting for the rebuild in Delphi 13 and the test (open the window, close
   it, EXIT; open it, X button; open it and leave it open, EXIT). Final
-  Project pending.
+  Project patched the same way, waiting for its rebuild and the same three
+  tests.
 
 ### ISS-115 - Assignment 5: reference figures of the problem material
 
