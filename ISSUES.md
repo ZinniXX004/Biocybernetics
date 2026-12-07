@@ -115,6 +115,12 @@ confirmation** (requires the lecturer or my own check).
 | ISS-114 | A1, A4, FP / UI        | "Invalid pointer operation" on EXIT or the X button after the reference figure window was opened | Resolved (A1, A4, FP) |
 | ISS-115 | A5 / UI, copyright    | Figures of the problem sheet and the lectures were not shown in the program, and lecturer material is not redistributed | Resolved           |
 | ISS-116 | FP / model, UI, report | Lecturer revision: 0° abduction must not touch the trunk (negative = inside the body), frontal target reached −10°, trunk hid the arm, equation numbers not flush right | Resolved (rebuild and screenshots pending) |
+| ISS-150 | A4 / packaging         | Root submission zip bundled the report DOCX and PDF, the problem sheet, `.dcu` files, `__history`, `.local`, and an error log | Resolved |
+| ISS-151 | A4 / report listings   | Session 6 `renum_a4.py` left five stale line numbers and corrupted `Min(1, ...)` into `Min(1423, ...)` in the `btnP2IdentifyClick` listing, and four `Unit1.pas` listings had omitted-line blocks | Resolved |
+| ISS-152 | A4 / report listings   | Supporting numerical routines of `MPCModel.pas` (`MatMul`, `MatTranspose`, `MatCreate` to `MatScale`, `MatDet`, `MatNormInf`, `MatExp`, `MatColumn`, `MatRow`, eigenvalue helpers, `HoKalmanText`) missing from Section 2.2 | Resolved |
+| ISS-153 | A4 / report equations  | All 29 numbered equations kept numbers inline with quad spaces instead of flush right in borderless three-column tables, and Sections 2.2.1 to 2.2.3 skipped intermediate exam-style derivation steps | Resolved |
+| ISS-154 | A4 / report trials     | Expanded parameter sweeps (`T`, method, rectangular Hankel, forced order, extra plants, Gaussian step noise, observer noise trade-off) and full-precision OMML matrix displays missing from Section 2.3 | Resolved |
+| ISS-155 | A4 / report admin      | Combined round-2 Revision Log page missing after References | Resolved (PDF export pending; cover box deferred to P9) |
 
 ---
 
@@ -1990,3 +1996,39 @@ moment, and never rewrites entries of the other session.
 - **Status:** resolved in the sources, the test and the report text.
   Waiting for the rebuild in Delphi 13, the new screenshots (Figures 2.2,
   2.3, 2.4, 2.6, 2.8, 2.11 to 2.15) and the PDF export.
+
+### ISS-150 - Assignment 4: submission zip bundled report and build intermediates
+
+- **Source:** Lecturer revision note (2026-12-06) and PRD R-A4-1 / R-G7.
+- **Analysis:** The root archive `5023231017_Jeremia Christ Immanuel Manalu_Assignment 4_MPC Experimental Step.zip` (12,623,694 B, 46 entries) included `Report/*.docx`, `Report/*.pdf`, the copyrighted problem sheet, four `Win32/Debug/*.dcu` files, `MPCSteps_error.log`, `Project1.dproj.local`, and three `Program/__history/` backups.
+- **Resolution:** I backed up the old archive to `Claude outputs/a4_r2_backup/root/`, wrote `Report/source/revisions/round2/make_zip_a4.py`, and rebuilt the root zip with `Program/`, `Data/`, and `README.md` only (23 clean files including `Win32/Debug/Project1.exe`), leaving the report DOCX and PDF separate. `make_zip_a4.py` asserts `testzip()` integrity, required Delphi project/source/form files, and zero leaked report or intermediate entries.
+
+### ISS-151 - Assignment 4: corrupted line numbers and omitted blocks in Unit1.pas report listings
+
+- **Source:** Round-2 audit of the master report `word/document.xml` against `Program/Unit1.pas`.
+- **Analysis:** In commit `269e7b9`, `Report/source/revisions/session6/renum_a4.py` matched the first `DecValTok` run per line when renumbering shifted `Unit1.pas` listings. On six lines whose line number was not styled as `DecValTok`, five line numbers stayed stale (`btnP1SimulateClick` line 1240 shown as `1216`, `TChart.MouseMove` lines 508 to 510 shown as `495` to `497`, `btnP3GainClick` line 1570 shown as `1546`), and in `btnP2IdentifyClick` line 1423 stayed `1399` while the integer literal `Min(1, High(LR.SVD.S))` was corrupted into `Min(1423, High(LR.SVD.S))`. The source file `Unit1.pas` itself was unaffected. In addition, all four `Unit1.pas` listings carried seven `{ lines ... omitted }` blocks.
+- **Resolution:** `Report/source/revisions/round2/patch_a4_r2.py` regenerated all four `Unit1.pas` routines (`btnP1SimulateClick` L1227 to L1273, `TChart.MouseMove` L499 to L570, `btnP2IdentifyClick` L1346 to L1432, and `btnP3GainClick` L1527 to L1572) in full directly from `Unit1.pas` with zero omit markers and passed line-by-line verification.
+
+### ISS-152 - Assignment 4: missing numerical helper listings of MPCModel.pas
+
+- **Source:** Lecturer revision note (2026-12-06) and PRD R-A4-2.
+- **Analysis:** While `SVDJacobi` (L1074 to L1227), `MatInverse` (L313 to L364), `Eigenvalues`, `Discretise`, `Simulate`, `ExactSampled`, `StepData`, `MarkovFromStep`, `Hankel`, `HoKalman`, `ObserverGain2`, and `SimulateObserver` were already complete in Section 2.2 (12 routines), the matrix product (`MatMul`), transpose (`MatTranspose`), basic matrix helpers, determinant, infinity norm, matrix exponential (`MatExp`), submatrix slicers, complex arithmetic, Faddeev-LeVerrier (`CharPoly`), Durand-Kerner (`PolyRoots`), and `HoKalmanText` were missing.
+- **Resolution:** I inserted nine new `1 x 1` syntax-highlighted listing boxes into Section 2.2 covering `MatCreate` to `MatScale` (L190 to L281), `MatMul` and `MatTranspose` (L283 to L309), `MatDet` to `MatMaxRelDiff` (L367 to L452), `MatExp` (L456 to L480), `MatColumn` and `MatRow` (L482 to L498), `Cx` to `CAbs` (L563 to L595), `CharPoly` to `PolyDerivEval` (L601 to L641), `PolyRoots` and `SortComplex` (L645 to L708), and `HoKalmanText` (L1314 to L1369), keeping the default 8 pt `SourceCode` font size untouched. Total verified listings reached 25 boxes and 1,326 lines with zero mismatches.
+
+### ISS-153 - Assignment 4: inline equation numbers and compressed derivations
+
+- **Source:** Lecturer revision note (2026-12-06) and PRD R-G5.
+- **Analysis:** None of the 29 numbered display equations (Equations 1.1 to 1.20 and 2.1 to 2.9) used a three-column layout. All numbers sat inside `m:oMathPara` after quad spaces. Furthermore, Section 2.2.1 omitted intermediate algebra and worked matrix numbers, Section 2.2.2 omitted the Ho-Kalman pseudoinverse and Jacobi rotation derivations, and Section 2.2.3 skipped determinant expansion, cancellation of `K1 K2 C1 C2`, the proof of `det M = -det O`, and line-by-line numeric substitution.
+- **Resolution:** `patch_a4_r2.py` wrapped all 29 numbered equations in borderless three-column tables (`964`, `7098`, and `964` twips), stripped trailing quad spaces cleanly, preserved `#FFF2A8` shading on highlighted equations, split the five widest numbered equations (`2.1`, `2.3`, `2.6`, `2.7`, `2.9`) onto two centred lines inside their middle cell to prevent clipping, and added unnumbered exam-style intermediate derivation lines (avoiding pandoc `aligned` ampersands). Visual PDF preview confirmed zero clipping and zero literal ampersands.
+
+### ISS-154 - Assignment 4: expanded experimental trials and full OMML matrix displays
+
+- **Source:** Class revision note (2026-12-07) and PRD R-A4-3 / R-G6.
+- **Analysis:** Section 2.3 lacked a sampling-time sweep comparing `O(T)` lecture gain bias against `O(T^2)` standard bilinear error and exact ZOH, omitted full OMML displays for several discrete and intermediate Ho-Kalman/observer matrices, did not test rectangular Hankel shapes, multi-order continuous plants, or noisy step data, and omitted the observer speed-versus-sensor-noise trade-off and a consolidated parameter register.
+- **Resolution:** I wrote `Report/source/revisions/round2/trial_a4.dpr` compiled with Free Pascal 3.2.2 against the unmodified `Program/MPCModel.pas` (so `Project1.exe` and CI required no changes) and generated 14 CSV datasets plus four 300-DPI figures (`figs_r2.py`). I patched Sections 2.3, 2.4, and Chapter III (keeping three conclusion paragraphs) with full OMML matrices (15 and 10 significant digits), Tables 2.2 to 2.13 (including 20-trial Monte Carlo noise runs and a 9-regime observer pole/noise sweep with zero-IC steady-state amplification), and Figures 2.4, 2.7, 2.8, and 2.11.
+
+### ISS-155 - Assignment 4: round-2 Revision Log page
+
+- **Source:** Class revision note (2026-12-07) and PRD R-G4.
+- **Analysis:** The master report ended at References with no consolidated Revision Log table summarising the round-2 notes.
+- **Resolution:** I appended a dedicated `REVISION LOG` page (`Table R.1`) after References mapping every lecturer note (2026-12-06) and class note (2026-12-07) for Assignment 4 to the implemented changes, sections, tables, figures, and issue IDs (`ISS-150` to `ISS-155`). The top-right cover attendance box (`--blank` mode) remains scheduled for the final packaging pass (P9). Word PDF re-export is pending by the student.

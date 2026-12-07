@@ -6,6 +6,70 @@ assignment. Issue identifiers (`ISS-xxx`) refer to [ISSUES.md](ISSUES.md).
 
 ## [Unreleased]
 
+### 2026-12-07 - Assignment 4: MPC experimental steps (round 2 revision, ISS-150 to ISS-155)
+
+#### Added
+
+- `Report/source/revisions/round2/`: `trial_a4.dpr` (Free Pascal driver calling
+  unmodified `Program/MPCModel.pas` to export 14 trial CSV datasets and
+  `trial_summary.txt` into gitignored `Report/source/data/`), `figs_r2.py`,
+  `fragments_a4_r2.py`, `patch_a4_r2.py`, `make_zip_a4.py`, and `README.md`.
+- `Report/source/fig/`: four 300-DPI Okabe-Ito trial figures
+  (`fig2_r2_p1_tsweep.png`, `fig2_r2_p2_methods_plants.png`,
+  `fig2_r2_p2_noise.png`, `fig2_r2_p3_poles_noise.png`).
+- Rebuilt gitignored root submission archive
+  `5023231017_Jeremia Christ Immanuel Manalu_Assignment 4_MPC Experimental Step.zip`
+  with `Program/`, `Data/`, and `README.md` only (23 files including
+  `Win32/Debug/Project1.exe`), keeping `Report/` DOCX and PDF separate and
+  excluding the problem sheet, `*.dcu`, `__history/`, `*.local`, and logs
+  (ISS-150).
+
+#### Fixed
+
+- Master report `Unit1.pas` listings: regenerated `btnP1SimulateClick`,
+  `TChart.MouseMove`, `btnP2IdentifyClick`, and `btnP3GainClick` in full with
+  zero omitted-line blocks, fixing five stale line numbers and the corrupted
+  token `Min(1423, High(LR.SVD.S))` introduced by `session6/renum_a4.py`
+  (ISS-151).
+
+#### Changed
+
+- Master report DOCX (patched in place, cover and Section 2.1 byte-identical,
+  four student screenshots untouched, default 8 pt `SourceCode` font size
+  preserved, LibreOffice preview 57 pages):
+  - Added full listings of all missing `MPCModel.pas` numerical helpers
+    (`MatCreate` to `MatScale`, `MatMul`, `MatTranspose`, `MatDet` to
+    `MatMaxRelDiff`, `MatExp`, `MatColumn`, `MatRow`, `Cx` to `CAbs`,
+    `CharPoly` to `PolyDerivEval`, `PolyRoots`, `SortComplex`, `HoKalmanText`).
+    All 25 code boxes (1,326 lines) verified line by line against source
+    (ISS-152).
+  - Converted all 29 numbered display equations (1.1 to 1.20 and 2.1 to 2.9)
+    into borderless three-column tables (`964`, `7098`, `964` twips, centred
+    OMML, flush-right numbers, `#FFF2A8` highlights kept), split five wide
+    equations onto two lines inside the middle cell, and inserted unnumbered
+    exam-style intermediate derivation steps in Sections 2.2.1 to 2.2.3
+    (ISS-153).
+  - Added full-precision OMML matrices (15 and 10 significant digits),
+    expanded Tables 2.2 to 2.13 (sampling-time and method sweeps, singularity
+    checks, square and rectangular Hankel sizes, forced orders, five plants
+    including a third-order system, Gaussian step noise plus 20-trial Monte
+    Carlo, 9-regime observer poles with zero-IC sensor-noise amplification,
+    multi-plant and rounding-bias checks, master parameter register), Figures
+    2.4, 2.7, 2.8, and 2.11, Section 2.4 discussion, and one concise sentence
+    per paragraph in Chapter III (still three paragraphs) (ISS-154).
+  - Appended a `REVISION LOG` page (`Table R.1`) after References (ISS-155).
+- Updated `Assignment 4_MPC Experimental Step/README.md` with round-2 trials,
+  scripts, and issue references. `Program/MPCModel.pas` and all Delphi forms
+  remained unchanged (CI workflow `a4-model-regression.yml` does not trigger;
+  local Free Pascal 3.2.2 verified `TestMPC.dpr` passed with 0 failures).
+
+#### Pending
+
+- Re-export the Assignment 4 PDF from Microsoft Word over `Report/*.pdf`,
+  optionally refresh header screenshots if showing the Session 6 purple
+  Reference figures button is desired, and apply the blank cover attendance
+  box in P9.
+
 ### 2026-12-06 - Final Project: lecturer revision (ISS-116)
 
 #### Changed

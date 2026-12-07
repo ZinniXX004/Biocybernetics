@@ -160,6 +160,7 @@ The figures are short attributed excerpts stored in `FigureViewer.dfm` as PNG, s
 | 1, system 2 | poles on the unit circle (abs(z) - 1 = -1e-16), step response 0.5 sin 2t with a peak of 0.50025, impulse response cos 2t (pulse u(0) = 1/T) |
 | 2           | singular values 0.1379, 0.0132, 1.5e-17, 4.9e-18, order 2, model reproduces the data within 2e-13, eigenvalues 0.9708 +/- 0.0942j             |
 | 3           | det O = -0.010081, K1 = -2.4926 and K2 = -1.7150, error poles 0.8 and 0.7, error below 1 % after 25 samples                                        |
+| Round 2     | Sampling-time sweep (T from 0.0001 to 0.5 s), rectangular Hankel duality, 3rd-order plant auto-order 3, Gaussian step noise (20-trial Monte Carlo cuts RMSE 336x from H 4x4 to 16x16 at sigma_n = 1E-4), and 9-regime observer pole plus sensor-noise sweep (2.5x to 25.2x, deadbeat (A - Kob C)^2 = 0 to 1E-16) |
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 
@@ -177,12 +178,12 @@ fpc -O2 -Fu.. -FU. -FE. TestMPC.dpr
 ./TestMPC > actual.txt && diff -u --strip-trailing-cr TestMPC_output.txt actual.txt
 ```
 
-`./TestMPC --csv <folder>` also writes the responses and the Ho-Kalman process data that [`Report/source/figs.py`](Report/source/figs.py) plots for the report.
+`./TestMPC --csv <folder>` also writes the responses and the Ho-Kalman process data that [`Report/source/figs.py`](Report/source/figs.py) plots for the report. The round-2 trial driver [`trial_a4.dpr`](Report/source/revisions/round2/trial_a4.dpr), figure script [`figs_r2.py`](Report/source/revisions/round2/figs_r2.py), report patcher [`patch_a4_r2.py`](Report/source/revisions/round2/patch_a4_r2.py), and submission zip builder [`make_zip_a4.py`](Report/source/revisions/round2/make_zip_a4.py) keep the program archive separate from the report DOCX and PDF without build intermediates (ISS-150 to ISS-155).
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 
 ## Notes and issues
 
-I checked the formulas against the lecture slides and the lecturer's data files and, as references only, against an earlier student program of this course. The first copy of the lecturer's simulator was an empty file, so I compared with its output files first. When the working version arrived without source code, I read its forms, strings and machine code and replayed its numerical parts. The findings are ISS-079 to ISS-084 and ISS-091, and the fixes after my first tests in Delphi are ISS-085 to ISS-090 in the [issue log](../ISSUES.md). The reference figure window is ISS-113. The changes are in the [changelog](../CHANGELOG.md). The report sources and the scripts that build the Word file and the figures are in [`Report/source`](Report/source/).
+I checked the formulas against the lecture slides and the lecturer's data files and, as references only, against an earlier student program of this course. The first copy of the lecturer's simulator was an empty file, so I compared with its output files first. When the working version arrived without source code, I read its forms, strings and machine code and replayed its numerical parts. The findings are ISS-079 to ISS-084 and ISS-091, and the fixes after my first tests in Delphi are ISS-085 to ISS-090 in the [issue log](../ISSUES.md). The reference figure window is ISS-113, and the exit fix is ISS-114. Revision round 2 covers clean program zip packaging (ISS-150), full untruncated `Unit1.pas` listings and removal of a renumbering script defect (ISS-151), full `MPCModel.pas` numerical helper listings (ISS-152), flush-right three-column equations and exam-style derivations (ISS-153), expanded numerical trials with full OMML matrices (ISS-154), and the Revision Log page (ISS-155). The changes are in the [changelog](../CHANGELOG.md). The report sources and the scripts that build the Word file and the figures are in [`Report/source`](Report/source/).
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
