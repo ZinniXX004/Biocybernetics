@@ -318,6 +318,12 @@ def make_data_table(headers, rows, weights, aligns, font_sz=16):
             cnf = etree.SubElement(trpr, q("w:cnfStyle"))
             cnf.set(q("w:val"), "100000000000")
             cnf.set(q("w:firstRow"), "1")
+            for attr in (
+                "lastRow", "firstColumn", "lastColumn", "oddVBand", "evenVBand",
+                "oddHBand", "evenHBand", "firstRowFirstColumn", "firstRowLastColumn",
+                "lastRowFirstColumn", "lastRowLastColumn",
+            ):
+                cnf.set(q(f"w:{attr}"), "0")
         etree.SubElement(trpr, q("w:cantSplit"))
         if is_hdr:
             etree.SubElement(trpr, q("w:tblHeader"))
@@ -376,7 +382,7 @@ def make_image_para(rel_id, docpr_id, descr, img_path, width_emu=IMG_WIDTH_EMU):
         '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>'
         '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
         '<pic:pic><pic:nvPicPr>'
-        f'<pic:cNvPr id="{docpr_id}" name="{os.path.basename(descr)}" descr="{descr}"/>'
+        f'<pic:cNvPr id="{docpr_id + 1}" name="{os.path.basename(descr)}" descr="{descr}"/>'
         '<pic:cNvPicPr><a:picLocks noChangeAspect="1" noChangeArrowheads="1"/></pic:cNvPicPr>'
         '</pic:nvPicPr>'
         f'<pic:blipFill><a:blip r:embed="{rel_id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
@@ -481,7 +487,7 @@ def make_eq_table(rows):
         '</w:tblBorders>'
         '<w:tblLayout w:type="fixed"/>'
         '<w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar>'
-        '<w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" '
+        '<w:tblLook w:val="0600" w:firstRow="0" w:lastRow="0" w:firstColumn="0" '
         'w:lastColumn="0" w:noHBand="1" w:noVBand="1"/>'
         '</w:tblPr><w:tblGrid>'
         f'<w:gridCol w:w="{NUM_COL}"/><w:gridCol w:w="{mid_w}"/><w:gridCol w:w="{NUM_COL}"/>'
@@ -696,7 +702,12 @@ def apply_patch(master_docx, frag_docx, out_docx):
     # Register 4 new PNG images
     used_rids = {el.get("Id") for el in rels_root}
     max_docpr = max(
-        (int(el.get("id")) for el in doc_root.iter(q("wp:docPr")) if (el.get("id") or "").isdigit()),
+        (
+            int(el.get("id"))
+            for tag in ("wp:docPr", "pic:cNvPr")
+            for el in doc_root.iter(q(tag))
+            if (el.get("id") or "").isdigit()
+        ),
         default=100,
     )
     img_rids = {}
@@ -1114,17 +1125,28 @@ def apply_patch(master_docx, frag_docx, out_docx):
     # Step P: Enforce OOXML schema element ordering
     schema_fix_all(doc_root)
 
-    # Ensure png Default content type exists
-    ct_text = ct_bytes.decode("utf-8")
-    if 'Extension="png"' not in ct_text.lower():
-        ct_text = ct_text.replace(
-            "<Default ", '<Default Extension="png" ContentType="image/png"/><Default ', 1
-        )
+    # Ensure png Default content type exists without duplicating (ECMA-376 Part 2)
+    ct_ns = "http://schemas.openxmlformats.org/package/2006/content-types"
+    ct_root = etree.fromstring(ct_bytes, parser)
+    ct_defaults = [el.get("Extension", "").lower() for el in ct_root.findall(f"{{{ct_ns}}}Default")]
+    if "png" not in ct_defaults:
+        png_el = etree.SubElement(ct_root, f"{{{ct_ns}}}Default")
+        png_el.set("Extension", "png")
+        png_el.set("ContentType", "image/png")
+        ct_defaults.append("png")
+        ct_out = etree.tostring(ct_root, xml_declaration=True, encoding="UTF-8", standalone=True)
+    else:
+        ct_out = ct_bytes
+    if len(ct_defaults) != len(set(ct_defaults)):
+        raise AssertionError(f"Duplicate Default Extension in [Content_Types].xml: {ct_defaults}")
+    ct_overrides = [el.get("PartName", "").lower() for el in ct_root.findall(f"{{{ct_ns}}}Override")]
+    if len(ct_overrides) != len(set(ct_overrides)):
+        raise AssertionError(f"Duplicate Override PartName in [Content_Types].xml: {ct_overrides}")
 
     out_path = Path(out_docx)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as zout:
-        zout.writestr("[Content_Types].xml", ct_text.encode("utf-8"))
+        zout.writestr("[Content_Types].xml", ct_out)
         for fname, data in other_files.items():
             zout.writestr(fname, data)
         for fname, data in new_media.items():

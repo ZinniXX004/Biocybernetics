@@ -6,6 +6,29 @@ assignment. Issue identifiers (`ISS-xxx`) refer to [ISSUES.md](ISSUES.md).
 
 ## [Unreleased]
 
+### 2026-12-08 - Assignment 4: fix Word unreadable-content OOXML defect (ISS-156)
+
+#### Fixed
+
+- `Report/source/revisions/round2/patch_a4_r2.py`: replaced the case-mismatched
+  `[Content_Types].xml` substring check (`'Extension="png"' not in ct_text.lower()`)
+  with `lxml.etree` inspection plus duplicate `Default/@Extension` and
+  `Override/@PartName` assertions, preventing the duplicate `png` default entry
+  that triggered Microsoft Word's unreadable-content repair dialog in `83b0b1a`.
+  Normalised `w:cnfStyle` header attributes, `w:tblLook w:val="0600"` on
+  three-column equation tables, and distinct `pic:cNvPr` IDs above existing
+  `wp:docPr` and `pic:cNvPr` maxima (ISS-156).
+- Rebuilt `Report/5023231017_Jeremia Christ Immanuel Manalu_Assignment 4_MPC Experimental Steps.docx`
+  (`2,894,959 B`, MD5 `D2558AA2455B02AB4F24B1F600D450F5`) from the pre-round-2
+  backup. Verified with Microsoft Word 16.0 COM (`OpenNoRepairDialog`): `83b0b1a`
+  DOCX failed as corrupted, while the rebuilt DOCX opened cleanly with zero
+  repair prompt (57 pages, 58 tables, 22 inline shapes, 817 `OMath` objects).
+
+#### Pending
+
+- Re-export `Report/*.pdf` from Microsoft Word after opening the rebuilt DOCX
+  without warnings. Apply the blank cover attendance box in P9.
+
 ### 2026-12-07 - Assignment 4: MPC experimental steps (round 2 revision, ISS-150 to ISS-155)
 
 #### Added
