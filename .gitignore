@@ -134,3 +134,17 @@ __pycache__/
 
 # Demo handouts (exported from Claude Docs, kept locally)
 /*Demo Handout.pdf
+
+# Work files of the report revision script (Final Project, ISS-116)
+/Final Project/Report/source/rev2_unpacked/
+/Final Project/Report/source/rev2_fragments.md
+/Final Project/Report/source/rev2_fragments.docx
+
+# AI assistant working files (Antigravity handover, local only)
+/AGENTS.md
+/.agents/
+
+# Personal attendance recap (PRD R-G3) and staged deletions (AGENTS.md)
+/Attendance_Submission_Recap.docx
+/Attendance_Submission_Recap.pdf
+**/_to_delete/

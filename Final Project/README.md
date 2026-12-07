@@ -23,25 +23,25 @@
 
 ## Overview
 
-|              |                                                                                                                                                           |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Course**   | Biocybernetics (EB234701), Class Q, Department of Biomedical Engineering, ITS                                                                             |
-| **Student**  | Jeremia Christ Immanuel Manalu (5023231017)                                                                                                               |
-| **Lecturer** | Course lecturer                                                                                                                                           |
-| **Task**     | Model the shoulder joint in the sagittal and frontal plane, identify its passive torque, and track a movement with a PID controller that adapts its gains |
-| **Subject**  | body weight 74 kg, body height 171 cm                                                                                                                     |
+|              |                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Course**   | Biocybernetics (EB234701), Class Q, Department of Biomedical Engineering, ITS                                                                                                     |
+| **Student**  | Jeremia Christ Immanuel Manalu (5023231017)                                                                                                                                       |
+| **Lecturer** | Course lecturer                                                                                                                                                                   |
+| **Task**     | Model the shoulder joint in the sagittal and frontal plane, identify its passive torque, and track a movement with a PID controller that adapts its gains                         |
+| **Subject**  | body weight 74 kg, body height 171 cm                                                                                                                                             |
 | **Program**  | `Project1`: OpenGL arm in a root column with an active and a passive real-time run in the sagittal plane, the frontal plane or both, four tabs, equation sheet, reference figures |
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 
 ## Problems and where I answer them
 
-| #   | Problem                                                             | Report                               | Code                                                                                    |
-| --- | ------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------- |
-| 1   | Motion equation of the shoulder joint (single pendulum, Lagrangian) | Sections 1.2, 1.3 and 2.2.1          | `BuildArm`, `JointAccel`, `RKNStep`                                                     |
-| 2   | Passive joint torque by an iterative computational experiment       | Sections 1.4 and 2.2.2, 2.3.2        | `SimulatePassive`, `MeasureFreeResponse`, `IdentifyPassive`, `TTrackStepper.SetPassive` |
-| 3   | Active joint torque by PID control                                  | Sections 1.6 and 2.2.3, 2.3.3        | `TTrackStepper.Step`, `SimulateTracking`, `GridSearchGains`                             |
-| 4   | Other movement speeds and adaptation of the controller parameters   | Sections 1.7 and 2.2.4, 2.3.5, 2.3.6 | `TTrackStepper.CloseCycle`, `ClampGains`, `SimulateTracking`                            |
+| #   | Problem                                                             | Report                               | Code                                                                                            |
+| --- | ------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| 1   | Motion equation of the shoulder joint (single pendulum, Lagrangian) | Sections 1.2, 1.3 and 2.2.1          | `BuildArm`, `JointAccel`, `RKNStep`, `ApplyBodyStop`                                            |
+| 2   | Passive joint torque by an iterative computational experiment       | Sections 1.4 and 2.2.2, 2.3.2        | `SimulatePassive`, `MeasureFreeResponse`, `IdentifyPassive`, `TTrackStepper.SetPassive`         |
+| 3   | Active joint torque by PID control                                  | Sections 1.6 and 2.2.3, 2.3.3        | `DefaultReference`, `ReferenceDeg`, `TTrackStepper.Step`, `SimulateTracking`, `GridSearchGains` |
+| 4   | Other movement speeds and adaptation of the controller parameters   | Sections 1.7 and 2.2.4, 2.3.5, 2.3.6 | `TTrackStepper.CloseCycle`, `ClampGains`, `SimulateTracking`                                    |
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 
@@ -57,13 +57,23 @@ m=\frac{(p_{ua}+p_{la}+p_h)\,BW}{100},\qquad l=\frac{(17.20+15.70+5.75)\,BH}{100
 I_o\ddot\theta=\tau-mg\frac l2\sin\theta-C\dot\theta-k(\theta-\theta_0)
 ```
 
-The passive test releases the arm without torque. The program measures the damped period and the logarithmic decrement and corrects C and k until the free response has the natural frequency and damping ratio of the literature targets.
+The angle is 0 when the arm hangs. In the sagittal plane a negative angle is extension. In the frontal plane 0° is the arm hanging just clear of the trunk, so a negative abduction would enter the body. The trunk is a rigid, inelastic stop there, applied after every step of the frontal model.
+
+```math
+\theta<0\ \Rightarrow\ \theta=0,\quad \dot\theta=\max(\dot\theta,0)\qquad\text{(frontal plane only)}
+```
+
+The passive test releases the arm without torque. The program measures the damped period and the logarithmic decrement and corrects C and k until the free response has the natural frequency and damping ratio of the literature targets. The identification runs without the body stop.
 
 ```math
 k_{j+1}=k_j+I_o\left(\omega_t^2-\omega_{n,j}^2\right),\qquad C_{j+1}=C_j+2I_o\left(\zeta_t\omega_t-\zeta_j\omega_{n,j}\right)
 ```
 
-The PID controller follows a sine reference in the sagittal plane and a cosine reference in the frontal plane. Its gains move against the gradient of the mean squared error, per cycle or per sample, inside fixed bounds.
+The PID controller follows a sine reference in the sagittal plane. The frontal reference of the lecturer screenshot, 10 cos(2πft), reaches −10° and would push the arm into the trunk, so I keep its 20° swing and shift it to 0° to 20°. Its gains move against the gradient of the mean squared error, per cycle or per sample, inside fixed bounds.
+
+```math
+r_{sag}=A_{sag}\sin(2\pi ft),\qquad r_{fro}=A_{fro}\left(1-\cos(2\pi ft)\right)\in[0,2A_{fro}]
+```
 
 ```math
 \tau_n=K_pe_n+K_i\sum_k e_kh+K_d\frac{e_n-e_{n-1}}h,\qquad p_{c+1}=p_c-\eta_p\frac{\partial V}{\partial p},\qquad V=\frac1{2N}\sum e_n^2
@@ -77,36 +87,37 @@ The integration is the Runge-Kutta-Nyström method of the lecture with h = 1 ms.
 
 ## What I found
 
-| Finding                                                 | Detail                                                                                                                                                                                                                                             |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Two corrections identify C and k                        | From C = 0.5 and k = 1 the free response reaches the targets (7.39 and 8.83 rad/s, ζ = 0.76) within 0.3 % after one correction and exactly after two. Sagittal C = 6.05 N m s/rad, k = 17.4 N m/rad. Frontal C = 7.23, k = 30.0.                   |
-| The literature only supports C and k                    | The targets come from published shoulder stiffness and damping values. They give a plausible order of magnitude, not a measurement of my own arm.                                                                                                  |
-| The frontal start needs 100 N m                         | The cosine reference starts at 10° while the arm rests at 0°. The proportional term turns this step into Kp times 10° at t = 0, so the torque peaks at 100 N m and falls to 8 N m after 0.1 s. A torque limit of 30 N m removes the peak and raises the RMSE to 0.84°. |
-| The frontal RMSE meets the criterion only on a long run | The running RMSE of the frontal plane starts at 10° and drops below 0.75° only after about 6.7 s. The 0.703° of the 8 s run is diluted start transient, the RMSE after settling is 0.33°.                                                          |
-| No settling time in the sagittal plane above 0.25 Hz    | At 0.5 and 1 Hz the tracking error stays above the 0.75° band, so Equation 1.15 has no settling time. The lag of the loop is almost a constant time, so the error grows with the speed.                                                            |
-| Adaptation mostly raises Kp                             | At 1 Hz the last cycle RMSE falls from 1.68° to 0.35° (sagittal) and from 1.89° to 0.19° (frontal). Kp grows to 42 and 32, Ki hardly moves and Kd stays small.                                                                                            |
-| The passive real-time run equals the batch test         | Released from 30°, the sagittal arm enters the 0.75° band at 0.47 s and the frontal arm at 0.56 s. Test case C12 shows that the stepper of the real-time run gives the angles of SimulatePassive exactly.                                          |
+| Finding                                              | Detail                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Two corrections identify C and k                     | From C = 0.5 and k = 1 the free response reaches the targets (7.39 and 8.83 rad/s, ζ = 0.76) within 0.3 % after one correction and exactly after two. Sagittal C = 6.05 N m s/rad, k = 17.4 N m/rad. Frontal C = 7.23, k = 30.0.                        |
+| The literature only supports C and k                 | The targets come from published shoulder stiffness and damping values. They give a plausible order of magnitude, not a measurement of my own arm.                                                                                                       |
+| The trunk stops the frontal arm at 0°                | Released from 30°, the free frontal arm would undershoot to −0.75°, inside the trunk. With the body stop it reaches 0° after 0.43 s and rests there, because the spring and the gravity moment both vanish at 0°.                                       |
+| The shifted frontal target needs no start peak       | The cosine target of the screenshot started at 10° while the arm rests at 0°, which gave a torque of 100 N m at t = 0. The target 10 (1 − cos 2πft) starts at rest, so τ(0) = 0 and the frontal torque stays below 14.2 N m.                            |
+| The grid search must avoid the body                  | Without a rule on body contact the frontal choice would be Kp 15, Ki 0, Kd 1, whose arm rests on the trunk for 37 steps. With the rule the choice is Kp 10, Ki 5, Kd 1 (RMSE 0.537°, ts 2.17 s).                                                        |
+| No settling time in the sagittal plane above 0.25 Hz | At 0.5 and 1 Hz the tracking error leaves the 0.75° band every half cycle, so Equation 1.15 has no settling time. The lag of the loop is almost a constant time, so the error grows with the speed. The frontal plane meets the criterion up to 1 Hz.   |
+| Adaptation mostly raises Kp                          | At 1 Hz the cycle RMSE falls from 1.68° to 0.35° (sagittal) and from 0.76° to 0.26° (frontal). Kp grows to 42 and 23, Ki only moves during the frontal start, and Kd hardly changes.                                                                    |
+| The passive real-time run equals the batch test      | Released from 30°, the sagittal arm enters the 0.75° band at 0.47 s and the frontal arm reaches the trunk at 0.43 s. Test cases C12 and C13 show that the stepper of the real-time run gives the angles of SimulatePassive exactly, body stop included. |
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 
 ## Program
 
-| Unit                                                                     | Role                                                                                                                            |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| [`ShoulderModel.pas`](Program/ShoulderModel.pas)                         | Numerical unit without UI: arm, RKN step, passive test and identification, PID loop with adaptation, grid search, TTrackStepper |
-| [`ArmView.pas`](Program/ArmView.pas)                                     | OpenGL arm with humeral head, elbow, palm, fingers and thumb, joint axes, angle arcs, planes, labels and HUD                    |
-| [`Unit1.pas`](Program/Unit1.pas) / `.dfm`                                | Main form: 3D column with the real-time runs, four tabs, message log, export                                                    |
-| [`Unit2.pas`](Program/Unit2.pas) / `.dfm`                                | Equation sheet (LaTeX sheet stored in the form, used equations in yellow)                                                       |
-| [`FigureViewer.pas`](Program/FigureViewer.pas) / `.dfm`                  | Reference figures of the handout and the controller lecture                                                                     |
-| [`Verification/TestShoulder.dpr`](Program/Verification/TestShoulder.dpr) | FPC test of the numerical unit, run by CI (exit code = failed checks), with `crosscheck.py` as independent RK4 reference        |
+| Unit                                                                     | Role                                                                                                                                       |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`ShoulderModel.pas`](Program/ShoulderModel.pas)                         | Numerical unit without UI: arm, RKN step, body stop, passive test and identification, PID loop with adaptation, grid search, TTrackStepper |
+| [`ArmView.pas`](Program/ArmView.pas)                                     | OpenGL arm with humeral head, elbow, palm, fingers and thumb, joint axes, angle arcs, planes, labels, HUD and a see-through trunk          |
+| [`Unit1.pas`](Program/Unit1.pas) / `.dfm`                                | Main form: 3D column with the real-time runs, four tabs, message log, export                                                               |
+| [`Unit2.pas`](Program/Unit2.pas) / `.dfm`                                | Equation sheet (LaTeX sheet stored in the form, used equations in yellow, numbers flush right)                                             |
+| [`FigureViewer.pas`](Program/FigureViewer.pas) / `.dfm`                  | Reference figures of the handout and the controller lecture                                                                                |
+| [`Verification/TestShoulder.dpr`](Program/Verification/TestShoulder.dpr) | FPC test of the numerical unit, run by CI (exit code = failed checks), with `crosscheck.py` as independent RK4 reference                   |
 
-| Part                          | Controls                                                                                         | Shows                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| 3D column (always visible)    | planes of the run (sagittal only, frontal only, both), Start active, Start passive, Stop, Replay, Pause, adaptation, target arm, planes, labels, camera | the left arm in the chosen planes, target arm, time and run state |
-| Tab 1, Model and Passive Test | subject, segment table, release angle, C and k, Identify                                         | arm parameters, free response, iterations of C and k                        |
-| Tab 2, PID Tracking           | reference, gains, settings, grid search                                                          | flexion, abduction, joint torque, error with running RMSE, performance card |
-| Tab 3, Speed and Adaptation   | speed sweep, adaptation mode, rates, bounds                                                      | RMSE per speed, RMSE and gains per cycle, target and realized angle         |
-| Tab 4, Phase Plots            |                                                                                                  | transversal phase angle and phase plane of both planes                      |
+| Part                          | Controls                                                                                                                                                                  | Shows                                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 3D column (always visible)    | planes of the run (sagittal only, frontal only, both), Start active, Start passive, Stop, Replay, Pause, adaptation, target arm, planes, labels, see-through body, camera | the left arm in the chosen planes, hanging 1.3 cm clear of the trunk at 0°, target arm, time and run state |
+| Tab 1, Model and Passive Test | subject, segment table, release angle (above 0° for the frontal plane), C and k, Identify                                                                                 | arm parameters, free response, iterations of C and k                                                       |
+| Tab 2, PID Tracking           | reference (frontal amplitude positive), gains, settings, grid search                                                                                                      | flexion, abduction, joint torque, error with running RMSE, performance card                                |
+| Tab 3, Speed and Adaptation   | speed sweep, adaptation mode, rates, bounds                                                                                                                               | RMSE per speed, RMSE and gains per cycle, target and realized angle                                        |
+| Tab 4, Phase Plots            |                                                                                                                                                                           | transversal phase angle and phase plane of both planes                                                     |
 
 Keyboard and mouse. F1 opens the equation sheet. F2 opens the reference figure of the active tab. Over a chart the wheel zooms, a drag pans, and a double click restores the view. Esc closes the equation sheet and the figure window.
 
@@ -138,26 +149,26 @@ The purple **Ref. figures** button of the toolbar, the same button on the equati
 
 PID tracking at 0.25 Hz, 8 s, h = 1 ms, band 0.75°.
 
-| Plane    | Kp, Ki, Kd   | RMSE (deg) | RMSE after ts (deg) | ts (s) | max torque (N m)        |
-| -------- | ------------ | ---------- | ------------------- | ------ | ----------------------- |
-| Sagittal | 10, 40, 0.1  | 0.400      | 0.389               | 0.089  | 15.3                    |
-| Frontal  | 10, 20, 0.25 | 0.703      | 0.331               | 0.148  | 100.2 (8.0 after 0.1 s) |
+| Plane    | Kp, Ki, Kd  | RMSE (deg) | RMSE after ts (deg) | ts (s) | max torque (N m) |
+| -------- | ----------- | ---------- | ------------------- | ------ | ---------------- |
+| Sagittal | 10, 40, 0.1 | 0.400      | 0.389               | 0.089  | 15.3             |
+| Frontal  | 10, 5, 1    | 0.537      | 0.474               | 2.168  | 14.1             |
 
 Other speeds with the same gains.
 
 | f (Hz) | RMSE sagittal (deg) | RMSE frontal (deg) |
 | ------ | ------------------- | ------------------ |
-| 0.10   | 0.163               | 0.642              |
-| 0.25   | 0.400               | 0.703              |
-| 0.50   | 0.722               | 0.775              |
-| 1.00   | 1.324               | 0.870              |
+| 0.10   | 0.163               | 0.396              |
+| 0.25   | 0.400               | 0.537              |
+| 0.50   | 0.722               | 0.554              |
+| 1.00   | 1.324               | 0.571              |
 
 Adaptation at 1 Hz, 20 s, per cycle.
 
 | Plane    | End Kp, Ki, Kd      | First cycle RMSE (deg) | Last cycle RMSE (deg) |
 | -------- | ------------------- | ---------------------- | --------------------- |
 | Sagittal | 41.81, 40.02, 0.140 | 1.678                  | 0.345                 |
-| Frontal  | 31.93, 20.02, 0.001 | 1.894                  | 0.191                 |
+| Frontal  | 22.95, 7.29, 1.003  | 0.763                  | 0.259                 |
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 
@@ -175,12 +186,12 @@ diff --strip-trailing-cr TestShoulder_output.txt actual.txt
 python crosscheck.py actual.txt
 ```
 
-The report is built from Markdown by `Report/source/build_report.py` into the Word file of `Report/`.
+The first version of the report was built from Markdown by `Report/source/build_report.py`. Since then the Word file of `Report/` is the master copy, edited by hand, and revisions are patched into it by scripts such as `Report/source/revisions/rev2_patch.py`.
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 
 ## Notes and issues
 
-The changes of every session are in [CHANGELOG.md](../CHANGELOG.md) and the problems with their resolution in [ISSUES.md](../ISSUES.md), mainly ISS-111 (3D view at the root and real-time run) and ISS-112 (passive real-time run, running RMSE, reference figures, report fixes).
+The changes of every session are in [CHANGELOG.md](../CHANGELOG.md) and the problems with their resolution in [ISSUES.md](../ISSUES.md), mainly ISS-111 (3D view at the root and real-time run), ISS-112 (passive real-time run, running RMSE, reference figures, report fixes) and ISS-116 (lecturer revision: body stop at 0° of abduction, shifted frontal target, see-through trunk, equation numbers flush right).
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>

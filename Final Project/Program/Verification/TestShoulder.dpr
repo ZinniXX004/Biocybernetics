@@ -20,8 +20,9 @@ program TestShoulder;
     C8  other movement speeds 0.1, 0.25, 0.5, 1.0 Hz (Problem 4)
     C9  per-cycle gain adaptation at 1 Hz (Problem 4)
     C10 scaling: another table with C, k and gains scaled by the mass ratio
-    C11 torque limit
+    C11 torque limit of 10 N m saturates the frontal loop
     C12 TTrackStepper sample by sample (real-time mode) equals SimulateTracking
+    C13 frontal reference A (1 - cos) and the body stop at 0 deg (ISS-116)
 }
 
 {$IFDEF FPC}{$MODE DELPHI}{$ENDIF}
@@ -118,9 +119,7 @@ var
   LTheta, LOmega, LE0, LDrift, LRef, LErr1, LErr2: Double;
   LI: Integer;
 begin
-  LPas.C := 0.0;
-  LPas.K := 0.0;
-  LPas.Theta0Deg := 0.0;
+  LPas := MakePassive(0.0, 0.0, 0.0, False, 0.0);
   LTheta := DegToRad(30.0);
   LOmega := 0.0;
   LE0 := TotalEnergy(GArm, LTheta, LOmega);
@@ -217,6 +216,10 @@ begin
     Check('C5 ' + C_PLANE_NAMES[LPlane] + ' iterations at most 6', Length(LRes.Steps) <= 6,
       Length(LRes.Steps));
     GPas[LPlane] := LRes.Passive;
+    { the program runs every later test with the body stop of the plane
+      (frontal only, ISS-116); the identification itself runs without it }
+    GPas[LPlane].HasStop := PlaneHasBodyStop(LPlane);
+    GPas[LPlane].StopDeg := 0.0;
     WriteCsv('passive_' + LowerCase(C_PLANE_NAMES[LPlane]), LRes.Response);
   end;
 end;
@@ -265,9 +268,13 @@ begin
       LRes.Metrics.SettlingTime);
     WriteCsv('track_' + LowerCase(C_PLANE_NAMES[LPlane]) + '_025', LRes.Response);
     if LPlane = plFrontal then
-      Check('C7 frontal tau(0) = Kp e(0) + Ki e(0) dt (no derivative kick)',
-        Abs(LRes.Response.Tau[0] - (LG.Kp * 10.0 + LG.Ki * 10.0 * 1.0e-3)) < 1.0e-9,
+    begin
+      { ISS-116: r = 10 (1 - cos) starts at the rest angle, so e(0) = 0 and
+        there is no torque step at t = 0 }
+      Check('C7 frontal tau(0) = 0 (reference starts at rest)', Abs(LRes.Response.Tau[0]) < 1.0e-12,
         LRes.Response.Tau[0]);
+      Writeln('C7 frontal steps on the body stop: ', LRes.Metrics.ContactSteps);
+    end;
   end;
 end;
 
@@ -365,13 +372,18 @@ var
   LSet: TSimSettings;
   LRes: TTrackResult;
 begin
+  { ISS-116: the frontal run without the start step needs at most 14.1 N m,
+    so a limit of 30 N m is never reached. 10 N m lies below the torque
+    that holds the arm at 20 deg and saturates the loop. }
   LSet := DefaultSettings;
-  LSet.TauLimit := 30.0;
+  LSet.TauLimit := 10.0;
   SimulateTracking(GArm, GPas[plFrontal], DefaultReference(plFrontal), DefaultGains(plFrontal),
     LSet, DefaultAdaptSettings, LRes);
-  Writeln('C11 frontal 0.25 Hz with |tau| <= 30 N m: RMSE = ', F6(LRes.Metrics.RMSE),
+  Writeln('C11 frontal 0.25 Hz with |tau| <= 10 N m: RMSE = ', F6(LRes.Metrics.RMSE),
     ' deg, ts = ', F4(LRes.Metrics.SettlingTime), ' s, max |tau| = ', F4(LRes.Metrics.MaxAbsTau), ' N m');
-  Check('C11 torque within the limit', LRes.Metrics.MaxAbsTau <= 30.0 + 1.0e-12, LRes.Metrics.MaxAbsTau);
+  Check('C11 torque within the limit', LRes.Metrics.MaxAbsTau <= 10.0 + 1.0e-12, LRes.Metrics.MaxAbsTau);
+  Check('C11 the limit is reached (the loop saturates)', LRes.Metrics.MaxAbsTau >= 10.0 - 1.0e-9,
+    LRes.Metrics.MaxAbsTau);
 end;
 
 { C12: the real-time run of the program steps TTrackStepper sample by
@@ -425,8 +437,8 @@ begin
       Check('C12 ' + C_PLANE_NAMES[LPlane] + ' stepper max |tau| equals SimulateTracking',
         Abs(LStep.MaxAbsTau - LRes.Metrics.MaxAbsTau) < 1.0e-12, LStep.MaxAbsTau - LRes.Metrics.MaxAbsTau);
       Check('C12 ' + C_PLANE_NAMES[LPlane] + ' stepper settling time equals SimulateTracking',
-        Abs(LStep.LastOutsideBand + LSet.Dt - LRes.Metrics.SettlingTime) < 1.0e-9,
-        LStep.LastOutsideBand + LSet.Dt - LRes.Metrics.SettlingTime);
+        Abs(Max(0.0, LStep.LastOutsideBand + LSet.Dt) - LRes.Metrics.SettlingTime) < 1.0e-9,
+        Max(0.0, LStep.LastOutsideBand + LSet.Dt) - LRes.Metrics.SettlingTime);
       Check('C12 ' + C_PLANE_NAMES[LPlane] + ' stored running RMSE equals the running RMSE of the stepper',
         (LMatched = LRes.Response.Count) and (LMaxDiff < 1.0e-12), LMaxDiff);
     finally
@@ -486,6 +498,101 @@ begin
   end;
 end;
 
+{ C13 (ISS-116): body stop and frontal reference. 0 deg is the arm just
+  clear of the trunk, a negative frontal angle would be inside the body.
+  The reference r = 10 (1 - cos(2 pi f t)) must start at 0 and stay in
+  0..20 deg; with the stop, neither the passive release nor the PID run may
+  give a frontal angle below 0; the sagittal plane has no stop. }
+procedure CaseC13;
+var
+  LRef: TReference;
+  LI, LJ, LN, LMatched: Integer;
+  LMin, LMax, LR, LMinTheta, LMaxDiff, LRMin, LRMax: Double;
+  LPasFree: TPassiveParams;
+  LSet: TSimSettings;
+  LRespStop, LRespFree: TResponse;
+  LRes: TTrackResult;
+  LStep: TTrackStepper;
+  LS: TTrackSample;
+begin
+  LRef := DefaultReference(plFrontal);
+  LMin := 1.0e9;
+  LMax := -1.0e9;
+  for LI := 0 to 4000 do
+  begin
+    LR := ReferenceDeg(LRef, LI * 1.0e-3);
+    LMin := Min(LMin, LR);
+    LMax := Max(LMax, LR);
+  end;
+  Writeln('C13 frontal reference over one period: r(0) = ', F6(ReferenceDeg(LRef, 0.0)), ' deg, min = ',
+    F6(LMin), ' deg, max = ', F6(LMax), ' deg');
+  Check('C13 frontal reference starts at 0 deg', Abs(ReferenceDeg(LRef, 0.0)) < 1.0e-12, ReferenceDeg(LRef, 0.0));
+  Check('C13 frontal reference never below 0 deg', LMin >= -1.0e-12, LMin);
+  Check('C13 frontal reference peak 20 deg', Abs(LMax - 20.0) < 1.0e-9, LMax);
+  ReferenceRangeDeg(LRef, LRMin, LRMax);
+  Writeln('C13 ReferenceRangeDeg frontal: ', F6(LRMin), ' .. ', F6(LRMax), ' deg');
+  Check('C13 ReferenceRangeDeg matches the sampled range', (Abs(LRMin - LMin) < 1.0e-9) and
+    (Abs(LRMax - LMax) < 1.0e-9), Max(Abs(LRMin - LMin), Abs(LRMax - LMax)));
+  Check('C13 stop only in the frontal plane', PlaneHasBodyStop(plFrontal) and not PlaneHasBodyStop(plSagittal),
+    Ord(PlaneHasBodyStop(plSagittal)));
+
+  { passive release from 30 deg with and without the stop }
+  LSet := DefaultSettings;
+  LSet.TEnd := 6.0;
+  LPasFree := GPas[plFrontal];
+  LPasFree.HasStop := False;
+  SimulatePassive(GArm, LPasFree, 30.0, 0.0, LSet, LRespFree);
+  SimulatePassive(GArm, GPas[plFrontal], 30.0, 0.0, LSet, LRespStop);
+  LMin := 1.0e9;
+  LMinTheta := 1.0e9;
+  for LI := 0 to LRespFree.Count - 1 do
+    LMin := Min(LMin, LRespFree.ThetaDeg[LI]);
+  for LI := 0 to LRespStop.Count - 1 do
+    LMinTheta := Min(LMinTheta, LRespStop.ThetaDeg[LI]);
+  Writeln('C13 frontal passive release 30 deg: lowest angle without stop = ', F6(LMin),
+    ' deg, with stop = ', F6(LMinTheta), ' deg, steps on the stop = ', LRespStop.Contacts,
+    ', theta(6 s) = ', F6(LRespStop.ThetaDeg[LRespStop.Count - 1]), ' deg');
+  Check('C13 free frontal release dips below 0 deg (the case the stop exists for)', LMin < 0.0, LMin);
+  Check('C13 frontal release with stop never below 0 deg', LMinTheta >= 0.0, LMinTheta);
+  Check('C13 the stop was reached', LRespStop.Contacts > 0, LRespStop.Contacts);
+
+  { the stepper of the real-time run gives the same stopped release }
+  LStep := TTrackStepper.Create(GArm, GPas[plFrontal], DefaultReference(plFrontal), DefaultGains(plFrontal),
+    LSet, DefaultAdaptSettings);
+  try
+    LStep.SetPassive(30.0);
+    LN := Round(LSet.TEnd / LSet.Dt);
+    LMaxDiff := 0.0;
+    LJ := 0;
+    LMatched := 0;
+    for LI := 0 to LN do
+    begin
+      LStep.Step(LI < LN, LS);
+      while (LJ < LRespStop.Count) and (LRespStop.T[LJ] < LS.T - 0.5 * LSet.Dt) do
+        Inc(LJ);
+      if (LJ < LRespStop.Count) and (Abs(LRespStop.T[LJ] - LS.T) < 0.5 * LSet.Dt) then
+      begin
+        LMaxDiff := Max(LMaxDiff, Abs(LRespStop.ThetaDeg[LJ] - LS.ThetaDeg));
+        Inc(LMatched);
+      end;
+    end;
+    Check('C13 passive stepper with stop equals SimulatePassive',
+      (LMatched = LRespStop.Count) and (LMaxDiff < 1.0e-12) and (LStep.Contacts = LRespStop.Contacts), LMaxDiff);
+  finally
+    LStep.Free;
+  end;
+
+  { PID tracking 0.25 Hz: the frontal angle never goes below the stop }
+  SimulateTracking(GArm, GPas[plFrontal], DefaultReference(plFrontal), DefaultGains(plFrontal), DefaultSettings,
+    DefaultAdaptSettings, LRes);
+  LMinTheta := 1.0e9;
+  for LI := 0 to LRes.Response.Count - 1 do
+    LMinTheta := Min(LMinTheta, LRes.Response.ThetaDeg[LI]);
+  Writeln('C13 frontal tracking 0.25 Hz: lowest stored angle = ', F6(LMinTheta), ' deg, steps on the stop = ',
+    LRes.Metrics.ContactSteps);
+  Check('C13 frontal tracking never below 0 deg', LMinTheta >= 0.0, LMinTheta);
+end;
+
 var
   LI: Integer;
 begin
@@ -505,6 +612,7 @@ begin
   CaseC10;
   CaseC11;
   CaseC12;
+  CaseC13;
   Writeln('Failures: ', GFailures);
   Halt(GFailures);
 end.

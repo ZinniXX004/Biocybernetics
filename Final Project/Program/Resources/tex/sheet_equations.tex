@@ -8,23 +8,22 @@
 \definecolor{ink}{HTML}{1A1A1A}
 \definecolor{note}{HTML}{455A64}
 \newcommand{\used}[1]{\colorbox{hl}{$\displaystyle #1$}}
-\newcommand{\eqn}[1]{\quad\text{(#1)}}
+% equation numbers sit flush right (\tag in gather*), the equations stay centred
+\newcommand{\eqn}[1]{\tag{#1}}
 \setlength{\parindent}{0pt}
 \begin{document}
 \color{ink}
 {\large\textbf{Shoulder joint movement model: derivation and equations}}\\[2pt]
-{\small Yellow = equations used by the program. Numbers in brackets are the equation numbers of the report.}
+{\small Yellow = equations used by the program. The numbers on the right are the equation numbers of the report.}
 
 \medskip
 \textbf{1. Arm as one uniform rod} (handout, segment tables, BW in kg, BH in m)
-\[
-\used{m=\frac{(p_{ua}+p_{la}+p_{h})\,BW}{100}}\eqn{1.1}\qquad
-\used{l=\frac{(17.20+15.70+5.75)\,BH}{100}}\eqn{1.2}
-\]
-\[
-\used{I_g=\frac{m\,l^2}{12}}\eqn{1.3}\qquad
+\begin{gather*}
+\used{m=\frac{(p_{ua}+p_{la}+p_{h})\,BW}{100}}\eqn{1.1}\\
+\used{l=\frac{(17.20+15.70+5.75)\,BH}{100}}\eqn{1.2}\\
+\used{I_g=\frac{m\,l^2}{12}}\eqn{1.3}\\
 \used{I_o=I_g+m\left(\frac{l}{2}\right)^2=\frac{m\,l^2}{12}+\frac{m\,l^2}{4}=\frac{m\,l^2}{3}}\eqn{1.4}
-\]
+\end{gather*}
 {\small\color{note} Dempster: $p_{ua}+p_{la}+p_h=2.8+1.6+0.6=5.0\,\%$, so $m=3.70$ kg, $l=0.6609$ m, $I_o=0.5387$ kg\,m$^2$ for BW $=74$ kg, BH $=171$ cm.}
 
 \medskip
@@ -32,95 +31,82 @@
 
 Centre of mass: $x_G=\tfrac{l}{2}\sin\theta,\ y_G=-\tfrac{l}{2}\cos\theta$, so
 $\dot x_G^2+\dot y_G^2=\tfrac{l^2}{4}\dot\theta^2$. With rotation about $G$ added:
-\[
-T=\tfrac12 m\,\tfrac{l^2}{4}\dot\theta^2+\tfrac12 I_g\dot\theta^2=\tfrac12 I_o\dot\theta^2\eqn{1.5}\qquad
-V=m\,g\,\tfrac{l}{2}\,(1-\cos\theta)\eqn{1.6}
-\]
-\[
+\begin{gather*}
+T=\tfrac12 m\,\tfrac{l^2}{4}\dot\theta^2+\tfrac12 I_g\dot\theta^2=\tfrac12 I_o\dot\theta^2\eqn{1.5}\\
+V=m\,g\,\tfrac{l}{2}\,(1-\cos\theta)\eqn{1.6}\\
 L=T-V=\tfrac12 I_o\dot\theta^2-m\,g\,\tfrac{l}{2}(1-\cos\theta),\qquad
 \frac{d}{dt}\frac{\partial L}{\partial\dot\theta}-\frac{\partial L}{\partial\theta}=Q,\qquad
-Q=\tau-C\dot\theta-k(\theta-\theta_0)\eqn{1.7}
-\]
-\[
+Q=\tau-C\dot\theta-k(\theta-\theta_0)\eqn{1.7}\\
 \frac{\partial L}{\partial\dot\theta}=I_o\dot\theta,\quad
 \frac{d}{dt}\frac{\partial L}{\partial\dot\theta}=I_o\ddot\theta,\quad
-\frac{\partial L}{\partial\theta}=-m\,g\,\tfrac{l}{2}\sin\theta
-\ \Rightarrow\
-\used{I_o\ddot\theta=\tau-m\,g\,\tfrac{l}{2}\sin\theta-C\dot\theta-k(\theta-\theta_0)}\eqn{1.8}
-\]
-{\small\color{note} $\tau$: active joint torque (PID output), $C\dot\theta$ and $k(\theta-\theta_0)$: passive joint torque, $\theta_0=0$ (hanging arm at rest).}
+\frac{\partial L}{\partial\theta}=-m\,g\,\tfrac{l}{2}\sin\theta\\
+\Rightarrow\ \used{I_o\ddot\theta=\tau-m\,g\,\tfrac{l}{2}\sin\theta-C\dot\theta-k(\theta-\theta_0)}\eqn{1.8}\\
+\used{\text{frontal plane only: if }\theta<0\text{ then }\theta=0,\ \dot\theta=\max(\dot\theta,0)}\quad\text{(body stop after every step)}
+\end{gather*}
+{\small\color{note} $\tau$: active joint torque (PID output), $C\dot\theta$ and $k(\theta-\theta_0)$: passive joint torque, $\theta_0=0$ (hanging arm at rest). Abduction $0^\circ$ is the arm just clear of the trunk and negative abduction would enter the trunk, so the frontal arm meets a rigid, inelastic stop at $0^\circ$. Flexion is positive forwards and extension negative; the sagittal plane has no stop. The identification of Section 3 runs without the stop.}
 
 \medskip
 \textbf{3. Passive movement test} ($\tau=0$, release from $\theta(0)=30^\circ$, $\dot\theta(0)=0$)
 
 Linearised about the rest position ($\sin\theta\approx\theta$):
-\[
+\begin{gather*}
 I_o\ddot\theta+C\dot\theta+\left(k+m\,g\,\tfrac{l}{2}\right)\theta=0
 \ \Rightarrow\
 \used{\omega_n^2=\frac{k+m\,g\,l/2}{I_o}},\quad
 \used{2\zeta\omega_n=\frac{C}{I_o}}\eqn{1.9}
-\]
+\end{gather*}
 Measurement from the simulated response (crossings of the rest angle $z_0,z_1,z_2$, extrema $x_1,x_2$ between them):
-\[
+\begin{gather*}
 \used{T_d=t_{z_2}-t_{z_0}},\quad
 \used{\delta=\ln\frac{x_1}{x_2}},\quad
 \used{\zeta=\frac{\delta}{\sqrt{\pi^2+\delta^2}}},\quad
 \used{\omega_n=\frac{2\pi/T_d}{\sqrt{1-\zeta^2}}}\eqn{1.10}
-\]
+\end{gather*}
 Iteration towards the targets $\omega_t=\sqrt{(k_{lit}+m g l/2)/I_o}$ and $\zeta_t$ (stop when both relative errors $<10^{-3}$):
-\[
+\begin{gather*}
 \used{k_{j+1}=k_j+I_o\left(\omega_t^2-\omega_{n,j}^2\right)},\qquad
 \used{C_{j+1}=C_j+2I_o\left(\zeta_t\omega_t-\zeta_j\omega_{n,j}\right)}\eqn{1.11}
-\]
+\end{gather*}
 {\small\color{note} Targets (literature support only, report Section 2.2.2): sagittal $k_{lit}=17.4$ N\,m/rad, frontal $k_{lit}=30$ N\,m/rad, $\zeta_t=0.76$ in both planes.}
 
 \medskip
 \textbf{4. Integration} (Runge-Kutta-Nystroem of the lecture, step $h$, $\tau$ held over the step, $f=\ddot\theta$ of Equation 1.8)
-\[
+\begin{gather*}
 \used{k_1=\tfrac{h}{2}f(\theta,\dot\theta)},\ \
 \used{k_2=\tfrac{h}{2}f\!\left(\theta+\tfrac{h}{2}(\dot\theta+\tfrac{k_1}{2}),\dot\theta+k_1\right)},\ \
-\used{k_3=\tfrac{h}{2}f\!\left(\theta+\tfrac{h}{2}(\dot\theta+\tfrac{k_1}{2}),\dot\theta+k_2\right)}
-\]
-\[
+\used{k_3=\tfrac{h}{2}f\!\left(\theta+\tfrac{h}{2}(\dot\theta+\tfrac{k_1}{2}),\dot\theta+k_2\right)}\\
 \used{k_4=\tfrac{h}{2}f\!\left(\theta+h(\dot\theta+k_3),\dot\theta+2k_3\right)},\quad
 \used{\theta_{n+1}=\theta_n+h\left(\dot\theta_n+\tfrac{k_1+k_2+k_3}{3}\right)},\quad
 \used{\dot\theta_{n+1}=\dot\theta_n+\tfrac{k_1+2k_2+2k_3+k_4}{3}}\eqn{1.12}
-\]
+\end{gather*}
 
 \medskip
 \textbf{5. Reference and PID control} (angles in degrees, $\tau$ in N\,m)
-\[
+\begin{gather*}
 \used{r_{sag}(t)=A_{sag}\sin(2\pi f t)},\quad
-\used{r_{fro}(t)=A_{fro}\cos(2\pi f t)},\quad
-\dot r_{\max}=2\pi f A\eqn{1.13}
-\]
-\[
+\used{r_{fro}(t)=A_{fro}\bigl(1-\cos(2\pi f t)\bigr)\in[0,\,2A_{fro}]},\quad
+\dot r_{\max}=2\pi f A\eqn{1.13}\\
 \used{e_n=r_n-\theta_n},\quad
 \used{I_n=I_{n-1}+e_n h},\quad
 \used{D_n=\frac{e_n-e_{n-1}}{h}\ (e_{-1}=e_0)},\quad
-\used{\tau_n=K_pe_n+K_iI_n+K_dD_n}\eqn{1.14}
-\]
-\[
+\used{\tau_n=K_pe_n+K_iI_n+K_dD_n}\eqn{1.14}\\
 \used{\text{RMSE}=\sqrt{\frac1N\sum_{n=1}^{N}e_n^2}}<0.75^\circ,\qquad
 \used{t_s=\min\{t:\ |e(t')|\le\varepsilon\ \ \forall\,t'\ge t\}},\ \ \varepsilon=0.75^\circ\eqn{1.15}
-\]
+\end{gather*}
+{\small\color{note} The handout screenshot shows $10\cos(2\pi f t)$, which reaches $-10^\circ$, inside the trunk. The same $20^\circ$ swing is shifted to $0$ to $20^\circ$ with $A_{fro}=10^\circ$. It also starts at the rest angle, so $e(0)=0$ and the start has no torque peak.}
 
 \medskip
 \textbf{6. Adaptation of the controller parameters} ($p\in\{K_p,K_i,K_d\}$, update after every reference cycle of $N$ samples)
-\[
+\begin{gather*}
 \used{p_{c+1}=p_c-\eta_p\frac{\partial V}{\partial p}},\qquad
-\used{V=\frac{1}{2N}\sum_{n\in c}e_n^2}\ \ \Big(\text{handout } V=\tfrac12\sum e^2 \text{ divided by } N\Big)\eqn{1.16}
-\]
-\[
+\used{V=\frac{1}{2N}\sum_{n\in c}e_n^2}\ \ \Big(\text{handout } V=\tfrac12\sum e^2 \text{ divided by } N\Big)\eqn{1.16}\\
 \frac{\partial V}{\partial p}=\frac1N\sum e_n\frac{\partial e_n}{\partial p}
 =-\frac1N\sum e_n\frac{\partial\theta_n}{\partial\tau}\frac{\partial\tau_n}{\partial p},\qquad
-\frac{\partial\theta}{\partial\tau}\approx\text{positive constant (absorbed in }\eta_p)
-\]
-\[
+\frac{\partial\theta}{\partial\tau}\approx\text{positive constant (absorbed in }\eta_p)\\
 \used{\frac{\partial V}{\partial K_p}\approx-\overline{e\,e}},\quad
 \used{\frac{\partial V}{\partial K_i}\approx-\overline{e\,I}},\quad
 \used{\frac{\partial V}{\partial K_d}\approx-\overline{e\,D}},\qquad
 p\ \text{limited to}\ [p_{\min},p_{\max}]\eqn{1.17}
-\]
+\end{gather*}
 {\small\color{note} $\overline{e\,e}\ge0$, so $K_p$ can only grow: the learning rate and the upper bound are needed (ISS-066).}
 \end{document}

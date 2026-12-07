@@ -6,6 +6,48 @@ assignment. Issue identifiers (`ISS-xxx`) refer to [ISSUES.md](ISSUES.md).
 
 ## [Unreleased]
 
+### 2026-12-06 - Final Project: lecturer revision (ISS-116)
+
+#### Changed
+
+- `Program/ShoulderModel.pas`: rigid, inelastic body stop at 0° for the
+  frontal plane (`ApplyBodyStop`, `PlaneHasBodyStop`, `MakePassive`,
+  `HasStop` and `StopDeg` of `TPassiveParams`), applied after every RKN step
+  of the passive test and the tracking loop and counted as contact steps;
+  the identification runs without it. New reference kind `rkOneMinusCos`,
+  r = A (1 − cos 2πft), default frontal target 0 to 20°. New
+  `ReferenceRangeDeg`. Grid search rejects gain sets with body contact;
+  frontal default gains 10, 5, 1.
+- `Program/Unit1.pas`, `Unit1.dfm` (generated): stop set in `ReadPassive`,
+  `CheckRelease` refuses a negative frontal release, `ReadReference`
+  refuses a negative frontal amplitude, contact steps in the log, passive
+  ωn and ζ measured without the stop. New check box "See-through body"; root
+  control panel 20 px taller. Frontal gain edits 10, 5, 1; hints of the
+  release angle, the frontal amplitude and the phase plot help follow the
+  new reference.
+- `Program/ArmView.pas`: shoulder joint at x = 21 cm and a 30 cm trunk, so
+  the hanging arm is 1.3 cm clear of the body at 0°; `TArmScene.
+TransparentBody` draws trunk, head and right arm see-through after the
+  arm.
+- `Program/Resources/tex/sheet_equations.tex`, `sheet_equations.png`,
+  `Unit2.dfm`: equation numbers flush right, body stop row under Eq. 1.8,
+  Eq. 1.13 with the shifted frontal target.
+- `Program/Verification`: C11 with a 10 N m limit that saturates, new C13
+  (reference range, body stop, release, stepper, tracking); `crosscheck.py`
+  with the new reference and the stop (19 numbers); golden output
+  regenerated.
+- Report (Word master, patched by `Report/source/revisions/rev2_patch.py`):
+  equation numbers flush right in borderless tables, Section 1.3 as a
+  step-by-step derivation with the body stop, Section 1.6 and Eq. 1.13,
+  every frontal number and Table 2.9 recomputed, data figures 2.5, 2.7,
+  2.9, 2.10 regenerated, listings renumbered and seven listings added.
+  `Report/source/figdata.dpr` and `figs.py` produce the new data and
+  figures. `docs/img/track.png` and the Final Project README follow.
+
+#### Pending
+
+- Rebuild in Delphi 13 CE, new screenshots for Figures 2.2, 2.3, 2.4, 2.6,
+  2.8 and 2.11 to 2.15, PDF export of the report.
 ### 2026-12-02 - Final Project: exit error after the reference figure window (ISS-114)
 
 #### Fixed

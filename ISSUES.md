@@ -114,6 +114,7 @@ confirmation** (requires the lecturer or my own check).
 | ISS-110 | A1 / UI, copyright    | Figures of the problem material were not shown in the program, and lecturer material is not redistributed | Resolved           |
 | ISS-114 | A1, A4, FP / UI        | "Invalid pointer operation" on EXIT or the X button after the reference figure window was opened | Resolved (A1, A4, FP) |
 | ISS-115 | A5 / UI, copyright    | Figures of the problem sheet and the lectures were not shown in the program, and lecturer material is not redistributed | Resolved           |
+| ISS-116 | FP / model, UI, report | Lecturer revision: 0° abduction must not touch the trunk (negative = inside the body), frontal target reached −10°, trunk hid the arm, equation numbers not flush right | Resolved (rebuild and screenshots pending) |
 
 ---
 
@@ -1928,3 +1929,64 @@ moment, and never rewrites entries of the other session.
 - **Status:** resolved in the sources, waiting for the rebuild in Delphi 13,
   the exit test and the PDF export of the report. The screenshots of the
   report still show the header without the new button.
+### ISS-116 - Final Project: lecturer revision (body at 0° of abduction, frontal target, see-through trunk, equation numbers)
+
+- **Revision notes (2026-12-06):** 0° of abduction must not press the arm
+  into the body; touching the body is a negative angle, so the arm never
+  passes through the trunk and the passive rest position lies just clear of
+  it. The body in the 3D view should be transparent, because the active and
+  the passive swing go behind it. For every report with derivations the
+  equation numbers must be flush right while the equation stays centred,
+  and a derivation should read like a worked answer on paper.
+- **Findings:** at 0° the 3D arm overlapped the trunk by about 2.7 cm
+  (shoulder at x = 19 cm, chest 34 cm wide). The frontal reference of the
+  lecturer screenshot, 10 cos(2πft), reaches −10° in every cycle, 10° into
+  the trunk by the lecturer's own convention, and its step at t = 0 caused
+  the 100 N m start torque. The free frontal release undershoots to −0.75°.
+  Nothing in the model kept the frontal arm out of the trunk. Extension
+  (negative flexion) is hidden behind the opaque trunk in the front view.
+- **Resolution, model (`ShoulderModel.pas`):** `TPassiveParams` has
+  `HasStop` and `StopDeg`; `ApplyBodyStop` runs after every RKN step of
+  `SimulatePassive` and `TTrackStepper.Step` and clamps θ < 0 to 0 with
+  θ̇ = max(θ̇, 0) (rigid, inelastic). `PlaneHasBodyStop` gives the stop to
+  the frontal plane only; `IdentifyPassive` runs without it, because the
+  measurement needs the free swing. Contact steps are counted
+  (`TResponse.Contacts`, `TTrackMetrics.ContactSteps`). New reference kind
+  `rkOneMinusCos`: r = A (1 − cos 2πft), 0 to 2A, default A = 10° (same
+  20° swing as the screenshot, starts at rest). `ReferenceRangeDeg` gives
+  the range of a reference. `GridSearchGains` also requires zero contact
+  steps; the frontal default gains become Kp 10, Ki 5, Kd 1 (without the
+  rule the choice would be Kp 15, Ki 0, Kd 1 with 37 contact steps).
+- **Resolution, program (`Unit1.pas`, `ArmView.pas`, forms):** `ReadPassive`
+  sets the stop; `CheckRelease` refuses a negative frontal release angle;
+  `ReadReference` refuses a negative frontal amplitude and warns from the
+  range; contact steps are logged for batch and real-time runs; the passive
+  test measures ωn and ζ on the same release without the stop. The trunk is
+  30 cm wide and the shoulder joint sits at x = 21 cm, so the hanging arm is
+  1.3 cm clear of the trunk at 0°. New check box "See-through body"
+  (`cbTransparentBody`, on by default): trunk, head and right arm are drawn
+  after the arm with alpha 0.30, without depth writes and with back-face
+  culling. Root panel 20 px taller for the new row. Hints and the phase
+  plot help text follow the new reference. Equation sheet: numbers flush
+  right (`\tag` in `gather*`), body stop row under Eq. 1.8, new Eq. 1.13.
+- **Resolution, tests:** C11 now uses a torque limit of 10 N m (30 N m is
+  never reached without the start step) and checks that the loop saturates;
+  new C13 checks the reference range, the stop only in the frontal plane,
+  the release with and without the stop, stepper equal to `SimulatePassive`
+  with the stop, and tracking never below 0°. `crosscheck.py` models the
+  new reference and the stop and compares 19 numbers. Golden output
+  regenerated.
+- **Resolution, report:** patched in place by
+  `Report/source/revisions/rev2_patch.py` (the Word file stays the master):
+  all 17 numbered equations in borderless three-column tables (centred
+  equation, number flush right); Section 1.3 rewritten as a step-by-step
+  derivation with the body stop; Section 1.6 and Eq. 1.13 with the shifted
+  target; all frontal numbers, Tables 2.1, 2.2, 2.4 to 2.9 (Table 2.9
+  recomputed as Sag-Front batch runs of 8 s with the default gains), the
+  data figures 2.5, 2.7, 2.9 and 2.10, Section 2.4 and Chapter III; every
+  listing regenerated with the new line numbers, and listings of
+  `PlaneHasBodyStop`, `ApplyBodyStop`, `DefaultReference`, `ReferenceDeg`,
+  `ReferenceRangeDeg`, `TForm1.CheckRelease` and `TArmView.Render` added.
+- **Status:** resolved in the sources, the test and the report text.
+  Waiting for the rebuild in Delphi 13, the new screenshots (Figures 2.2,
+  2.3, 2.4, 2.6, 2.8, 2.11 to 2.15) and the PDF export.

@@ -28,6 +28,14 @@ unit ArmView;
     blue rod and arc          abduction axis (z) and the abduction angle
     green and blue planes     sagittal plane (x = shoulder) and frontal
                               plane (z = 0), transparent
+    trunk, head, right arm    see-through when TransparentBody is set, so
+                              the arm stays visible behind the trunk
+
+  Abduction 0 deg is the arm hanging just clear of the trunk: the trunk is
+  30 cm wide (x = -15 to 15 cm) and the shoulder joint sits at x = 21 cm,
+  so the upper arm (4.7 cm radius) hangs about 1.3 cm away from it. Negative
+  abduction would move the arm into the trunk; the model stops it at 0 deg
+  (body stop of ShoulderModel.pas, ISS-116).
 
   The camera orbits the shoulder (yaw about y, pitch about x) and zooms.
   A small axis cross in the lower left corner turns with the camera and
@@ -53,6 +61,7 @@ type
     ShowPlanes: Boolean;
     ShowAxes: Boolean;                    { rotation axes and angle arcs }
     ShowLabels: Boolean;
+    TransparentBody: Boolean;             { trunk, head and right arm see-through (ISS-116) }
     Caption: string;                      { first line in the upper left corner }
     Info: string;                         { last line (for example the RMSEs) }
   end;
@@ -68,6 +77,8 @@ type
     FHasFont: Boolean;
     FCharW: array [0 .. 255] of Integer;   { pixel width of every character code }
     FRadScale: Double;   { radius factor of the arm parts (the target arm is thicker) }
+    FBodyAlpha: GLfloat; { opacity of the trunk, head and right arm }
+    procedure BodyColor(AR, AG, AB: GLfloat);
     function InitContext(AWnd: HWND): Boolean;
     procedure InitFont;
     procedure FreeContext;
@@ -110,7 +121,7 @@ implementation
 const
   C_FONT_COUNT = 256;      { one display list per character code 0 to 255 }
   C_FOV_DEG = 35.0;
-  C_SHOULDER_X = 19.0;     { left shoulder joint (cm) }
+  C_SHOULDER_X = 21.0;     { left shoulder joint (cm); 1.3 cm clear of the trunk at 0 deg }
   C_SHOULDER_Y = 40.0;
   C_AXIS_LEN = 16.0;       { half length of a rotation axis rod }
   C_ARC_ABD = 14.0;        { radius of the abduction arc }
@@ -128,6 +139,7 @@ const
   C_ABD: array [0 .. 2] of GLfloat = (0.35, 0.65, 1.00);
   C_TEXT: array [0 .. 2] of GLfloat = (0.92, 0.90, 0.98);
   C_TARGET_ALPHA = 0.33;
+  C_BODY_ALPHA = 0.30;     { opacity of the see-through trunk }
 
 function FmtF(AValue: Double; const AFormat: string): string;
 begin
@@ -144,6 +156,7 @@ begin
   Result.ShowPlanes := True;
   Result.ShowAxes := True;
   Result.ShowLabels := True;
+  Result.TransparentBody := True;
   Result.Caption := '';
   Result.Info := '';
 end;
@@ -152,6 +165,7 @@ constructor TArmView.Create;
 begin
   inherited Create;
   FRadScale := 1.0;
+  FBodyAlpha := 1.0;
   ResetCamera;
   SetArmLengths(171.0);
 end;
@@ -390,24 +404,30 @@ begin
 end;
 
 { Trunk, neck and head; the trunk is centred on x = 0, z = 0. }
+procedure TArmView.BodyColor(AR, AG, AB: GLfloat);
+begin
+  glColor4f(AR, AG, AB, FBodyAlpha);
+end;
+
 procedure TArmView.DrawBody;
 begin
-  glColor3f(0.36, 0.42, 0.58);
+  { widths keep the hanging left arm clear of the trunk (header comment) }
+  BodyColor(0.36, 0.42, 0.58);
   glPushMatrix;   { chest }
   glTranslatef(0, C_SHOULDER_Y - 16.0, 0);
-  DrawBox(34.0, 36.0, 18.0);
+  DrawBox(30.0, 36.0, 18.0);
   glPopMatrix;
-  glColor3f(0.31, 0.36, 0.50);
+  BodyColor(0.31, 0.36, 0.50);
   glPushMatrix;   { abdomen }
   glTranslatef(0, C_SHOULDER_Y - 47.0, 0);
-  DrawBox(29.0, 26.0, 16.0);
+  DrawBox(26.0, 26.0, 16.0);
   glPopMatrix;
-  glColor3f(0.26, 0.29, 0.40);
+  BodyColor(0.26, 0.29, 0.40);
   glPushMatrix;   { pelvis }
   glTranslatef(0, C_SHOULDER_Y - 66.0, 0);
-  DrawBox(33.0, 12.0, 17.0);
+  DrawBox(30.0, 12.0, 17.0);
   glPopMatrix;
-  glColor3f(C_SKIN[0], C_SKIN[1], C_SKIN[2]);
+  BodyColor(C_SKIN[0], C_SKIN[1], C_SKIN[2]);
   glPushMatrix;   { neck }
   glTranslatef(0, C_SHOULDER_Y + 9.0, 0);
   DrawSegment(4.8, 4.8, 7.0);
@@ -421,7 +441,7 @@ begin
   glTranslatef(0, C_SHOULDER_Y + 18.0, 9.6);
   gluCylinder(FQuadric, 1.6, 0.4, 3.0, 12, 1);
   glPopMatrix;
-  glColor3f(0.20, 0.16, 0.22);
+  BodyColor(0.20, 0.16, 0.22);
   glPushMatrix;   { eyes }
   glTranslatef(-3.2, C_SHOULDER_Y + 21.5, 8.6);
   gluSphere(FQuadric, 1.1, 10, 8);
@@ -433,7 +453,7 @@ end;
 { Right arm hanging along the trunk (not modelled, grey). }
 procedure TArmView.DrawRestingArm;
 begin
-  glColor3f(0.62, 0.60, 0.66);
+  BodyColor(0.62, 0.60, 0.66);
   glPushMatrix;
   glTranslatef(-C_SHOULDER_X, C_SHOULDER_Y, 0);
   gluSphere(FQuadric, 5.0, 24, 16);
@@ -924,13 +944,37 @@ begin
     glMaterialfv(GL_FRONT, GL_SPECULAR, @CSpecular[0]);
     glMaterialf(GL_FRONT, GL_SHININESS, 24.0);
 
-    DrawBody;
-    DrawRestingArm;
+    FBodyAlpha := 1.0;
+    if not AScene.TransparentBody then
+    begin
+      DrawBody;
+      DrawRestingArm;
+    end;
     glPushMatrix;
     glTranslatef(C_SHOULDER_X, C_SHOULDER_Y, 0);
     DrawArm(AScene.FlexDeg, AScene.AbdDeg, False);
     if AScene.ShowAxes then
       DrawAxes(AScene);
+    glPopMatrix;
+    { see-through trunk after the opaque arm and without writing depth, so
+      the arm shows through it in every view (extension behind the trunk,
+      ISS-116); back faces are culled to keep the trunk a single layer }
+    if AScene.TransparentBody then
+    begin
+      FBodyAlpha := C_BODY_ALPHA;
+      glEnable(GL_BLEND);
+      glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+      glDepthMask(GL_FALSE);
+      glEnable(GL_CULL_FACE);
+      DrawBody;
+      DrawRestingArm;
+      glDisable(GL_CULL_FACE);
+      glDepthMask(GL_TRUE);
+      glDisable(GL_BLEND);
+      FBodyAlpha := 1.0;
+    end;
+    glPushMatrix;
+    glTranslatef(C_SHOULDER_X, C_SHOULDER_Y, 0);
     { transparent parts last, without writing depth }
     if AScene.ShowTarget then
     begin

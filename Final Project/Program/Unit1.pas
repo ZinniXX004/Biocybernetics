@@ -149,6 +149,7 @@ type
     cbShowTarget: TCheckBox;
     cbShowPlanes: TCheckBox;
     cbShowLabels: TCheckBox;
+    cbTransparentBody: TCheckBox;
     lblLiveTime: TLabel;
     lblLiveInfo: TLabel;
     lblYaw: TLabel;
@@ -490,6 +491,7 @@ type
     function ReadModel: Boolean;
     function ReadSettings(out ASettings: TSimSettings): Boolean;
     function ReadPassive(APlane: TPlane; out APas: TPassiveParams): Boolean;
+    function CheckRelease(APlane: TPlane; AReleaseDeg: Double): Boolean;
     function ReadReference(APlane: TPlane; out ARef: TReference): Boolean;
     function ReadGains(APlane: TPlane; out AGains: TPIDGains): Boolean;
     function CheckRun(APlane: TPlane; const ASettings: TSimSettings; const APas: TPassiveParams;
@@ -1243,7 +1245,7 @@ end;
 function TForm1.CheckRun(APlane: TPlane; const ASettings: TSimSettings; const APas: TPassiveParams;
   const ARef: TReference): Boolean;
 var
-  LStepsPerCycle, LNeed, LAmp: Double;
+  LStepsPerCycle, LNeed, LAmp, LMin, LMax: Double;
 begin
   Result := False;
   LStepsPerCycle := 1.0 / (ARef.FrequencyHz * ASettings.Dt);
@@ -1263,7 +1265,8 @@ begin
   if ASettings.TauLimit > 0 then
   begin
     { static torque to hold the largest target angle (gravity and spring) }
-    LAmp := DegToRad(Min(Abs(ARef.AmplitudeDeg) + Abs(ARef.OffsetDeg), 90.0));
+    ReferenceRangeDeg(ARef, LMin, LMax);
+    LAmp := DegToRad(Min(Max(Abs(LMin), Abs(LMax)), 90.0));
     LNeed := FArm.GravMoment * Sin(LAmp) + APas.K * LAmp;
     if ASettings.TauLimit < LNeed then
       Warn(C_PLANE_NAMES[APlane] + ': the torque limit ' + Fmt(ASettings.TauLimit, '0.#') +
@@ -1422,6 +1425,10 @@ end;
 function TForm1.ReadPassive(APlane: TPlane; out APas: TPassiveParams): Boolean;
 begin
   APas.Theta0Deg := 0.0;
+  { 0 deg abduction is the arm just clear of the trunk; the frontal plane
+    has a rigid body stop there, the sagittal plane has none (ISS-116) }
+  APas.HasStop := PlaneHasBodyStop(APlane);
+  APas.StopDeg := 0.0;
   if APlane = plSagittal then
     Result := ReadNumber(edtCSag, 'C sagittal', 0, 1.0e4, APas.C) and
       ReadNumber(edtKSag, 'k sagittal', 0, 1.0e5, APas.K)
@@ -1441,9 +1448,19 @@ begin
   end;
 end;
 
+function TForm1.CheckRelease(APlane: TPlane; AReleaseDeg: Double): Boolean;
+begin
+  { negative abduction would start the arm inside the trunk (ISS-116) }
+  Result := not (PlaneHasBodyStop(APlane) and (AReleaseDeg < 0));
+  if not Result then
+    Fail('A negative ' + C_PLANE_SHORT[APlane] + ' angle puts the arm inside the trunk: 0 deg is the arm ' +
+      'just clear of the body and the body stops it there. Use a release angle above 0 deg for the ' +
+      C_PLANE_SHORT[APlane] + ' plane.');
+end;
+
 function TForm1.ReadReference(APlane: TPlane; out ARef: TReference): Boolean;
 var
-  LAmp, LFreq: Double;
+  LAmp, LFreq, LMin, LMax: Double;
 begin
   ARef := DefaultReference(APlane);
   if APlane = plSagittal then
@@ -1458,13 +1475,22 @@ begin
     Fail('The amplitude must not be 0 (no movement to track).');
     Exit(False);
   end;
-  if Abs(LAmp) > 90 then
-    Log('WARNING', 'An amplitude above 90 deg leaves the range where a single pendulum about a ' +
-      'fixed shoulder is a fair model (scapula and trunk move as well).');
-  if LFreq > 2 then
-    Log('WARNING', 'f = ' + Fmt(LFreq, '0.##') + ' Hz is faster than a usual voluntary arm movement.');
+  if (ARef.Kind = rkOneMinusCos) and (LAmp < 0) then
+  begin
+    Fail('The ' + C_PLANE_SHORT[APlane] + ' amplitude must be positive. The ' + C_PLANE_SHORT[APlane] +
+      ' target A (1 - cos 2 pi f t) runs from 0 to 2A deg; a negative A would drive the arm into the ' +
+      'trunk (negative abduction).');
+    Exit(False);
+  end;
   ARef.AmplitudeDeg := LAmp;
   ARef.FrequencyHz := LFreq;
+  ReferenceRangeDeg(ARef, LMin, LMax);
+  if Max(Abs(LMin), Abs(LMax)) > 90 then
+    Log('WARNING', 'The ' + C_PLANE_SHORT[APlane] + ' target reaches ' + Fmt(Max(Abs(LMin), Abs(LMax)), '0.#') +
+      ' deg, beyond 90 deg, where a single pendulum about a fixed shoulder is no longer a fair model ' +
+      '(scapula and trunk move as well).');
+  if LFreq > 2 then
+    Log('WARNING', 'f = ' + Fmt(LFreq, '0.##') + ' Hz is faster than a usual voluntary arm movement.');
 end;
 
 function TForm1.ReadGains(APlane: TPlane; out AGains: TPIDGains): Boolean;
@@ -1721,10 +1747,10 @@ end;
 
 procedure TForm1.RunPassive(APlane: TPlane);
 var
-  LPas: TPassiveParams;
+  LPas, LPasFree: TPassiveParams;
   LSet: TSimSettings;
   LRelease, LWn, LZeta: Double;
-  LResp: TResponse;
+  LResp, LRespFree: TResponse;
   LSeries: TChartSeries;
   LI: Integer;
 begin
@@ -1736,10 +1762,23 @@ begin
     Fail('A release angle of 0 deg gives no movement (the arm already rests).');
     Exit;
   end;
+  if not CheckRelease(APlane, LRelease) then
+    Exit;
   if Abs(LRelease) > 90 then
     Log('WARNING', 'A release above 90 deg is far outside the linear range used for wn and zeta.');
   LSet.TEnd := Max(LSet.TEnd, 6.0);
   SimulatePassive(FArm, LPas, LRelease, 0.0, LSet, LResp);
+  { wn and zeta belong to the free pendulum. The body stop ends the frontal
+    swing at 0 deg, so they are measured on the same release without the
+    stop, as in the identification (ISS-116). }
+  if LPas.HasStop then
+  begin
+    LPasFree := LPas;
+    LPasFree.HasStop := False;
+    SimulatePassive(FArm, LPasFree, LRelease, 0.0, LSet, LRespFree);
+  end
+  else
+    LRespFree := LResp;
   if APlane = plSagittal then
     LSeries := serPasSag
   else
@@ -1754,7 +1793,11 @@ begin
     LSeries.EndUpdate;
   end;
   ResetChart(chtPassive);
-  if MeasureFreeResponse(LResp, LWn, LZeta) then
+  if LResp.Contacts > 0 then
+    Log('INFO', 'Passive test ' + C_PLANE_SHORT[APlane] + ': the arm reached the body at 0 deg and stays ' +
+      'there (' + IntToStr(LResp.Contacts) + ' step(s) on the body stop). wn and zeta below are measured on ' +
+      'the same release without the body.');
+  if MeasureFreeResponse(LRespFree, LWn, LZeta) then
   begin
     edtWn.Text := Fmt(LWn);
     edtZeta.Text := Fmt(LZeta);
@@ -1821,6 +1864,8 @@ begin
     Fail('A release angle of 0 deg gives no movement (the arm already rests).');
     Exit;
   end;
+  if not CheckRelease(APlane, LRelease) then
+    Exit;
   if Frac(LMaxIter) <> 0 then
   begin
     Fail('Max. iterations must be a whole number.');
@@ -2018,6 +2063,9 @@ begin
   if LM.SettlingTime < 0 then
     Log('WARNING', C_PLANE_NAMES[APlane] + ': |e| does not stay inside the settling band before the end ' +
       'of the run, so there is no settling time (a longer run or larger gains may help).');
+  if LM.ContactSteps > 0 then
+    Log('WARNING', C_PLANE_NAMES[APlane] + ': the arm undershoots the target near 0 deg and rests on the ' +
+      'body for ' + IntToStr(LM.ContactSteps) + ' step(s). Ki pulls the arm back up; raise Ki or Kp.');
   if LM.MaxAbsTauAfter > C_LARGE_TORQUE then
     Log('WARNING', C_PLANE_NAMES[APlane] + ': torque above ' + Fmt(C_LARGE_TORQUE, '0') + ' N m after ' +
       'the start, more than a shoulder usually produces in this movement.')
@@ -2162,7 +2210,8 @@ begin
       ShowGains(LPlane, LGrid.Best);
       if LGrid.Found then
         Log('INFO', 'Grid ' + C_PLANE_SHORT[LPlane] + ': ' + IntToStr(LGrid.Passing) + ' of ' +
-          IntToStr(LGrid.Evaluated) + ' gain sets meet RMSE < 0.75 deg and settle; lowest peak torque: Kp = ' +
+          IntToStr(LGrid.Evaluated) + ' gain sets meet RMSE < 0.75 deg, settle and never touch the ' +
+          'body; lowest peak torque: Kp = ' +
           Fmt(LGrid.Best.Kp, '0.##') + ', Ki = ' + Fmt(LGrid.Best.Ki, '0.##') + ', Kd = ' +
           Fmt(LGrid.Best.Kd, '0.##') + ' (RMSE ' + Fmt(LGrid.BestMetrics.RMSE) + ' deg, max |tau| ' +
           Fmt(LGrid.BestMetrics.MaxAbsTau, '0.0') + ' N m).')
@@ -2438,6 +2487,7 @@ begin
   LScene := DefaultArmScene;
   LScene.ShowPlanes := cbShowPlanes.Checked;
   LScene.ShowLabels := cbShowLabels.Checked;
+  LScene.TransparentBody := cbTransparentBody.Checked;
   LScene.ShowTarget := False;
   case FViewMode of
     vmLive:
@@ -2746,7 +2796,7 @@ begin
     end;
     for LPlane in LPlanes do
     begin
-      if not ReadPassive(LPlane, LPas[LPlane]) then
+      if not (CheckRelease(LPlane, LRelease) and ReadPassive(LPlane, LPas[LPlane])) then
         Exit;
       { reference and gains are not used in the passive mode }
       LRef[LPlane] := DefaultReference(LPlane);
@@ -2864,6 +2914,8 @@ begin
           LText := LText + ', end gains Kp ' + Fmt(FLive[LPlane].Gains.Kp, '0.###') + ', Ki ' +
             Fmt(FLive[LPlane].Gains.Ki, '0.###') + ', Kd ' + Fmt(FLive[LPlane].Gains.Kd, '0.###');
       end;
+      if FLive[LPlane].Contacts > 0 then
+        LText := LText + ', ' + IntToStr(FLive[LPlane].Contacts) + ' step(s) on the body stop';
       LText := LText + '.';
     end;
   if FLivePassive then

@@ -273,7 +273,7 @@ object Form1: TForm1
         Left = 8
         Top = 26
         Width = 456
-        Height = 450
+        Height = 430
         Align = alClient
         BevelOuter = bvNone
         Caption = '3D view of the arm (OpenGL)'
@@ -297,9 +297,9 @@ object Form1: TForm1
       end
       object pnlLiveCtrl: TPanel
         Left = 8
-        Top = 476
+        Top = 456
         Width = 456
-        Height = 190
+        Height = 210
         Align = alBottom
         BevelOuter = bvNone
         Color = 16578805
@@ -529,9 +529,32 @@ object Form1: TForm1
           TabOrder = 9
           OnClick = ViewOptionClick
         end
+        object cbTransparentBody: TCheckBox
+          Left = 12
+          Top = 108
+          Width = 432
+          Height = 19
+          Hint =
+            'Draw the trunk, head and right arm transparent, so flexion, ' +
+            'extension and the passive swing stay visible from every came' +
+            'ra angle'
+          Caption = 'See-through body (the arm stays visible behind the trunk)'
+          Checked = True
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = 3682854
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentFont = False
+          ParentShowHint = False
+          ShowHint = True
+          State = cbChecked
+          TabOrder = 10
+          OnClick = ViewOptionClick
+        end
         object lblLiveTime: TLabel
           Left = 12
-          Top = 110
+          Top = 130
           Width = 432
           Height = 17
           Caption = 'Real-time run: stopped (t = 0.000 s)'
@@ -545,7 +568,7 @@ object Form1: TForm1
         end
         object lblLiveInfo: TLabel
           Left = 12
-          Top = 128
+          Top = 148
           Width = 432
           Height = 15
           Caption = 'RMSE so far: sagittal -, frontal -'
@@ -559,7 +582,7 @@ object Form1: TForm1
         end
         object lblYaw: TLabel
           Left = 16
-          Top = 144
+          Top = 164
           Width = 116
           Height = 15
           Caption = 'Yaw (about y)'
@@ -573,20 +596,20 @@ object Form1: TForm1
         end
         object tbYaw: TTrackBar
           Left = 12
-          Top = 160
+          Top = 180
           Width = 120
           Height = 24
           Max = 180
           Min = -180
           Frequency = 10
           Position = 35
-          TabOrder = 10
+          TabOrder = 11
           TickStyle = tsNone
           OnChange = CameraChange
         end
         object lblPitch: TLabel
           Left = 142
-          Top = 144
+          Top = 164
           Width = 116
           Height = 15
           Caption = 'Pitch (about x)'
@@ -600,20 +623,20 @@ object Form1: TForm1
         end
         object tbPitch: TTrackBar
           Left = 138
-          Top = 160
+          Top = 180
           Width = 120
           Height = 24
           Max = 80
           Min = -80
           Frequency = 10
           Position = 15
-          TabOrder = 11
+          TabOrder = 12
           TickStyle = tsNone
           OnChange = CameraChange
         end
         object lblZoom: TLabel
           Left = 268
-          Top = 144
+          Top = 164
           Width = 116
           Height = 15
           Caption = 'Distance (cm)'
@@ -627,20 +650,20 @@ object Form1: TForm1
         end
         object tbZoom: TTrackBar
           Left = 264
-          Top = 160
+          Top = 180
           Width = 120
           Height = 24
           Max = 400
           Min = 120
           Frequency = 10
           Position = 235
-          TabOrder = 12
+          TabOrder = 13
           TickStyle = tsNone
           OnChange = CameraChange
         end
         object btnCamReset: TPanel
           Left = 392
-          Top = 158
+          Top = 178
           Width = 52
           Height = 26
           BevelOuter = bvNone
@@ -657,7 +680,7 @@ object Form1: TForm1
           ParentShowHint = False
           ShowHint = True
           Hint = 'Default view of the 3D arm'
-          TabOrder = 13
+          TabOrder = 14
           Tag = 4
           OnClick = btnCamResetClick
         end
@@ -1226,7 +1249,9 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'Start angle of the passive test'
+                  Hint =
+                    'Start angle of the passive test; above 0 deg for the frontal' +
+                    ' plane (0 deg is the arm just clear of the trunk)'
                   TabOrder = 1
                   Text = '30'
                   OnChange = InputChanged
@@ -2334,7 +2359,9 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'r = A cos(2 pi f t), abduction positive'
+                  Hint =
+                    'r = A (1 - cos(2 pi f t)), runs from 0 to 2A; A must be posi' +
+                    'tive (0 deg is the arm just clear of the trunk)'
                   TabOrder = 2
                   Text = '10'
                   OnChange = InputChanged
@@ -2545,7 +2572,7 @@ object Form1: TForm1
                   ShowHint = True
                   Hint = 'Ki frontal (N m/(deg s))'
                   TabOrder = 4
-                  Text = '20'
+                  Text = '5'
                   OnChange = InputChanged
                 end
                 object lblKd: TLabel
@@ -2599,7 +2626,7 @@ object Form1: TForm1
                   ShowHint = True
                   Hint = 'Kd frontal (N m s/deg)'
                   TabOrder = 6
-                  Text = '0.25'
+                  Text = '1'
                   OnChange = InputChanged
                 end
                 object btnGrid: TPanel
@@ -4676,12 +4703,13 @@ object Form1: TForm1
                   AutoSize = False
                   Caption =
                     'Transversal phase angle: flexion against abduction at the sa' +
-                    'me instant. The target (A sin against A cos) is an ellipse; ' +
-                    'the realized points lie on it when both planes track well. P' +
-                    'hase plane: angular velocity against angle of each plane; a ' +
-                    'closed loop is a periodic steady state. Both plots show the ' +
-                    'last 10 s of the real-time run on the left, or the whole Sag' +
-                    '-Front run of the PID tab.'
+                    'me instant. The target (A sin against A (1 - cos), centred o' +
+                    'n 10 deg abduction) is an ellipse; the realized points lie o' +
+                    'n it when both planes track well. Phase plane: angular veloc' +
+                    'ity against angle of each plane; a closed loop is a periodic' +
+                    ' steady state. Both plots show the last 10 s of the real-tim' +
+                    'e run on the left, or the whole Sag-Front run of the PID tab' +
+                    '.'
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = 3682854
                   Font.Height = -11

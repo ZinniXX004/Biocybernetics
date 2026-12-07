@@ -63,6 +63,9 @@ begin
   begin
     IdentifyPassive(GArm, LiteratureTargets(LPlane, GArm), 0.5, 1.0, 30.0, 1.0e-3, 30, LSet, LRes);
     GPas[LPlane] := LRes.Passive;
+    { the identification runs without the body stop; the runs below use it (ISS-116) }
+    GPas[LPlane].HasStop := PlaneHasBodyStop(LPlane);
+    GPas[LPlane].StopDeg := 0.0;
     for LI := 0 to High(LRes.Steps) do
       Writeln(GOut, Ord(LPlane), ',', LRes.Steps[LI].Iter, ',', F(LRes.Steps[LI].C), ',', F(LRes.Steps[LI].K), ',',
         F(LRes.Steps[LI].Wn), ',', F(LRes.Steps[LI].Zeta), ',', F(LRes.Steps[LI].WnErr), ',',
@@ -73,10 +76,14 @@ begin
   begin
     SimulatePassive(GArm, GPas[LPlane], 30.0, 0.0, LSet, LR0);
     Resp('passive_' + IntToStr(Ord(LPlane)), LR0);
+    Writeln('passive ', C_PLANE_NAMES[LPlane], ': contacts ', LR0.Contacts);
   end;
-  LP0.C := 0.5;
-  LP0.K := 1.0;
-  LP0.Theta0Deg := 0.0;
+  { frontal release without the body, for comparison }
+  LP0 := GPas[plFrontal];
+  LP0.HasStop := False;
+  SimulatePassive(GArm, LP0, 30.0, 0.0, LSet, LR0);
+  Resp('passive_1_free', LR0);
+  LP0 := MakePassive(0.5, 1.0, 0.0, False, 0.0);
   SimulatePassive(GArm, LP0, 30.0, 0.0, LSet, LR0);
   Resp('passive_start', LR0);
 end;
@@ -97,7 +104,8 @@ begin
     Resp('track_' + IntToStr(Ord(LPlane)), LRes.Response);
     Writeln('track ', C_PLANE_NAMES[LPlane], ': RMSE ', F(LRes.Metrics.RMSE), ', after ts ', F(LRes.Metrics.RMSESettled),
       ', ts ', F(LRes.Metrics.SettlingTime), ', max e ', F(LRes.Metrics.MaxAbsErr), ', max tau ',
-      F(LRes.Metrics.MaxAbsTau), ', after 0.1 s ', F(LRes.Metrics.MaxAbsTauAfter), ', RMS tau ', F(LRes.Metrics.RMSTau));
+      F(LRes.Metrics.MaxAbsTau), ', after 0.1 s ', F(LRes.Metrics.MaxAbsTauAfter), ', RMS tau ', F(LRes.Metrics.RMSTau),
+      ', contacts ', LRes.Metrics.ContactSteps);
   end;
   OpenCsv('sweep', 'plane,f_hz,peak_deg_s,rmse_deg,rmse_settled,ts_s,max_tau,max_tau_after');
   for LPlane := Low(TPlane) to High(TPlane) do
@@ -223,6 +231,64 @@ begin
   Writeln('var adaptfreeze sag last ', F(LRes.Cycles[High(LRes.Cycles)].RMSE), ' Kp ', F(LRes.GainsEnd.Kp));
 end;
 
+{ Revision 2 (ISS-116): frontal cases with the new reference and the body
+  stop, and Table 2.9 (BW and BH of my own cases, C and k of the 74 kg arm,
+  default gains, Sag-Front batch run of 8 s). }
+procedure Revision2;
+const
+  CBW: array[0..2] of Double = (60.0, 80.0, 85.0);
+  CBH: array[0..2] of Double = (170.0, 168.0, 180.0);
+var
+  LSet: TSimSettings;
+  LRes: TTrackResult;
+  LRef: TReference;
+  LArm: TArmParams;
+  LAd: TAdaptSettings;
+  LPlane: TPlane;
+  LI: Integer;
+  LZeta: Double;
+begin
+  for LI := 0 to 2 do
+  begin
+    LArm := BuildArm(CBW[LI], CBH[LI], ivDempster);
+    Write('case ', LI + 1, ' BW ', F(CBW[LI]), ' BH ', F(CBH[LI]), ' m ', F(LArm.Mass), ' Io ', F(LArm.Io));
+    for LPlane := Low(TPlane) to High(TPlane) do
+    begin
+      SimulateTracking(LArm, GPas[LPlane], DefaultReference(LPlane), DefaultGains(LPlane), DefaultSettings,
+        DefaultAdaptSettings, LRes);
+      LZeta := GPas[LPlane].C / (2.0 * Sqrt((GPas[LPlane].K + LArm.GravMoment) * LArm.Io));
+      Write(' | ', C_PLANE_NAMES[LPlane], ' RMSE ', F(LRes.Metrics.RMSE), ' ts ', F(LRes.Metrics.SettlingTime),
+        ' maxtau ', F(LRes.Metrics.MaxAbsTau), ' zeta ', F(LZeta), ' contacts ', LRes.Metrics.ContactSteps);
+    end;
+    Writeln;
+  end;
+  { frontal amplitude 30 deg: target 0 to 60 deg }
+  LRef := DefaultReference(plFrontal);
+  LRef.AmplitudeDeg := 30.0;
+  SimulateTracking(GArm, GPas[plFrontal], LRef, DefaultGains(plFrontal), DefaultSettings, DefaultAdaptSettings, LRes);
+  Writeln('var ampfro30 RMSE ', F(LRes.Metrics.RMSE), ' ts ', F(LRes.Metrics.SettlingTime), ' maxtau ',
+    F(LRes.Metrics.MaxAbsTau), ' contacts ', LRes.Metrics.ContactSteps);
+  { frontal adaptation at 0.5 Hz and with the freeze }
+  LRef := DefaultReference(plFrontal);
+  LRef.FrequencyHz := 0.5;
+  LSet := DefaultSettings;
+  LSet.TEnd := 20.0;
+  LAd := DefaultAdaptSettings;
+  LAd.Mode := amPerCycle;
+  SimulateTracking(GArm, GPas[plFrontal], LRef, DefaultGains(plFrontal), LSet, LAd, LRes);
+  Writeln('var adapt05 fro first ', F(LRes.Cycles[0].RMSE), ' last ', F(LRes.Cycles[High(LRes.Cycles)].RMSE), ' Kp ',
+    F(LRes.GainsEnd.Kp));
+  LRef.FrequencyHz := 1.0;
+  LAd.StopRMSE := 0.5;
+  SimulateTracking(GArm, GPas[plFrontal], LRef, DefaultGains(plFrontal), LSet, LAd, LRes);
+  Writeln('var adaptfreeze fro last ', F(LRes.Cycles[High(LRes.Cycles)].RMSE), ' Kp ', F(LRes.GainsEnd.Kp));
+  { frontal tracking with Ki = 0 touches the body }
+  SimulateTracking(GArm, GPas[plFrontal], DefaultReference(plFrontal), MakeGains(15.0, 0.0, 1.0), DefaultSettings,
+    DefaultAdaptSettings, LRes);
+  Writeln('var froKi0 RMSE ', F(LRes.Metrics.RMSE), ' ts ', F(LRes.Metrics.SettlingTime), ' contacts ',
+    LRes.Metrics.ContactSteps);
+end;
+
 begin
   FormatSettings.DecimalSeparator := '.';
   GDir := 'data';
@@ -234,4 +300,5 @@ begin
   Tracking;
   Adapt;
   Variations;
+  Revision2;
 end.

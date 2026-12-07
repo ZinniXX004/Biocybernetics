@@ -262,6 +262,7 @@ def fig_passive():
     s = load("passive_start")
     a = load("passive_0")
     b = load("passive_1")
+    bf = load("passive_1_free")
     fig, ax = plt.subplots(figsize=(7.2, 2.9))
     ax.plot(
         s["t_s"],
@@ -275,8 +276,20 @@ def fig_passive():
         a["t_s"], a["theta_deg"], color=BLUE, label=r"sagittal, $C=6.049$, $k=17.400$"
     )
     ax.plot(
-        b["t_s"], b["theta_deg"], color=GREEN, label=r"frontal, $C=7.230$, $k=30.000$"
+        bf["t_s"],
+        bf["theta_deg"],
+        color=GREEN,
+        lw=1.0,
+        ls=":",
+        label="frontal without the body (identification)",
     )
+    ax.plot(
+        b["t_s"],
+        b["theta_deg"],
+        color=GREEN,
+        label=r"frontal, $C=7.230$, $k=30.000$, body stop at 0 deg",
+    )
+    ax.axhline(0.0, color=BLACK, lw=0.6)
     ax.set_xlabel("t (s)")
     ax.set_ylabel(r"$\theta$ (deg)")
     ax.set_xlim(0, 6)
@@ -303,8 +316,7 @@ def fig_track():
     p = ax[1, 0]
     p.plot(a["t_s"], a["tau_Nm"], color=BLUE, label="sagittal")
     p.plot(b["t_s"], b["tau_Nm"], color=GREEN, label="frontal")
-    p.set_ylim(-25, 30)
-    p.set_title("Joint torque (frontal peak 100.2 N m at t = 0 clipped)")
+    p.set_title("Joint torque")
     p.set_xlabel("t (s)")
     p.set_ylabel(r"$\tau$ (N m)")
     p.legend(loc="lower right", fontsize=8)
@@ -313,8 +325,8 @@ def fig_track():
     p.plot(b["t_s"], b["err_deg"], color=GREEN, label="frontal")
     p.axhline(0.75, color=GREY, ls="--", lw=1.0, label=r"$\pm0.75$ deg band")
     p.axhline(-0.75, color=GREY, ls="--", lw=1.0)
-    p.set_ylim(-2, 2)
-    p.set_title("Tracking error (frontal e(0) = 10 deg clipped)")
+    p.set_ylim(-1.5, 1.5)
+    p.set_title("Tracking error")
     p.set_xlabel("t (s)")
     p.set_ylabel("e (deg)")
     p.legend(loc="lower right", fontsize=8)
@@ -378,11 +390,11 @@ def fig_adapt():
         )
         ax[1].plot(
             c["cycle"][m],
-            c["kd"][m] * 100,
-            ":",
+            c["ki"][m],
+            "--",
             color=col,
-            lw=1.2,
-            label=r"$100\,K_d$ " + lab,
+            lw=1.0,
+            label=r"$K_i$ " + lab,
         )
     ax[0].axhline(0.75, color=RED, ls="--", lw=1.0)
     ax[0].set_xlabel("cycle")
@@ -391,8 +403,9 @@ def fig_adapt():
     ax[0].legend(loc="upper right", fontsize=7.5)
     ax[1].set_xlabel("cycle")
     ax[1].set_ylabel("gain")
-    ax[1].set_title(r"$K_p$ and $K_d$ per cycle ($K_i$ stays at its start value)")
-    ax[1].legend(loc="center right", fontsize=7.5)
+    ax[1].set_title(r"$K_p$ and $K_i$ per cycle ($K_d$ in Table 2.7)")
+    ax[1].set_ylim(0, 56)
+    ax[1].legend(loc="upper center", fontsize=7.5, ncol=2)
     fig.tight_layout()
     save(fig, "fig2_adapt.png")
 

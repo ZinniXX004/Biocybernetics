@@ -51,7 +51,9 @@ type
     Fischer is left out because the lower arm and hand cells are empty. }
   TInvestigator = (ivHarless, ivBrauneFischer, ivDempster, ivClauser, ivHall);
 
-  TRefKind = (rkSine, rkCosine);
+  { rkOneMinusCos: r = offset + A (1 - cos(2 pi f t)), the frontal reference
+    of ISS-116, which starts at rest and never goes below the offset }
+  TRefKind = (rkSine, rkCosine, rkOneMinusCos);
 
   TAdaptMode = (amNone, amPerCycle, amPerSample);
 
@@ -74,6 +76,8 @@ type
     C: Double;           { viscous coefficient (N m s/rad) }
     K: Double;           { elastic coefficient (N m/rad) }
     Theta0Deg: Double;   { rest angle of the passive spring (deg) }
+    HasStop: Boolean;    { body contact: theta may not go below StopDeg (ISS-116) }
+    StopDeg: Double;     { angle at which the arm meets the body (deg) }
   end;
 
   TPIDGains = record
@@ -114,6 +118,7 @@ type
     Count: Integer;
     T, ThetaDeg, OmegaDeg, RefDeg, ErrDeg, Tau: array of Double;
     RmseDeg: array of Double;      { running RMSE of the tracking runs (0 elsewhere) }
+    Contacts: Integer;             { steps that ended on the body stop (ISS-116) }
   end;
 
   TIdentStep = record
@@ -148,6 +153,7 @@ type
     MaxAbsTauAfter: Double;  { after the first 0.1 s }
     RMSTau: Double;
     Diverged: Boolean;
+    ContactSteps: Integer;   { steps that ended on the body stop (ISS-116) }
   end;
 
   TTrackResult = record
@@ -190,6 +196,7 @@ type
     FCount: Int64;
     FLastOutT: Double;
     FMaxAbsTau: Double;
+    FContacts: Integer;
     procedure CloseCycle(out ARec: TCycleRecord);
   public
     constructor Create(const AArm: TArmParams; const APas: TPassiveParams; const ARef: TReference;
@@ -205,6 +212,7 @@ type
     property LastOutsideBand: Double read FLastOutT;   { -1 if |e| never left the band }
     property MaxAbsTau: Double read FMaxAbsTau;
     property Passive: Boolean read FPassive;
+    property Contacts: Integer read FContacts;   { steps that ended on the body stop }
   end;
 
   TGridResult = record
@@ -234,13 +242,17 @@ function DefaultGains(APlane: TPlane): TPIDGains;
 function DefaultAdaptSettings: TAdaptSettings;
 function LiteratureTargets(APlane: TPlane; const AArm: TArmParams): TPassiveTargets;
 function MakeGains(AKp, AKi, AKd: Double): TPIDGains;
+function MakePassive(AC, AK, ATheta0Deg: Double; AHasStop: Boolean; AStopDeg: Double): TPassiveParams;
+function PlaneHasBodyStop(APlane: TPlane): Boolean;
 
 function JointAccel(const AArm: TArmParams; const APas: TPassiveParams;
   ATheta, AOmega, ATau: Double): Double;
 procedure RKNStep(const AArm: TArmParams; const APas: TPassiveParams;
   var ATheta, AOmega: Double; ATau, ADt: Double);
+function ApplyBodyStop(const APas: TPassiveParams; var ATheta, AOmega: Double): Boolean;
 function ReferenceDeg(const ARef: TReference; AT: Double): Double;
 function ReferencePeakVelocity(const ARef: TReference): Double;
+procedure ReferenceRangeDeg(const ARef: TReference; out AMinDeg, AMaxDeg: Double);
 function TotalEnergy(const AArm: TArmParams; ATheta, AOmega: Double): Double;
 function StaticAngleDeg(const AArm: TArmParams; const APas: TPassiveParams; ATau: Double): Double;
 
@@ -271,6 +283,24 @@ begin
   Result.Kp := AKp;
   Result.Ki := AKi;
   Result.Kd := AKd;
+end;
+
+function MakePassive(AC, AK, ATheta0Deg: Double; AHasStop: Boolean; AStopDeg: Double): TPassiveParams;
+begin
+  Result.C := AC;
+  Result.K := AK;
+  Result.Theta0Deg := ATheta0Deg;
+  Result.HasStop := AHasStop;
+  Result.StopDeg := AStopDeg;
+end;
+
+function PlaneHasBodyStop(APlane: TPlane): Boolean;
+begin
+  { ISS-116: 0 deg is the arm hanging just clear of the trunk and a negative
+    angle means the arm is in the body. In the frontal plane adduction below
+    0 deg is blocked by the trunk; in the sagittal plane a negative angle is
+    extension behind the trunk, which the body does not block. }
+  Result := APlane = plFrontal;
 end;
 
 function SegmentWeightPercent(AInv: TInvestigator): TSegmentPercent;
@@ -363,7 +393,10 @@ begin
   end
   else
   begin
-    Result.Kind := rkCosine;
+    { ISS-116: the screenshot shows 10 cos(2 pi f t), which reaches -10 deg,
+      inside the trunk. The same 20 deg swing is shifted to 0..20 deg:
+      r = 10 (1 - cos(2 pi f t)), which also starts at the rest angle. }
+    Result.Kind := rkOneMinusCos;
     Result.AmplitudeDeg := 10.0;
   end;
 end;
@@ -374,7 +407,7 @@ begin
   if APlane = plSagittal then
     Result := MakeGains(10.0, 40.0, 0.1)
   else
-    Result := MakeGains(10.0, 20.0, 0.25);
+    Result := MakeGains(10.0, 5.0, 1.0);   { ISS-116: grid result with the new reference and the body stop }
 end;
 
 function DefaultAdaptSettings: TAdaptSettings;
@@ -434,22 +467,61 @@ begin
   AOmega := AOmega + (LK1 + 2.0 * LK2 + 2.0 * LK3 + LK4) / 3.0;
 end;
 
+function ApplyBodyStop(const APas: TPassiveParams; var ATheta, AOmega: Double): Boolean;
+begin
+  { Body contact (report Equation 1.8, ISS-116): the trunk is a rigid,
+    non-bouncing stop. A step that ends below StopDeg is put back on the
+    stop and a velocity into the body is removed (inelastic contact).
+    Returns True when the step ended on the stop. }
+  Result := False;
+  if APas.HasStop and (ATheta < DegToRad(APas.StopDeg)) then
+  begin
+    ATheta := DegToRad(APas.StopDeg);
+    if AOmega < 0.0 then
+      AOmega := 0.0;
+    Result := True;
+  end;
+end;
+
 function ReferenceDeg(const ARef: TReference; AT: Double): Double;
 var
   LArg: Double;
 begin
   LArg := 2.0 * Pi * ARef.FrequencyHz * AT;
-  if ARef.Kind = rkSine then
-    Result := ARef.OffsetDeg + ARef.AmplitudeDeg * Sin(LArg)
+  case ARef.Kind of
+    rkSine:
+      Result := ARef.OffsetDeg + ARef.AmplitudeDeg * Sin(LArg);
+    rkCosine:
+      Result := ARef.OffsetDeg + ARef.AmplitudeDeg * Cos(LArg);
   else
-    Result := ARef.OffsetDeg + ARef.AmplitudeDeg * Cos(LArg);
+    { rkOneMinusCos (report Equation 1.13): starts at the offset with zero
+      velocity and swings between the offset and offset + 2 A }
+    Result := ARef.OffsetDeg + ARef.AmplitudeDeg * (1.0 - Cos(LArg));
+  end;
 end;
 
 function ReferencePeakVelocity(const ARef: TReference): Double;
 begin
   { Largest angular velocity of the reference (deg/s), the movement speed of
-    Problem 4. }
+    Problem 4. The same 2 pi f |A| for all three kinds. }
   Result := 2.0 * Pi * ARef.FrequencyHz * Abs(ARef.AmplitudeDeg);
+end;
+
+procedure ReferenceRangeDeg(const ARef: TReference; out AMinDeg, AMaxDeg: Double);
+begin
+  { Smallest and largest angle the reference asks for (deg). The sine and
+    the cosine swing over offset -/+ |A|; A (1 - cos) runs from the offset
+    to offset + 2A, so its range lies on one side of the offset (ISS-116). }
+  if ARef.Kind = rkOneMinusCos then
+  begin
+    AMinDeg := Min(ARef.OffsetDeg, ARef.OffsetDeg + 2.0 * ARef.AmplitudeDeg);
+    AMaxDeg := Max(ARef.OffsetDeg, ARef.OffsetDeg + 2.0 * ARef.AmplitudeDeg);
+  end
+  else
+  begin
+    AMinDeg := ARef.OffsetDeg - Abs(ARef.AmplitudeDeg);
+    AMaxDeg := ARef.OffsetDeg + Abs(ARef.AmplitudeDeg);
+  end;
 end;
 
 function TotalEnergy(const AArm: TArmParams; ATheta, AOmega: Double): Double;
@@ -496,6 +568,7 @@ begin
   SetLength(AResp.ErrDeg, ACapacity);
   SetLength(AResp.Tau, ACapacity);
   SetLength(AResp.RmseDeg, ACapacity);
+  AResp.Contacts := 0;
 end;
 
 procedure StoreSample(var AResp: TResponse; AT, ATheta, AOmega, ARef, AErr, ATau: Double);
@@ -542,7 +615,11 @@ begin
       StoreSample(AResp, LI * ASettings.Dt, LTheta, LOmega, APas.Theta0Deg,
         APas.Theta0Deg - RadToDeg(LTheta), 0.0);
     if LI < LSteps then
+    begin
       RKNStep(AArm, APas, LTheta, LOmega, 0.0, ASettings.Dt);
+      if ApplyBodyStop(APas, LTheta, LOmega) then
+        Inc(AResp.Contacts);
+    end;
   end;
   TrimResponse(AResp);
 end;
@@ -646,9 +723,10 @@ begin
   AResult.Converged := False;
   AResult.Reason := 'maximum number of iterations reached';
   SetLength(AResult.Steps, 0);
-  AResult.Passive.C := Max(0.0, AC0);
-  AResult.Passive.K := Max(0.0, AK0);
-  AResult.Passive.Theta0Deg := 0.0;
+  { The identification observes the free oscillation about the rest angle,
+    so it runs without the body stop (ISS-116); the stop is a constraint of
+    the trunk, not part of the passive joint torque. }
+  AResult.Passive := MakePassive(Max(0.0, AC0), Max(0.0, AK0), 0.0, False, 0.0);
   for LIter := 0 to AMaxIter - 1 do
   begin
     SimulatePassive(AArm, AResult.Passive, AReleaseDeg, 0.0, ASettings, AResult.Response);
@@ -845,6 +923,8 @@ begin
   if AIntegrate then
   begin
     RKNStep(FArm, FPas, FTheta, FOmega, LTau, FSettings.Dt);
+    if ApplyBodyStop(FPas, FTheta, FOmega) then
+      Inc(FContacts);
     if (Abs(FTheta) > DegToRad(C_DIVERGE_DEG)) or IsNan(FTheta) then
       FDiverged := True;
   end;
@@ -934,6 +1014,7 @@ begin
       end;
     end;
     AResult.GainsEnd := LStepper.Gains;
+    AResult.Metrics.ContactSteps := LStepper.Contacts;
   finally
     LStepper.Free;
   end;
@@ -981,8 +1062,9 @@ var
   LBestRMSEMetrics: TTrackMetrics;
 begin
   { Problem 3 gain search (report Section 2.2.3). Every gain set of the grid
-    is simulated. A set passes when its RMSE is below the criterion and its
-    error settles inside the settling band before the end of the run. Among
+    is simulated. A set passes when its RMSE is below the criterion, its
+    error settles inside the settling band before the end of the run and it
+    never drives the arm against the body stop (ISS-116). Among
     the passing sets the one with the smallest peak torque is chosen (the
     lowest effort that meets the handout criterion). If no set passes, the set with the lowest RMSE is
     returned and Found stays False. }
@@ -1011,7 +1093,8 @@ begin
           LBestRMSEGains := LRes.Gains0;
           LBestRMSEMetrics := LRes.Metrics;
         end;
-        if (LRes.Metrics.RMSE < C_RMSE_CRITERION) and (LRes.Metrics.SettlingTime >= 0) then
+        if (LRes.Metrics.RMSE < C_RMSE_CRITERION) and (LRes.Metrics.SettlingTime >= 0) and
+          (LRes.Metrics.ContactSteps = 0) then
         begin
           Inc(AResult.Passing);
           if (not AResult.Found) or

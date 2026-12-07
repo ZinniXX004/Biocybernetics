@@ -23,7 +23,14 @@ BW, BH = 74.0, 1.71
 MASS_PERCENT = 2.8 + 1.6 + 0.6  # Dempster, upper arm + lower arm + hand
 LENGTH_PERCENT = 17.20 + 15.70 + 5.75
 TARGETS = {"Sagittal": (17.4, 0.76), "Frontal": (30.0, 0.76)}
-REFERENCES = {"Sagittal": (math.sin, 30.0), "Frontal": (math.cos, 10.0)}
+# Frontal reference r = A (1 - cos 2 pi f t) stays in 0..2A, so it never
+# asks the arm to cross the body (ISS-116).
+REFERENCES = {
+    "Sagittal": (math.sin, 30.0),
+    "Frontal": (lambda x: 1.0 - math.cos(x), 10.0),
+}
+# Rigid inelastic body stop: only the frontal plane meets the trunk, at 0 deg.
+BODY_STOP_DEG = {"Sagittal": None, "Frontal": 0.0}
 
 
 def check(name, ok, detail):
@@ -114,6 +121,9 @@ def track(
     gmax=(60.0, 80.0, 3.0),
 ):
     func, amp = REFERENCES[plane]
+    stop_deg = BODY_STOP_DEG[plane]
+    stop = None if stop_deg is None else math.radians(stop_deg)
+    contacts = 0
     kp, ki, kd = gains
     theta = omega = ie = 0.0
     steps = round(t_end / dt)
@@ -145,7 +155,29 @@ def track(
             n_in = 0
         if i < steps:
             theta, omega = arm.rk4(theta, omega, tau, c, k, dt)
-    return math.sqrt(sum_e2 / (steps + 1)), (kp, ki, kd)
+            if stop is not None and theta < stop:
+                theta = stop
+                omega = max(omega, 0.0)
+                contacts += 1
+    return math.sqrt(sum_e2 / (steps + 1)), (kp, ki, kd), contacts
+
+
+def passive_lowest(arm, c, k, stop_deg, release_deg=30.0, dt=1.0e-3, t_end=6.0):
+    """Passive release from rest; returns the lowest angle (deg) and the
+    number of steps clamped by the body stop (stop_deg None = no stop)."""
+    theta = math.radians(release_deg)
+    omega = 0.0
+    lowest = theta
+    contacts = 0
+    stop = None if stop_deg is None else math.radians(stop_deg)
+    for _ in range(round(t_end / dt)):
+        theta, omega = arm.rk4(theta, omega, 0.0, c, k, dt)
+        if stop is not None and theta < stop:
+            theta = stop
+            omega = max(omega, 0.0)
+            contacts += 1
+        lowest = min(lowest, theta)
+    return math.degrees(lowest), contacts
 
 
 def static_angle(arm, k, tau):
@@ -209,23 +241,44 @@ def main():
         abs(st - number(r"static solution = ([\d.]+)", out)) < 1e-5,
         f"{st:.6f} deg",
     )
-    defaults = {"Sagittal": (10.0, 40.0, 0.1), "Frontal": (10.0, 20.0, 0.25)}
+    defaults = {"Sagittal": (10.0, 40.0, 0.1), "Frontal": (10.0, 5.0, 1.0)}
     for plane, gains in defaults.items():
         c, k = params[plane]
-        rmse, _ = track(arm, c, k, plane, gains)
+        rmse, _, contacts = track(arm, c, k, plane, gains)
         ref = number(rf"C7 {plane} 0.25 Hz: RMSE = ([\d.]+)", out)
         check(
             f"{plane} tracking RMSE at 0.25 Hz",
             abs(rmse - ref) < 1e-4,
             f"{rmse:.6f} vs {ref:.6f} deg",
         )
-        _, end_gains = track(arm, c, k, plane, gains, freq=1.0, t_end=20.0, adapt=True)
+        check(
+            f"{plane} tracking at 0.25 Hz never reaches the body stop",
+            contacts == 0,
+            f"{contacts} contact steps",
+        )
+        _, end_gains, _ = track(
+            arm, c, k, plane, gains, freq=1.0, t_end=20.0, adapt=True
+        )
         ref_kp = number(rf"C9 {plane} end gains Kp = ([\d.]+)", out)
         check(
             f"{plane} adapted Kp after 20 s at 1 Hz",
             abs(end_gains[0] - ref_kp) < 2e-3 * ref_kp,
             f"{end_gains[0]:.4f} vs {ref_kp:.4f}",
         )
+    c, k = params["Frontal"]
+    free_low, _ = passive_lowest(arm, c, k, None)
+    ref_low = -number(r"lowest angle without stop = -([\d.]+)", out)
+    check(
+        "Frontal free release from 30 deg undershoots 0 deg",
+        free_low < 0.0 and abs(free_low - ref_low) < 1e-3,
+        f"{free_low:.6f} vs {ref_low:.6f} deg",
+    )
+    stop_low, stop_hits = passive_lowest(arm, c, k, BODY_STOP_DEG["Frontal"])
+    check(
+        "Frontal release with the body stop never goes below 0 deg",
+        stop_low == 0.0 and stop_hits > 0,
+        f"lowest {stop_low:.6f} deg, {stop_hits} steps on the stop",
+    )
     print(f"Failures: {len(FAILURES)}")
     return len(FAILURES)
 
