@@ -6,6 +6,54 @@ assignment. Issue identifiers (`ISS-xxx`) refer to [ISSUES.md](ISSUES.md).
 
 ## [Unreleased]
 
+### 2026-12-08 - Assignment 4: blank cover attendance box, Delphi 13 CE screenshots, and Demo Handout PDF (ISS-157, ISS-158)
+
+#### Added
+
+- `Assignment 4_MPC Experimental Step/Report/source/fig/`: eight authentic live
+  Delphi 13 CE GUI screenshots (`fig2_r2_gui_p1_sys1.png`,
+  `fig2_r2_gui_p1_sys2.png`, `fig2_r2_gui_p1_sys2_t02.png`,
+  `fig2_r2_gui_p2_h44.png`, `fig2_r2_gui_p2_rect_h46.png`,
+  `fig2_r2_gui_p3_sheet.png`, `fig2_r2_gui_p3_deadbeat.png`, and
+  `fig2_r2_gui_equations_f1.png`) captured directly from compiled
+  `Program/Win32/Debug/Project1.exe` (`2026-12-08 12:53:00`, `18,988,570 B`)
+  via Win32 `PrintWindow` (`PW_RENDERFULLCONTENT = 2`, DPI-aware,
+  non-focus-stealing, `PostMessageW`, clean `WM_CLOSE` exit `rc = 0`, 0
+  remaining processes), all visually inspected (ISS-158). Own GUI and LaTeX
+  sheet only, keeping course slide excerpts confined to `FigureViewer.dfm`.
+- `Assignment 4_MPC Experimental Step/Report/source/revisions/round2/patch_a4_r2b_screenshots.py`:
+  in-place OOXML patcher verifying the `REVISION` heading, asserting
+  byte-identical SHA-256 preservation of all XML before `REVISION`, appending
+  one tracking row (`ISS-156, ISS-157, ISS-158`) to `Table R.1`, and adding
+  `Section R.1`, explicit `11 pt` Times New Roman `Table R.2`, and framed
+  `Figures R.1` to `R.8` (2 per page) (ISS-158).
+
+#### Changed
+
+- `Assignment 4_MPC Experimental Step/Report/5023231017_Jeremia Christ Immanuel Manalu_Assignment 4_MPC Experimental Steps.docx`
+  (`4,118,577 B`, MD5 `4437235B5C9716542B0F6F561668502A`): preserved the blank
+  top-right cover attendance box in `word/header1.xml` (420 twips value row for
+  handwritten `O`/`X`, applied via `add_attendance_box.py`, ISS-157) and all
+  student manual edits before `REVISION` (`prefix_sha256 = 2e3ee391db7236bb`),
+  with 0 duplicate `[Content_Types].xml` entries, 0 em/en dashes, and unique
+  `wp:docPr` IDs (`30/30`). Validated and exported `Report/*.pdf`
+  (`5,149,272 B`, MD5 `BD4C3D3AE74F955C662F17C041BD3EE3`) via Microsoft Word
+  16.0 COM `OpenNoRepairDialog` (63 pages, 59 tables, 30 inline shapes, 817
+  `OMath` objects, zero repair warnings). Visually checked pages 1 and 57 to 63
+  with `pdftoppm` (ISS-157, ISS-158).
+- Rebuilt local gitignored root `A4 MPC Experimental Steps Demo Handout.pdf`
+  (`407,661 B`, MD5 `6819FF95C95CEBD449FB97DDB2C0BB1C`, 7 balanced pages
+  exported via Word COM, old 8-page PDF backed up in `Claude outputs/a4_r2b_backup/`):
+  pre-demo checklist, core equations, Round-2 revision summary, 7-step demo
+  script, live-verified 45-routine `.pas` code map, baseline and extended trial
+  tables, `MPC.exe` comparison, 18 bilingual Q and A items, `Section R.1`
+  screenshot index, and troubleshooting guide (0 backticks, 0 em/en dashes, 0
+  raw LaTeX, all 7 pages visually inspected) (ISS-158).
+- Updated `Assignment 4_MPC Experimental Step/README.md` (`ISS-150` to
+  `ISS-158`) and resynced the gitignored root program zip with `make_zip_a4.py`
+  to include the `2026-12-08` `Project1.exe` build and updated `README.md`.
+  `Program/MPCModel.pas` and Delphi sources remain unchanged.
+
 ### 2026-12-08 - Assignment 5: authentic Delphi 13 CE screenshot addendum and Demo Handout PDF (ISS-168)
 
 #### Added
