@@ -112,5 +112,29 @@ C16 file without parameters: No parameter (c, k1, k2, k3, k4, phi1, phi2) was fo
 [PASS] C17 pass index for a zero period is 0 = 0
 C17 real time x20: 172 passes, 6880 ticks of 15 ms (103.2 s), converged, RMSE = 1.56161 deg
 [PASS] C17 one iteration per pass: same parameters as the batch run (largest difference) = 0
+C18 angle convention (horizontal thigh): theta = theta_clin, theta_v = 90 - theta
+C18   -10 deg -> hyperextension, theta_v = 100.0 deg, ankle y = 0.0726 m (> 0 above horizontal)
+C18     0 deg -> full extension, theta_v = 90.0 deg
+C18    90 deg -> flexion, theta_v = 0.0 deg
+[PASS] C18 clinical angle equals horizontal angle at -10 deg = -10
+[PASS] C18 vertical angle conversion at 73 deg = 17
+[PASS] C18 negative angle raises ankle above horizontal (m) = 0.072619668
+[PASS] C18 region labels match neutral-zero convention = 1
+C19 trial 1 default contacts = 0, net static torque at 0 deg = -3.027 N m
+[PASS] C19 trial 1 does not touch -5 deg stop (contacts = 0) = 0
+[PASS] C19 unconstrained k1 < 0 gives negative net torque at 0 deg (N m) = -3.0269674
+C19 release at 0 deg, stop OFF: Ok = FALSE, done = 5; stop ON (-5 deg): Ok = TRUE, min theta = -5.000 deg, contacts = 1010
+[PASS] C19 release at 0 deg without stop diverges = 5
+[PASS] C19 release at 0 deg with -5 deg stop stays clamped = 1010
+C19 trial 1 with k1 >= 0: converged, 58 iterations, RMSE = 3.4672 deg, k1 = 0, release at 0 deg range [0.00, 116.28] deg
+[PASS] C19 constrained k1 >= 0 enforced = 0
+[PASS] C19 constrained k1 >= 0 release at 0 deg stays >= 0 without contact = 0
+C20 measured trial 1 target 0.5 deg: converged, 172 iterations, RMSE = 1.5616 deg
+[PASS] C20 measured trial 1 does not falsely hit 0.5 deg target = 1.5616124
+[PASS] C20 target 20 deg reached immediately at iter 0 = 0
+C20 synthetic noiseless target 0.5 deg (mu0=0.5): RMSE target reached, 38 iterations, RMSE = 0.4316 deg
+[PASS] C20 synthetic noiseless reaches 0.5 deg target = 38
+C20 synthetic noiseless target 0.1 deg (mu0=0.5): RMSE target reached, 102 iterations, RMSE = 0.0996 deg
+[PASS] C20 synthetic noiseless reaches 0.1 deg target = 102
 
 Failed checks: 0

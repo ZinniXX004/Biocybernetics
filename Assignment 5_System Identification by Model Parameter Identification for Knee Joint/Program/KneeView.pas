@@ -51,6 +51,8 @@ type
     HasData: Boolean;
     ShowData: Boolean;
     ShowLabels: Boolean;
+    HasHyperStop: Boolean; { draw the physiological hyperextension stop line (ISS-161) }
+    HyperStopDeg: Double;  { deg, <= 0 }
     Caption: string;      { second line of the text in the upper left corner }
   end;
 
@@ -414,11 +416,11 @@ end;
 procedure TKneeView.DrawOverlay(const AScene: TKneeScene);
 var
   LPose: TKneePose;
-  LRef, LSweep: Double;
+  LRef, LSweep, LStopRad: Double;
 begin
   glDisable(GL_LIGHTING);
   LRef := AScene.Anthro.Length + AScene.Anthro.FootHeight + 0.08;
-  { reference lines: horizontal (theta = 0) and vertical (theta = 90 deg) }
+  { reference lines: horizontal (theta = 0, full extension) and vertical (theta = 90 deg) }
   glEnable(GL_LINE_STIPPLE);
   glLineStipple(2, $AAAA);
   glLineWidth(1.5);
@@ -429,13 +431,33 @@ begin
   glVertex3f(0, 0, C_PLANE_Z);
   glVertex3f(0, -LRef, C_PLANE_Z);
   glEnd;
+  { hyperextension stop line and zone arc above horizontal (theta < 0, ISS-160/161) }
+  if AScene.HasHyperStop then
+  begin
+    LStopRad := DegToRad(AScene.HyperStopDeg);
+    glColor3f(0.92, 0.42, 0.36);
+    glLineWidth(1.5);
+    glBegin(GL_LINES);
+    glVertex3f(0, 0, C_PLANE_Z);
+    glVertex3f(LRef * Cos(LStopRad), -LRef * Sin(LStopRad), C_PLANE_Z);
+    glEnd;
+  end;
   glDisable(GL_LINE_STIPPLE);
+  glLineWidth(1.5);
+  glColor3f(0.92, 0.42, 0.36);
+  if AScene.HasHyperStop and (AScene.HyperStopDeg < -0.5) then
+    DrawArc(0.18, 0.0, AScene.HyperStopDeg, C_PLANE_Z, False)
+  else
+    DrawArc(0.18, 0.0, -10.0, C_PLANE_Z, False);
   if AScene.HasModel then
   begin
     LPose := KneePose(AScene.Anthro, AScene.ThetaModel);
-    { knee angle of the model }
+    { knee angle of the model (coral-red in hyperextension, yellow in flexion) }
     glLineWidth(3.0);
-    glColor3f(0.94, 0.89, 0.26);
+    if LPose.ThetaDeg < -0.05 then
+      glColor3f(0.95, 0.35, 0.30)
+    else
+      glColor3f(0.94, 0.89, 0.26);
     DrawArc(0.14, 0.0, LPose.ThetaDeg, C_PLANE_Z, False);
     { centre of mass and the weight m g }
     glColor3f(0.84, 0.37, 0.0);
@@ -477,7 +499,7 @@ end;
 procedure TKneeView.DrawSceneLabels(const AScene: TKneeScene);
 var
   LPose: TKneePose;
-  LRef, LMid, LSweep: Double;
+  LRef, LMid, LSweep, LStopRad: Double;
 begin
   if not FHasFont or not AScene.ShowLabels then
     Exit;
@@ -485,16 +507,33 @@ begin
   glDisable(GL_DEPTH_TEST);
   LRef := AScene.Anthro.Length + AScene.Anthro.FootHeight + 0.08;
   glColor3f(0.85, 0.88, 0.90);
-  DrawText3(LRef - 0.12, 0.02, C_PLANE_Z, 'theta = 0');
-  DrawText3(0.015, -LRef - 0.03, C_PLANE_Z, 'theta = 90 deg (vertical)');
-  DrawText3(-AScene.Anthro.ThighLength, 0.13, C_PLANE_Z, 'thigh on the bench (fixed)');
+  DrawText3(0.20, -0.042, C_PLANE_Z, '0 deg (full ext.)');
+  DrawText3(-0.02, -LRef - 0.03, C_PLANE_Z, '90 deg (vertical)');
+  DrawText3(-AScene.Anthro.ThighLength, 0.13, C_PLANE_Z, 'thigh on bench (fixed)');
+  if AScene.HasHyperStop then
+  begin
+    LStopRad := DegToRad(AScene.HyperStopDeg);
+    glColor3f(0.95, 0.52, 0.46);
+    DrawText3(0.22 * Cos(LStopRad), -0.22 * Sin(LStopRad) + 0.032, C_PLANE_Z,
+      'stop ' + FmtF(AScene.HyperStopDeg, '0.#') + ' deg');
+  end;
   if AScene.HasModel then
   begin
     LPose := KneePose(AScene.Anthro, AScene.ThetaModel);
     LMid := DegToRad(0.5 * LPose.ThetaDeg);
-    glColor3f(0.94, 0.89, 0.26);
-    DrawText3(0.15 * Cos(LMid) + 0.01, -0.15 * Sin(LMid) + 0.01, C_PLANE_Z,
-      'theta = ' + FmtF(LPose.ThetaDeg, '0.0') + ' deg');
+    if LPose.ThetaDeg < -0.05 then
+      glColor3f(0.98, 0.48, 0.42)
+    else
+      glColor3f(0.94, 0.89, 0.26);
+    if (LPose.ThetaDeg >= -0.05) and (LPose.ThetaDeg < 22.0) then
+      DrawText3(0.05, -0.095, C_PLANE_Z,
+        'theta = ' + FmtF(LPose.ThetaDeg, '0.0') + ' deg (' + AngleRegionText(LPose.ThetaDeg) + ')')
+    else if LPose.ThetaDeg < -0.05 then
+      DrawText3(0.05, 0.095, C_PLANE_Z,
+        'theta = ' + FmtF(LPose.ThetaDeg, '0.0') + ' deg (' + AngleRegionText(LPose.ThetaDeg) + ')')
+    else
+      DrawText3(0.13 * Cos(LMid) + 0.01, -0.13 * Sin(LMid) + 0.01, C_PLANE_Z,
+        'theta = ' + FmtF(LPose.ThetaDeg, '0.0') + ' deg (' + AngleRegionText(LPose.ThetaDeg) + ')');
     glColor3f(0.96, 0.55, 0.25);
     DrawText3(LPose.Com.X + 0.025, LPose.Com.Y - 0.12, C_PLANE_Z, 'm g (COM at lc)');
     LSweep := EnsureRange(C_TORQUE_DEG_PER_NM * AScene.TauP, -C_TORQUE_MAX_DEG, C_TORQUE_MAX_DEG);
@@ -527,6 +566,11 @@ begin
   begin
     glColor3f(1.0, 0.84, 0.40);
     DrawText3(8, AHeight - 36, 0, AScene.Caption);
+  end;
+  if AWidth >= 300 then
+  begin
+    glColor3f(0.70, 0.77, 0.82);
+    DrawText3(114, 10, 0, '0=full ext., <0=hyperext., theta_v=90-theta');
   end;
   glPopMatrix;
   glMatrixMode(GL_PROJECTION);
@@ -642,7 +686,7 @@ begin
       glEnable(GL_BLEND);
       glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
       glDepthMask(GL_FALSE);
-      DrawShankFoot(AScene.Anthro, AScene.ThetaData, 1.08, 0.90, 0.62, 0.0, 0.40);
+      DrawShankFoot(AScene.Anthro, AScene.ThetaData, 1.08, 0.90, 0.62, 0.0, 0.28);
       glDepthMask(GL_TRUE);
       glDisable(GL_BLEND);
     end;

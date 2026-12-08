@@ -1392,7 +1392,7 @@ object Form1: TForm1
           Left = 6
           Top = 744
           Width = 312
-          Height = 210
+          Height = 294
           Margins.Left = 0
           Margins.Top = 0
           Margins.Right = 0
@@ -1408,10 +1408,10 @@ object Form1: TForm1
             Left = 8
             Top = 32
             Width = 296
-            Height = 148
+            Height = 192
             Hint = 
-              'mu(k) = mu0 / (1 + k / tau). A step that would raise J is reject' +
-              'ed and mu0 halved.'
+              'mu(k) = mu0 / (1 + k / tau). Target RMSE = 0 disables target sto' +
+              'p. Hyperextension stop <= 0 deg (default -5 deg).'
             ParentShowHint = False
             ShowHint = True
             Strings.Strings = (
@@ -1420,7 +1420,9 @@ object Form1: TForm1
               'Maximum iterations=5000'
               'Stop: relative change of J=1E-7'
               'Stop: calm iterations=10'
-              'Step cap (fraction of |p|)=0.25')
+              'Stop: target RMSE (deg)=0'
+              'Step cap (fraction of |p|)=0.25'
+              'Hyperextension stop (deg)=-5')
             TabOrder = 0
             TitleCaptions.Strings = (
               'Parameter'
@@ -1431,7 +1433,7 @@ object Form1: TForm1
           end
           object chkScaled: TCheckBox
             Left = 10
-            Top = 184
+            Top = 228
             Width = 296
             Height = 17
             Hint = 
@@ -1451,6 +1453,50 @@ object Form1: TForm1
             ShowHint = True
             State = cbChecked
             TabOrder = 1
+          end
+          object chkNonNegK1: TCheckBox
+            Left = 10
+            Top = 248
+            Width = 296
+            Height = 17
+            Hint = 
+              'Enforce k1 >= 0 so the extension term opposes hyperextension ins' +
+              'tead of pulling past 0 deg (ISS-161)'
+            Caption = 'Constrain k1 >= 0 (no hyperextension pull)'
+            Color = 16578805
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = 3682854
+            Font.Height = -12
+            Font.Name = 'Segoe UI'
+            Font.Style = []
+            ParentColor = False
+            ParentFont = False
+            ParentShowHint = False
+            ShowHint = True
+            TabOrder = 2
+          end
+          object chkHyperStop: TCheckBox
+            Left = 10
+            Top = 268
+            Width = 296
+            Height = 17
+            Hint = 
+              'Rigid inelastic physiological stop at the angle above (<= 0 deg;' +
+              ' analog of the Final Project body stop, ISS-161)'
+            Caption = 'Hyperextension stop (rigid inelastic)'
+            Checked = True
+            Color = 16578805
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = 3682854
+            Font.Height = -12
+            Font.Name = 'Segoe UI'
+            Font.Style = []
+            ParentColor = False
+            ParentFont = False
+            ParentShowHint = False
+            ShowHint = True
+            State = cbChecked
+            TabOrder = 3
           end
         end
       end
@@ -1539,7 +1585,7 @@ object Form1: TForm1
           Left = 6
           Top = 258
           Width = 312
-          Height = 76
+          Height = 100
           Margins.Left = 0
           Margins.Top = 0
           Margins.Right = 0
@@ -1596,6 +1642,27 @@ object Form1: TForm1
             ShowHint = True
             TabOrder = 1
             OnClick = btnLseDefaultsClick
+          end
+          object chkLseAnimate: TCheckBox
+            Left = 12
+            Top = 74
+            Width = 288
+            Height = 17
+            Hint = 'Draw the four LSE charts sample by sample in real time (Stop cancels)'
+            Caption = 'Animate real-time (sample by sample)'
+            Checked = True
+            Color = 16578805
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = 3682854
+            Font.Height = -12
+            Font.Name = 'Segoe UI'
+            Font.Style = []
+            ParentColor = False
+            ParentFont = False
+            ParentShowHint = False
+            ShowHint = True
+            State = cbChecked
+            TabOrder = 2
           end
         end
       end
@@ -1697,7 +1764,7 @@ object Form1: TForm1
               LeftAxis.LabelsFormat.Font.Color = 5592405
               LeftAxis.LabelsFormat.Font.Height = -11
               LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
-              LeftAxis.Title.Caption = 'theta (deg)'
+              LeftAxis.Title.Caption = 'theta = theta_clin (deg; 0=ext, <0=hyperext)'
               LeftAxis.Title.Font.Color = 3355443
               LeftAxis.Title.Font.Height = -12
               LeftAxis.Title.Font.Name = 'Segoe UI'
@@ -2020,12 +2087,12 @@ object Form1: TForm1
               Title.Font.Name = 'Segoe UI'
               Title.Font.Style = [fsBold]
               Title.Text.Strings = (
-                'Torques versus theta (Eq. 1.3 and 1.4)')
+                'Torques versus theta ([-15, 130] deg, Eq. 1.3 and 1.4)')
               BottomAxis.Grid.Color = 15132390
               BottomAxis.LabelsFormat.Font.Color = 5592405
               BottomAxis.LabelsFormat.Font.Height = -11
               BottomAxis.LabelsFormat.Font.Name = 'Segoe UI'
-              BottomAxis.Title.Caption = 'theta (deg)'
+              BottomAxis.Title.Caption = 'theta = theta_clin (deg; <0=hyperext)'
               BottomAxis.Title.Font.Color = 3355443
               BottomAxis.Title.Font.Height = -12
               BottomAxis.Title.Font.Name = 'Segoe UI'
@@ -2137,7 +2204,7 @@ object Form1: TForm1
               BottomAxis.LabelsFormat.Font.Color = 5592405
               BottomAxis.LabelsFormat.Font.Height = -11
               BottomAxis.LabelsFormat.Font.Name = 'Segoe UI'
-              BottomAxis.Title.Caption = 'theta (deg)'
+              BottomAxis.Title.Caption = 'theta = theta_clin (deg; <0=hyperext)'
               BottomAxis.Title.Font.Color = 3355443
               BottomAxis.Title.Font.Height = -12
               BottomAxis.Title.Font.Name = 'Segoe UI'
@@ -2664,6 +2731,13 @@ object Form1: TForm1
     OnTimer = tmrRTTimer
     Left = 1300
     Top = 8
+  end
+  object tmrLse: TTimer
+    Enabled = False
+    Interval = 18
+    OnTimer = tmrLseTimer
+    Left = 1300
+    Top = 44
   end
   object SaveDialogParam: TSaveDialog
     DefaultExt = 'txt'

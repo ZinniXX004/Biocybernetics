@@ -161,6 +161,8 @@ type
     cardParams: TPanel;
     vleOpt: TValueListEditor;
     chkScaled: TCheckBox;
+    chkNonNegK1: TCheckBox;
+    chkHyperStop: TCheckBox;
     cardOpt: TPanel;
     sbxIdSide: TScrollBox;
     lblYaw: TLabel;
@@ -228,6 +230,7 @@ type
     cardLseIn: TPanel;
     btnLseRun: TPanel;
     btnLseDefaults: TPanel;
+    chkLseAnimate: TCheckBox;
     cardLseRun: TPanel;
     pnlLseSide: TPanel;
     serLsePlant: TFastLineSeries;
@@ -254,6 +257,7 @@ type
     tmrIdent: TTimer;
     tmrAnim: TTimer;
     tmrRT: TTimer;
+    tmrLse: TTimer;
     SaveDialogParam: TSaveDialog;
     OpenDialogParam: TOpenDialog;
     procedure FormCreate(Sender: TObject);
@@ -291,6 +295,7 @@ type
     procedure btnRealTimeClick(Sender: TObject);
     procedure cbSpeedChange(Sender: TObject);
     procedure tmrRTTimer(Sender: TObject);
+    procedure tmrLseTimer(Sender: TObject);
     procedure btnSaveParamsClick(Sender: TObject);
     procedure btnLoadParamsClick(Sender: TObject);
     procedure tbCameraChange(Sender: TObject);
@@ -327,6 +332,16 @@ type
     FRTDrawn: Integer;          { samples of the present pass already drawn }
     FRTPassTick: Cardinal;      { start of the present pass (ms) }
     FRTRunTick: Cardinal;       { start of the run (ms) }
+    FHasHyperStop: Boolean;     { active hyperextension stop for simulation and 3D view }
+    FHyperStopDeg: Double;      { active hyperextension stop limit (deg, <= 0) }
+    FParamsFromIdent: Boolean;  { True when vleParams holds a prior identification result (ISS-166) }
+    FLseActive: Boolean;        { standalone LSE sample animation running on Tab 3 (ISS-167) }
+    FRTLseReady: Boolean;       { True when Tab 3 LSE charts run together with START REAL-TIME }
+    FLseRes: TLseResult;
+    FLseFsys: Double;
+    FLseTs: Double;
+    FLseIdx: Integer;
+    FLseStartTick: Cardinal;
     procedure AppException(Sender: TObject; E: Exception);
     procedure SetStatus(const AText: string);
     procedure Log(const ALevel, AText: string);
@@ -338,6 +353,7 @@ type
     function ReadAnthro(out AAnthro: TAnthro): Boolean;
     function ReadParams(out AP: TParams): Boolean;
     function ReadMask(out AMask: TParamMask): Boolean;
+    function ReadHyperStop(out AHasStop: Boolean; out AStopDeg: Double): Boolean;
     function ReadSettings(out ASet: TIdentSettings): Boolean;
     function ReadTrials(out ASel: TTrialArray; out ASubSteps: Integer): Boolean;
     procedure ShowParams(const AP: TParams);
@@ -363,6 +379,12 @@ type
     procedure GLPaint(Sender: TObject);
     procedure DrawFallback(ACanvas: TCanvas; const AScene: TKneeScene);
     function ActiveCharts: TArray<TChart>;
+    procedure ClearLseCharts;
+    function PrepareLse(AFixAxes: Boolean): Boolean;
+    procedure AddLseSamples(ATarget: Integer);
+    procedure FinishLseLog(AStopped: Boolean);
+    procedure StopLseAnim(ACancelled: Boolean);
+    procedure RunLseAction(AAnimate: Boolean);
     procedure ShowSidePanels;
     procedure UpdateCameraLabels;
     procedure UpdateCameraControls;
@@ -403,7 +425,9 @@ const
   C_KEY_MAXIT = 'Maximum iterations';
   C_KEY_RELTOL = 'Stop: relative change of J';
   C_KEY_CALM = 'Stop: calm iterations';
+  C_KEY_TGTRMSE = 'Stop: target RMSE (deg)';
   C_KEY_CAP = 'Step cap (fraction of |p|)';
+  C_KEY_HYPERSTOP = 'Hyperextension stop (deg)';
   C_KEY_FSYS = 'System frequency f_sys (Hz)';
   C_KEY_F0 = 'Start frequency f0 (Hz)';
   C_KEY_TS = 'Sampling time Ts (s)';
@@ -757,11 +781,19 @@ begin
   pnlGL.OnGLPaint := GLPaint;
   FAnthro := MakeAnthro(60, 170, 9.81);
   FSamplesUsed := C_DEFAULT_SAMPLES;
+  FHasHyperStop := True;
+  FHyperStopDeg := C_DEFAULT_HYPER_STOP_DEG;
+  FParamsFromIdent := False;
+  FLseActive := False;
+  FRTLseReady := False;
   Log('INFO', 'Ready. Load data (or the file found next to the program), choose a trial, then Simulate or ' +
     'Identify. Play animates the result in the 3D view.');
+  Log('INFO', 'Angle convention (horizontal thigh): theta = theta_clin (0 deg = full extension, > 0 = flexion, ' +
+    '< 0 = hyperextension; vertical reference theta_v = 90 - theta).');
   Log('INFO', 'Charts: hover = nearest value, wheel = zoom at the cursor, Shift + wheel = x axis only, drag to ' +
     'the lower right = zoom box, right drag = pan, double click = full view, legend boxes hide or show a line.');
-  Log('INFO', 'START REAL-TIME runs the swing on the 3D view and on the charts of both tabs until STOP is pressed.');
+  Log('INFO', 'START REAL-TIME runs the 3D view and the charts of all three tabs (including the LSE example) ' +
+    'simultaneously until STOP is pressed.');
   UpdateCameraControls;
   SetRTButton(False);
   ShowSidePanels;
@@ -774,7 +806,10 @@ begin
   tmrIdent.Enabled := False;
   tmrAnim.Enabled := False;
   tmrRT.Enabled := False;
+  tmrLse.Enabled := False;
   FRTActive := False;
+  FRTLseReady := False;
+  FLseActive := False;
   FreeAndNil(FIdent);
   pnlGL.OnGLPaint := nil;
   FreeAndNil(FView);
@@ -1134,6 +1169,17 @@ begin
     Fail('Tick at least one parameter under "Identify".');
 end;
 
+function TForm1.ReadHyperStop(out AHasStop: Boolean; out AStopDeg: Double): Boolean;
+begin
+  AHasStop := chkHyperStop.Checked;
+  Result := ReadRange(vleOpt, C_KEY_HYPERSTOP, -45.0, 0.0, AStopDeg);
+  if Result then
+  begin
+    FHasHyperStop := AHasStop;
+    FHyperStopDeg := AStopDeg;
+  end;
+end;
+
 function TForm1.ReadSettings(out ASet: TIdentSettings): Boolean;
 var
   LMaxIt, LCalm: Integer;
@@ -1144,12 +1190,15 @@ begin
     ReadCount(vleOpt, C_KEY_MAXIT, 1, 1000000, LMaxIt) and
     ReadRange(vleOpt, C_KEY_RELTOL, 0, 1, ASet.RelTol) and
     ReadCount(vleOpt, C_KEY_CALM, 1, 100000, LCalm) and
-    ReadRange(vleOpt, C_KEY_CAP, 0.001, 10, ASet.StepCap);
+    ReadRange(vleOpt, C_KEY_TGTRMSE, 0, 180, ASet.TargetRmseDeg) and
+    ReadRange(vleOpt, C_KEY_CAP, 0.001, 10, ASet.StepCap) and
+    ReadHyperStop(ASet.HasHyperStop, ASet.HyperStopDeg);
   if Result then
   begin
     ASet.MaxIter := LMaxIt;
     ASet.Patience := LCalm;
     ASet.Scaled := chkScaled.Checked;
+    ASet.NonNegK1 := chkNonNegK1.Checked;
   end;
 end;
 
@@ -1237,7 +1286,15 @@ begin
       IntToStr(FTrials[LI].Release) + '), theta0 = ' + FmtF(RadToDeg(FTrials[LI].Theta0), '0.00') + ' deg, ' +
       IntToStr(FTrials[LI].Count) + ' samples.');
   if Length(FTrials) = 0 then
-    Warn('No release was found (a plateau below 20 deg followed by a rise of more than 1 deg per sample).');
+    Warn('No release was found (a plateau below 20 deg followed by a rise of more than 1 deg per sample).')
+  else if (rgTrial.ItemIndex >= Length(FTrials)) and not ((rgTrial.ItemIndex = 3) and (Length(FTrials) >= 2)) then
+    rgTrial.ItemIndex := 0;
+  if not AQuiet then
+  begin
+    ShowParams(DefaultParams);
+    FParamsFromIdent := False;
+    Log('INFO', 'Start parameters reset to defaults for the loaded data file.');
+  end;
   ClearRunOutputs;
   PlotData;
   Result := True;
@@ -1311,6 +1368,7 @@ begin
   chkIdK4.Checked := True;
   chkIdPhi1.Checked := False;
   chkIdPhi2.Checked := False;
+  FParamsFromIdent := False;
   Log('INFO', 'Default start values: c = 0.5, k1 = 0.1, k2 = 5, k3 = -1, k4 = 3, phi1 = 10 deg, phi2 = 70 deg; ' +
     'phi1 and phi2 fixed.');
 end;
@@ -1320,8 +1378,9 @@ var
   LCtrl: TControl;
 begin
   for LCtrl in TArray<TControl>.Create(btnSimulate, btnIdentify, btnRealTime, btnLoad, btnPresetDefault, btnPresetOwn,
-    btnDefaults, btnLoadParams, btnClear, btnLseRun, btnLseDefaults, btnPlay, vleData, vleBody, vleParams, vleOpt,
-    rgTrial, chkIdC, chkIdK1, chkIdK2, chkIdK3, chkIdK4, chkIdPhi1, chkIdPhi2, chkScaled, chkRTUpdate) do
+    btnDefaults, btnLoadParams, btnClear, btnLseRun, btnLseDefaults, chkLseAnimate, vleLse, rgLseForm, btnPlay,
+    vleData, vleBody, vleParams, vleOpt, rgTrial, chkIdC, chkIdK1, chkIdK2, chkIdK3, chkIdK4, chkIdPhi1, chkIdPhi2,
+    chkScaled, chkNonNegK1, chkHyperStop, chkRTUpdate) do
     LCtrl.Enabled := not ABusy;
   if ABusy then
     Screen.Cursor := crAppStart
@@ -1494,26 +1553,50 @@ begin
   SetAnimIndex(EnsureRange(FAnimIndex, 0, LC.Count - 1));
 end;
 
-{ Static torques of Equations 1.3 and 1.4 (theta' = 0) from 0 to 130 deg
-  and the rest angle where they cancel. }
+{ Static torques of Equations 1.3 and 1.4 (theta' = 0) from -15 to 130 deg
+  (showing the hyperextension zone theta < 0, ISS-160) and the rest angle
+  where they cancel. Values beyond +/- 200 N m are omitted to prevent GDI+
+  overflow when k2 is large (for example minimum A). }
 procedure TForm1.PlotTorques(const AP: TParams);
+const
+  CPlotLimit = 200.0;
+  CViewMin = -35.0;
+  CViewMax = 18.0;
 var
   LI: Integer;
-  LTh, LDamp, LExt, LFlex, LGrav, LEq: Double;
+  LDeg, LTh, LDamp, LExt, LFlex, LGrav, LSum, LEq: Double;
+  LClipped: Boolean;
 begin
   ClearChart(chtTorque);
-  for LI := 0 to 260 do
+  LClipped := False;
+  for LI := Round(2.0 * C_TORQUE_MIN_DEG) to Round(2.0 * C_TORQUE_MAX_DEG) do
   begin
-    LTh := DegToRad(0.5 * LI);
+    LDeg := 0.5 * LI;
+    LTh := DegToRad(LDeg);
     TorqueParts(LTh, 0.0, AP, LDamp, LExt, LFlex);
     LGrav := FAnthro.GravTorque * Cos(LTh);
-    serTGrav.AddXY(0.5 * LI, LGrav);
-    serTExt.AddXY(0.5 * LI, LExt);
-    serTFlex.AddXY(0.5 * LI, LFlex);
-    serTSum.AddXY(0.5 * LI, LGrav + LExt + LFlex);
+    LSum := LGrav + LExt + LFlex;
+    serTGrav.AddXY(LDeg, LGrav);
+    if Abs(LExt) <= CPlotLimit then
+      serTExt.AddXY(LDeg, LExt)
+    else
+      LClipped := True;
+    if Abs(LFlex) <= CPlotLimit then
+      serTFlex.AddXY(LDeg, LFlex)
+    else
+      LClipped := True;
+    if Abs(LSum) <= CPlotLimit then
+      serTSum.AddXY(LDeg, LSum)
+    else
+      LClipped := True;
+    if (LExt < CViewMin) or (LExt > CViewMax) or (LFlex < CViewMin) or (LFlex > CViewMax) then
+      LClipped := True;
   end;
   if StaticEquilibrium(FAnthro, AP, LEq) then
     serTEq.AddXY(RadToDeg(LEq), 0.0);
+  chtTorque.BottomAxis.SetMinMax(C_TORQUE_MIN_DEG, C_TORQUE_MAX_DEG);
+  if LClipped then
+    chtTorque.LeftAxis.SetMinMax(CViewMin, CViewMax);
 end;
 
 procedure TForm1.UpdateIdentCharts;
@@ -1552,7 +1635,7 @@ function TForm1.ResultText: string;
 var
   LS: TStringBuilder;
   LI, LK, LN: Integer;
-  LEq, LRest: Double;
+  LEq, LRest, LDamp0, LExt0, LFlex0, LNet0: Double;
 begin
   LS := TStringBuilder.Create;
   try
@@ -1560,10 +1643,14 @@ begin
       ' cm -> m = ' + FmtF(FAnthro.Mass, '0.000') + ' kg, L = ' + FmtF(FAnthro.Length, '0.0000') + ' m, lc = ' +
       FmtF(FAnthro.Lc, '0.0000') + ' m, I = ' + FmtF(FAnthro.Inertia, '0.00000') + ' kg m^2, m g lc = ' +
       FmtF(FAnthro.GravTorque, '0.000') + ' N m');
+    LS.AppendLine('Angle convention: theta = theta_clin (0 deg = full ext., > 0 = flexion, < 0 = hyperext.; ' +
+      'theta_v = 90 - theta)');
     for LI := 0 to High(FSel) do
       LS.AppendLine('Trial: release at t = ' + FmtG(FSel[LI].TRelease, 6) + ' s, theta0 = ' +
-        FmtF(RadToDeg(FSel[LI].Theta0), '0.00') + ' deg, theta0'' = 0, ' + IntToStr(FSel[LI].Count) +
-        ' samples, T = ' + FmtF(1000 * FData.Period, '0.000') + ' ms');
+        FmtF(ClinicalAngleDeg(RadToDeg(FSel[LI].Theta0)), '0.00') + ' deg (' +
+        AngleRegionText(RadToDeg(FSel[LI].Theta0)) + ', theta_v = ' +
+        FmtF(VerticalAngleDeg(RadToDeg(FSel[LI].Theta0)), '0.00') + ' deg), theta0'' = 0, ' +
+        IntToStr(FSel[LI].Count) + ' samples, T = ' + FmtF(1000 * FData.Period, '0.000') + ' ms');
     LS.Append('Parameters:');
     for LI := 0 to C_NPAR - 1 do
       if LI >= C_PAR_PHI1 then
@@ -1576,6 +1663,16 @@ begin
         FmtF(FEval.MaxAbsDeg, '0.000') + ' deg over ' + IntToStr(FEval.Samples) + ' samples')
     else
       LS.AppendLine('Simulation stopped: ' + FEval.Msg);
+    if FHasHyperStop then
+      LS.AppendLine('Hyperextension stop: ON at ' + FmtF(FHyperStopDeg, '0.#') + ' deg (contact sub-steps: ' +
+        IntToStr(FEval.Contacts) + ')')
+    else
+      LS.AppendLine('Hyperextension stop: OFF');
+    TorqueParts(0.0, 0.0, FParams, LDamp0, LExt0, LFlex0);
+    LNet0 := FAnthro.GravTorque + LExt0 + LFlex0;
+    if LNet0 < 0.0 then
+      LS.AppendLine('Full-extension check (theta = 0 deg): net static torque = ' + FmtF(LNet0, '0.00') +
+        ' N m (< 0, pulls into hyperextension if released near 0 deg due to k1 < 0).');
     if FEval.Clamped > 0 then
       LS.AppendLine('Exponent limit used ' + IntToStr(FEval.Clamped) + ' times (|argument| > 60).');
     if FIdentText <> '' then
@@ -1590,11 +1687,12 @@ begin
           LRest := LRest + FData.ThetaDeg[FSel[LI].Release + LK];
           Inc(LN);
         end;
-      LS.AppendLine('Rest angle of the model (theta'' = 0, Equations 1.3 and 1.4): ' + FmtF(RadToDeg(LEq), '0.00') +
-        ' deg; data, mean of the last 2 s: ' + FmtF(LRest / Max(1, LN), '0.00') + ' deg');
+      LS.AppendLine('Rest angle of the model (theta'' = 0, Eq. 2.8): ' + FmtF(RadToDeg(LEq), '0.00') +
+        ' deg (theta_v = ' + FmtF(VerticalAngleDeg(RadToDeg(LEq)), '0.00') + ' deg); data last 2 s: ' +
+        FmtF(LRest / Max(1, LN), '0.00') + ' deg');
     end
     else
-      LS.AppendLine('The model has no rest angle between 0 and 150 deg with these parameters.');
+      LS.AppendLine('The model has no stable rest angle between -15 and 150 deg with these parameters.');
     Result := LS.ToString;
   finally
     LS.Free;
@@ -1621,10 +1719,12 @@ var
   LSub: Integer;
   LA: TAnthro;
   LP: TParams;
+  LHasStop: Boolean;
+  LStopDeg: Double;
 begin
   if FIdent <> nil then
     Exit;
-  if not (ReadTrials(LSel, LSub) and ReadAnthro(LA) and ReadParams(LP)) then
+  if not (ReadTrials(LSel, LSub) and ReadAnthro(LA) and ReadParams(LP) and ReadHyperStop(LHasStop, LStopDeg)) then
     Exit;
   StopAnim;
   FSel := LSel;
@@ -1633,15 +1733,20 @@ begin
   PlotData;
   serStart.Clear;
   serErrStart.Clear;
-  FEval := Evaluate(FData, FSel, FAnthro, FParams, LSub, False);
+  FEval := Evaluate(FData, FSel, FAnthro, FParams, LSub, False, LHasStop, LStopDeg);
   FHaveEval := True;
   FIdentText := '';
   PlotRun(FEval, False);
   PlotTorques(FParams);
   ShowResult;
   if FEval.Ok then
+  begin
     Log('INFO', 'Simulation: J = ' + FmtG(FEval.J, 8) + ' rad^2, RMSE = ' + FmtF(FEval.RmseDeg, '0.000') +
-      ' deg (RK4, h = T/' + IntToStr(LSub) + ').')
+      ' deg (RK4, h = T/' + IntToStr(LSub) + ').');
+    if FEval.Contacts > 0 then
+      Log('WARNING', 'Hyperextension stop at ' + FmtF(LStopDeg, '0.#') + ' deg hit on ' +
+        IntToStr(FEval.Contacts) + ' sub-steps.');
+  end
   else
     Warn('The simulation stopped early and is drawn up to that point. ' + FEval.Msg);
   pnlGL.Invalidate;
@@ -1664,7 +1769,12 @@ begin
   if (LMask[C_PAR_PHI1] and LMask[C_PAR_K1]) or (LMask[C_PAR_PHI2] and LMask[C_PAR_K3]) then
     Log('WARNING', 'phi1 with k1 (or phi2 with k3) cannot be identified together: d theta/d phi1 = k1 k2 ' +
       'd theta/d k1 (Equation 2.6). J has a valley of equal values and the result depends on the start.');
+  if FParamsFromIdent then
+    Log('WARNING', 'Warm start: starting from the previous identified parameters in the table (press ' +
+      '"Default start values" or CLEAR first for a fresh run from default start values).');
   StopAnim;
+  if FLseActive then
+    StopLseAnim(True);
   FSel := LSel;
   FAnthro := LA;
   PlotData;
@@ -1683,20 +1793,32 @@ begin
   FParams := LP;
   FEval := FIdent.Eval;
   FHaveEval := True;
+  if LSet.NonNegK1 and (LP[C_PAR_K1] < 0.0) then
+    Log('INFO', 'Constrain k1 >= 0 is ticked: initial k1 clamped from ' + FmtG(LP[C_PAR_K1], 5) + ' to 0 N m.');
   PlotRun(FEval, True);
   PlotRun(FEval, False);
   PlotTorques(FParams);
   UpdateIdentCharts;
   Log('INFO', 'Identification started: J0 = ' + FmtG(FEval.J, 8) + ' rad^2, RMSE0 = ' + FmtF(FEval.RmseDeg, '0.000') +
-    ' deg, mu0 = ' + FmtG(LSet.Mu0, 6) + ', tau = ' + FmtG(LSet.Tau, 6) + ', diagonal scaling ' +
-    BoolToStr(LSet.Scaled, True) + '.');
+    ' deg, mu0 = ' + FmtG(LSet.Mu0, 6) + ', tau = ' + FmtG(LSet.Tau, 6) + ', scaling ' +
+    BoolToStr(LSet.Scaled, True) + ', target RMSE = ' + FmtG(LSet.TargetRmseDeg, 5) + ' deg, k1>=0 ' +
+    BoolToStr(LSet.NonNegK1, True) + '.');
+  if FIdent.Status <> isRunning then
+  begin
+    FinishIdent;
+    Exit;
+  end;
   SetBusy(True);
   tmrIdent.Enabled := True;
 end;
 
 procedure TForm1.btnStopClick(Sender: TObject);
 begin
-  if FIdent <> nil then
+  if FRTActive then
+    StopRealTime
+  else if FLseActive then
+    StopLseAnim(True)
+  else if FIdent <> nil then
   begin
     FStopRequest := True;
     Log('INFO', 'Stop requested.');
@@ -1764,13 +1886,17 @@ begin
     ' -> J = ' + FmtG(FEval.J, 7) + ' rad^2 (' + FmtF(100 * FEval.J / LJ0, '0.00') + ' %), last mu = ' +
     FmtG(FIdent.Mu, 4) + '. ' + FIdent.Msg;
   ShowParams(FParams);
+  FParamsFromIdent := True;
   PlotRun(FEval, False);
   PlotTorques(FParams);
   ShowResult;
-  if FIdent.Status in [isConverged, isStalled, isStopped] then
+  if FIdent.Status in [isConverged, isTargetReached, isStalled, isStopped] then
     Log('INFO', FIdentText)
   else
     Log('WARNING', FIdentText);
+  if FEval.Contacts > 0 then
+    Log('WARNING', 'Hyperextension stop hit on ' + IntToStr(FEval.Contacts) +
+      ' sub-steps in the final simulation; sensitivities are approximate during stop contact.');
   FreeAndNil(FIdent);
   { a real-time run goes on with the final parameters and stays busy }
   if not FRTActive then
@@ -1803,9 +1929,9 @@ begin
   if IsNan(FRun.ModelDeg[FAnimIndex]) then
     lblAnim.Caption := 't = ' + FmtF(LX, '0.000') + ' s, model stopped'
   else
-    lblAnim.Caption := 't = ' + FmtF(LX, '0.000') + ' s   theta model ' + FmtF(FRun.ModelDeg[FAnimIndex], '0.0') +
-      ' deg, data ' + FmtF(FRun.DataDeg[FAnimIndex], '0.0') + ' deg   tau_p = ' + FmtF(FRun.Tau[FAnimIndex], '0.00') +
-      ' N m';
+    lblAnim.Caption := 't = ' + FmtF(LX, '0.000') + ' s   theta ' + FmtF(FRun.ModelDeg[FAnimIndex], '0.0') +
+      ' deg (' + AngleRegionText(FRun.ModelDeg[FAnimIndex]) + '), data ' + FmtF(FRun.DataDeg[FAnimIndex], '0.0') +
+      ' deg   tau_p = ' + FmtF(FRun.Tau[FAnimIndex], '0.00') + ' N m';
   pnlGL.Invalidate;
 end;
 
@@ -1941,6 +2067,8 @@ begin
   LScene.HasData := False;
   LScene.ShowData := chkGhost.Checked;
   LScene.ShowLabels := chkLabels3D.Checked;
+  LScene.HasHyperStop := FHasHyperStop;
+  LScene.HyperStopDeg := FHyperStopDeg;
   if FRTActive then
     LScene.Caption := 'REAL TIME ' + cbSpeed.Text + ', pass ' + IntToStr(FRTPass) + ', sample ' + IntToStr(FRTDrawn) +
       ' of ' + IntToStr(FRun.Count) + ', run time ' + RTRunTime
@@ -2118,6 +2246,9 @@ begin
       FmtG(FIdent.Eval.J, 7) + ' rad^2, RMSE = ' + FmtF(FIdent.Eval.RmseDeg, '0.0000') + ' deg'
   else if FEval.Ok then
     Result := Result + ', RMSE of this swing = ' + FmtF(FEval.RmseDeg, '0.0000') + ' deg';
+  if FRTLseReady and (PageControl1.ActivePage = tsLse) and (FLseIdx > 0) then
+    Result := Result + ', LSE sample ' + IntToStr(FLseIdx) + '/' + IntToStr(FLseRes.Count) + ', f = ' +
+      FmtF(FLseRes.Freq[FLseIdx - 1], '0.0000') + ' Hz';
 end;
 
 procedure TForm1.SetRTButton(ARunning: Boolean);
@@ -2147,10 +2278,16 @@ end;
   moved so that the elapsed time at the new speed reaches it. }
 procedure TForm1.cbSpeedChange(Sender: TObject);
 begin
-  if not FRTActive then
-    Exit;
-  FRTPassTick := GetTickCount - Cardinal(Round(1000.0 * FRTDrawn * FData.Period / RTSpeed));
-  Log('INFO', 'Real-time speed ' + cbSpeed.Text + '.');
+  if FRTActive then
+  begin
+    FRTPassTick := GetTickCount - Cardinal(Round(1000.0 * FRTDrawn * FData.Period / RTSpeed));
+    Log('INFO', 'Real-time speed ' + cbSpeed.Text + '.');
+  end
+  else if FLseActive then
+  begin
+    FLseStartTick := GetTickCount - Cardinal(Round(1000.0 * FLseIdx * FLseTs / RTSpeed));
+    Log('INFO', 'LSE real-time speed ' + cbSpeed.Text + '.');
+  end;
 end;
 
 procedure TForm1.StartRealTime;
@@ -2162,10 +2299,12 @@ var
   LMask: TParamMask;
   LSet: TIdentSettings;
   LUpdate: Boolean;
+  LHasStop: Boolean;
+  LStopDeg: Double;
 begin
   if (FIdent <> nil) or FRTActive then
     Exit;
-  if not (ReadTrials(LSel, LSub) and ReadAnthro(LA) and ReadParams(LP)) then
+  if not (ReadTrials(LSel, LSub) and ReadAnthro(LA) and ReadParams(LP) and ReadHyperStop(LHasStop, LStopDeg)) then
     Exit;
   LUpdate := chkRTUpdate.Checked;
   if LUpdate and not (ReadMask(LMask) and ReadSettings(LSet)) then
@@ -2174,6 +2313,11 @@ begin
     Log('WARNING', 'phi1 with k1 (or phi2 with k3) cannot be identified together (Equation 2.6); the result depends ' +
       'on the start.');
   StopAnim;
+  if FLseActive then
+    StopLseAnim(True);
+  if not PrepareLse(True) then
+    Exit;
+  FRTLseReady := FLseRes.Count > 0;
   FSel := LSel;
   FAnthro := LA;
   FParams := LP;
@@ -2193,9 +2337,11 @@ begin
     end;
     FEval := FIdent.Eval;
     UpdateIdentCharts;
+    if FIdent.Status <> isRunning then
+      Log('INFO', FIdent.Msg);
   end
   else
-    FEval := Evaluate(FData, FSel, FAnthro, FParams, LSub, False);
+    FEval := Evaluate(FData, FSel, FAnthro, FParams, LSub, False, LHasStop, LStopDeg);
   FHaveEval := True;
   if not FEval.Ok then
     Log('WARNING', 'With these values the swing stops early (' + FEval.Msg + '); every pass ends there.');
@@ -2207,16 +2353,17 @@ begin
   FRTRunTick := GetTickCount;
   SetBusy(True);
   btnRealTime.Enabled := True;
-  btnStop.Enabled := False;
+  btnStop.Enabled := True;
   tbAnim.Enabled := False;
   SetRTButton(True);
   RTBeginPass;
   if LUpdate then
-    Log('INFO', 'Real-time run started at ' + cbSpeed.Text + ': one LSE iteration after each pass of ' +
-      FmtF(FRun.Count * FData.Period, '0.00') + ' s of data. Press STOP to end it; the best parameters are kept.')
+    Log('INFO', 'Real-time run started across all three tabs at ' + cbSpeed.Text + ': one knee LSE iteration after ' +
+      'each pass of ' + FmtF(FRun.Count * FData.Period, '0.00') + ' s, with Tab 3 sine LSE (N = ' +
+      IntToStr(FLseRes.Count) + ') swept in lockstep. Press STOP to end it; the best parameters are kept.')
   else
-    Log('INFO', 'Real-time run started at ' + cbSpeed.Text + ' with the values of the table (no update). Press STOP ' +
-      'to end it.');
+    Log('INFO', 'Real-time run started across all three tabs at ' + cbSpeed.Text + ' (no knee update, Tab 3 sine ' +
+      'LSE N = ' + IntToStr(FLseRes.Count) + ' in lockstep). Press STOP to end it.');
   tmrRT.Enabled := True;
 end;
 
@@ -2248,6 +2395,14 @@ begin
       ShowResult;
     end;
   finally
+    if FRTLseReady then
+    begin
+      AddLseSamples(FLseRes.Count);
+      for LChart in TArray<TChart>.Create(chtLseOut, chtLseErr, chtLseMu, chtLseF) do
+        ResetChart(LChart);
+      FRTLseReady := False;
+      FinishLseLog(False);
+    end;
     for LChart in TArray<TChart>.Create(chtFit, chtErr, chtTauT, chtPhase) do
       ResetChart(LChart);
     serTNow.Clear;
@@ -2354,6 +2509,8 @@ begin
       serPhData.AddXY(FRun.DataDeg[LI], FRun.DataOmegaDeg[LI]);
   tbAnim.Max := Max(1, FRun.Count - 1);
   RTFixAxes;
+  if FRTLseReady and ((FRTPass = 1) or (FLseRes.Count <= 5000)) then
+    ClearLseCharts;
 end;
 
 { One sample of the present pass on every chart. False when the model
@@ -2403,7 +2560,7 @@ end;
   x1 whatever the timer resolution is. }
 procedure TForm1.tmrRTTimer(Sender: TObject);
 var
-  LTarget, LI, LK: Integer;
+  LTarget, LI, LK, LLseTarget: Integer;
   LEnd: Boolean;
 begin
   tmrRT.Enabled := False;
@@ -2435,6 +2592,15 @@ begin
       SetAnimIndex(LK);
       serTNow.Clear;
       serTNow.AddXY(FRun.ModelDeg[LK], FAnthro.GravTorque * Cos(DegToRad(FRun.ModelDeg[LK])) + FRun.Tau[LK]);
+    end;
+    if FRTLseReady and (FLseIdx < FLseRes.Count) then
+    begin
+      if LEnd or (FRTDrawn >= FRun.Count) then
+        LLseTarget := FLseRes.Count
+      else
+        LLseTarget := Integer((Int64(FRTDrawn) * Int64(FLseRes.Count)) div Int64(FRun.Count));
+      if LLseTarget > FLseIdx then
+        AddLseSamples(LLseTarget);
     end;
     if LEnd or (FRTDrawn >= FRun.Count) then
       RTEndPass;
@@ -2573,6 +2739,7 @@ begin
     vleBody.Values[C_KEY_BH] := FmtG(LF.BodyHeightCm, 6);
     LMsg := LMsg + ' Subject BW ' + FmtG(LF.BodyMass, 6) + ' kg, BH ' + FmtG(LF.BodyHeightCm, 6) + ' cm.';
   end;
+  FParamsFromIdent := False;
   Log('INFO', 'Loaded ' + OpenDialogParam.FileName + ': ' + LMsg + ' Simulate or START REAL-TIME shows the swing ' +
     'with these values.');
   if LF.EarlierKeys then
@@ -2586,43 +2753,177 @@ end;
 
 { LSE example of the sheet }
 
-procedure TForm1.btnLseRunClick(Sender: TObject);
+procedure TForm1.ClearLseCharts;
+var
+  LChart: TChart;
+begin
+  for LChart in TArray<TChart>.Create(chtLseOut, chtLseErr, chtLseMu, chtLseF) do
+    ClearChart(LChart);
+  FLseIdx := 0;
+end;
+
+function TForm1.PrepareLse(AFixAxes: Boolean): Boolean;
 var
   LFsys, LF0, LTs, LMu0, LTau: Double;
   LN, LK: Integer;
-  LR: TLseResult;
   LChart: TChart;
+  LEMin, LEMax, LMMin, LMMax, LFMin, LFMax: Double;
+
+  procedure Grow(var AMin, AMax: Double; AVal: Double);
+  begin
+    if IsNan(AVal) or IsInfinite(AVal) then
+      Exit;
+    if AVal < AMin then
+      AMin := AVal;
+    if AVal > AMax then
+      AMax := AVal;
+  end;
+
 begin
+  Result := False;
   if not (ReadRange(vleLse, C_KEY_FSYS, 1.0e-3, 1.0e3, LFsys) and ReadRange(vleLse, C_KEY_F0, -1.0e3, 1.0e3, LF0) and
     ReadRange(vleLse, C_KEY_TS, 1.0e-6, 10, LTs) and ReadCount(vleLse, C_KEY_N, 2, 1000000, LN) and
     ReadRange(vleLse, C_KEY_LSEMU, 0, 1.0e6, LMu0) and ReadRange(vleLse, C_KEY_LSETAU, 1.0e-6, 1.0e12, LTau)) then
     Exit;
   if LFsys * LTs > 0.5 then
     Log('WARNING', 'f_sys Ts > 0.5: the system output is sampled below the Nyquist rate.');
-  LR := RunLseDemo(LFsys, LF0, LTs, LMu0, LTau, LN, rgLseForm.ItemIndex = 0);
-  for LChart in TArray<TChart>.Create(chtLseOut, chtLseErr, chtLseMu, chtLseF) do
-    ClearChart(LChart);
-  for LK := 0 to LR.Count - 1 do
+  FLseRes := RunLseDemo(LFsys, LF0, LTs, LMu0, LTau, LN, rgLseForm.ItemIndex = 0);
+  FLseFsys := LFsys;
+  FLseTs := LTs;
+  ClearLseCharts;
+  if AFixAxes and (FLseRes.Count > 1) then
   begin
-    serLsePlant.AddXY(LK, LR.Plant[LK]);
-    serLseModel.AddXY(LK, LR.Model[LK]);
-    serLseErr.AddXY(LK, LR.Error[LK]);
-    serLseGrad.AddXY(LK, LR.Grad[LK]);
-    serLseMu.AddXY(LK, LR.Mu[LK]);
-    serLseF.AddXY(LK, LR.Freq[LK]);
-    serLseFsys.AddXY(LK, LFsys);
+    LEMin := Infinity; LEMax := -Infinity;
+    LMMin := Infinity; LMMax := -Infinity;
+    LFMin := LFsys; LFMax := LFsys;
+    for LK := 0 to FLseRes.Count - 1 do
+    begin
+      Grow(LEMin, LEMax, FLseRes.Error[LK]);
+      Grow(LEMin, LEMax, FLseRes.Grad[LK]);
+      Grow(LMMin, LMMax, FLseRes.Mu[LK]);
+      Grow(LFMin, LFMax, FLseRes.Freq[LK]);
+    end;
+    for LChart in TArray<TChart>.Create(chtLseOut, chtLseErr, chtLseMu, chtLseF) do
+      LChart.BottomAxis.SetMinMax(0, FLseRes.Count - 1);
+    chtLseOut.LeftAxis.SetMinMax(-1.15, 1.15);
+    RTSetRange(chtLseErr.LeftAxis, LEMin, LEMax);
+    RTSetRange(chtLseMu.LeftAxis, LMMin, LMMax);
+    RTSetRange(chtLseF.LeftAxis, LFMin, LFMax);
   end;
-  if not LR.Ok then
+  Result := True;
+end;
+
+procedure TForm1.AddLseSamples(ATarget: Integer);
+var
+  LK, LStop: Integer;
+begin
+  LStop := Min(ATarget, FLseRes.Count);
+  for LK := FLseIdx to LStop - 1 do
   begin
-    Warn('LSE example stopped: ' + LR.Msg);
+    serLsePlant.AddXY(LK, FLseRes.Plant[LK]);
+    serLseModel.AddXY(LK, FLseRes.Model[LK]);
+    serLseErr.AddXY(LK, FLseRes.Error[LK]);
+    serLseGrad.AddXY(LK, FLseRes.Grad[LK]);
+    serLseMu.AddXY(LK, FLseRes.Mu[LK]);
+    serLseF.AddXY(LK, FLseRes.Freq[LK]);
+    serLseFsys.AddXY(LK, FLseFsys);
+  end;
+  if LStop > FLseIdx then
+    FLseIdx := LStop;
+end;
+
+procedure TForm1.FinishLseLog(AStopped: Boolean);
+begin
+  if not FLseRes.Ok then
+  begin
+    Warn('LSE example stopped: ' + FLseRes.Msg);
     Exit;
   end;
-  if LR.SettleSample >= 0 then
-    Log('INFO', 'LSE example: f = ' + FmtG(LR.FinalFreq, 8) + ' Hz after ' + IntToStr(LN) + ' samples, within 1 % of ' +
-      'f_sys from sample ' + IntToStr(LR.SettleSample) + '.')
+  if AStopped then
+    Log('INFO', 'LSE animation stopped at sample ' + IntToStr(FLseIdx) + ' of ' + IntToStr(FLseRes.Count) + '.')
+  else if FLseRes.SettleSample >= 0 then
+    Log('INFO', 'LSE example: f = ' + FmtG(FLseRes.FinalFreq, 8) + ' Hz after ' + IntToStr(FLseRes.Count) +
+      ' samples, within 1 % of f_sys from sample ' + IntToStr(FLseRes.SettleSample) + '.')
   else
-    Log('WARNING', 'LSE example: f = ' + FmtG(LR.FinalFreq, 8) + ' Hz after ' + IntToStr(LN) + ' samples, not within ' +
-      '1 % of f_sys (mu0 too large or too small, or f0 too far: J of a sine has many local minima in f).');
+    Log('WARNING', 'LSE example: f = ' + FmtG(FLseRes.FinalFreq, 8) + ' Hz after ' + IntToStr(FLseRes.Count) +
+      ' samples, not within 1 % of f_sys (mu0 too large or too small, or f0 too far: J of a sine has many local ' +
+      'minima in f).');
+end;
+
+procedure TForm1.StopLseAnim(ACancelled: Boolean);
+var
+  LChart: TChart;
+begin
+  tmrLse.Enabled := False;
+  if not FLseActive then
+    Exit;
+  FLseActive := False;
+  btnLseRun.Caption := 'Run LSE';
+  btnLseRun.Tag := 1;
+  btnLseRun.Invalidate;
+  vleLse.Enabled := True;
+  rgLseForm.Enabled := True;
+  btnLseDefaults.Enabled := True;
+  chkLseAnimate.Enabled := True;
+  for LChart in TArray<TChart>.Create(chtLseOut, chtLseErr, chtLseMu, chtLseF) do
+    ResetChart(LChart);
+  FinishLseLog(ACancelled);
+  SetStatus('Ready. F1 shows the equations, F2 the reference figures.');
+end;
+
+procedure TForm1.tmrLseTimer(Sender: TObject);
+var
+  LEnd: Integer;
+begin
+  if not FLseActive then
+  begin
+    tmrLse.Enabled := False;
+    Exit;
+  end;
+  LEnd := PassSampleIndex((GetTickCount - FLseStartTick) / 1000.0, RTSpeed, FLseTs, FLseRes.Count);
+  if (LEnd = FLseIdx) and (FLseIdx = 0) then
+    LEnd := 1;
+  AddLseSamples(LEnd);
+  if FLseIdx > 0 then
+    SetStatus('LSE real-time ' + cbSpeed.Text + ': sample ' + IntToStr(FLseIdx) + ' of ' + IntToStr(FLseRes.Count) +
+      ', f = ' + FmtF(FLseRes.Freq[FLseIdx - 1], '0.0000') + ' Hz (target ' + FmtG(FLseFsys, 5) + ' Hz)');
+  if FLseIdx >= FLseRes.Count then
+    StopLseAnim(False);
+end;
+
+procedure TForm1.RunLseAction(AAnimate: Boolean);
+begin
+  if (FIdent <> nil) or FRTActive then
+    Exit;
+  if FLseActive then
+  begin
+    StopLseAnim(True);
+    Exit;
+  end;
+  if not PrepareLse(AAnimate) then
+    Exit;
+  if (not AAnimate) or (FLseRes.Count <= 1) then
+  begin
+    AddLseSamples(FLseRes.Count);
+    FinishLseLog(False);
+    Exit;
+  end;
+  FLseStartTick := GetTickCount;
+  FLseActive := True;
+  vleLse.Enabled := False;
+  rgLseForm.Enabled := False;
+  btnLseDefaults.Enabled := False;
+  chkLseAnimate.Enabled := False;
+  btnLseRun.Enabled := True;
+  btnLseRun.Caption := 'Stop LSE';
+  btnLseRun.Tag := 3;
+  btnLseRun.Invalidate;
+  tmrLse.Enabled := True;
+end;
+
+procedure TForm1.btnLseRunClick(Sender: TObject);
+begin
+  RunLseAction(chkLseAnimate.Checked);
 end;
 
 procedure TForm1.btnLseDefaultsClick(Sender: TObject);
@@ -2676,14 +2977,27 @@ var
 begin
   if (FIdent <> nil) or FRTActive then
     Exit;
-  if MessageDlg('Clear every chart, result and message?', mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+  if FLseActive then
+    StopLseAnim(True);
+  if MessageDlg('Clear every chart, result and message, and reset start parameters to defaults?',
+    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
     Exit;
   ClearRunOutputs;
   for LChart in TArray<TChart>.Create(chtLseOut, chtLseErr, chtLseMu, chtLseF) do
     ClearChart(LChart);
+  ShowParams(DefaultParams);
+  chkIdC.Checked := True;
+  chkIdK1.Checked := True;
+  chkIdK2.Checked := True;
+  chkIdK3.Checked := True;
+  chkIdK4.Checked := True;
+  chkIdPhi1.Checked := False;
+  chkIdPhi2.Checked := False;
+  chkNonNegK1.Checked := False;
+  FParamsFromIdent := False;
   PlotData;
   redLog.Clear;
-  Log('INFO', 'All outputs cleared. The data and the input tables keep their values.');
+  Log('INFO', 'All outputs cleared and start parameters reset to defaults (data file and optimisation settings kept).');
 end;
 
 function TForm1.ActiveCharts: TArray<TChart>;

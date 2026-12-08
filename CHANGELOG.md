@@ -6,6 +6,49 @@ assignment. Issue identifiers (`ISS-xxx`) refer to [ISSUES.md](ISSUES.md).
 
 ## [Unreleased]
 
+### 2026-12-08 - Assignment 5: authentic Delphi 13 CE screenshot addendum and Demo Handout PDF (ISS-168)
+
+#### Added
+
+- `Assignment 5_System Identification by Model Parameter Identification for Knee Joint/Report/source/fig/`:
+  ten authentic live GUI screenshots (`fig2_r2_gui_main_t1_id.png`,
+  `fig2_r2_gui_3d_closeup.png`, `fig2_r2_gui_opt_controls.png`,
+  `fig2_r2_gui_tab2_torque.png`, `fig2_r2_gui_tab1_k1_nonneg.png`,
+  `fig2_r2_gui_target_unreached.png`, `fig2_r2_gui_synth_target_hit.png`,
+  `fig2_r2_gui_unified_rt_tab3.png`, `fig2_r2_gui_tab3_lse_done.png`, and
+  `fig2_r2_gui_popups_f1_f2.png`) captured directly from compiled
+  `Program/Win32/Debug/Project1.exe` (`2026-12-08 14:40:26`, `18,976,614 B`)
+  via Win32 `PrintWindow` (`PW_RENDERFULLCONTENT = 2`, non-focus-stealing,
+  clean `WM_CLOSE` exit `rc = 0`), all visually verified (ISS-168).
+- `Assignment 5_System Identification by Model Parameter Identification for Knee Joint/Report/source/revisions/round2/rev2b_append_screenshots.py`:
+  in-place OOXML patcher appending the `ISS-168` row to `Table R.1` plus
+  `Section R.1`, `Table R.2` (`11 pt` Times New Roman), and framed
+  `Figures R.1` to `R.10` strictly after `Table R.1` while verifying byte-identical
+  SHA-256 preservation of every element before `REVISION` (ISS-168).
+
+#### Changed
+
+- `Assignment 5_System Identification by Model Parameter Identification for Knee Joint/Report/5023231017_Jeremia Christ Immanuel Manalu_Assignment 5_Knee Joint Model Parameter Identification.docx`
+  (`6,644,892 B`, MD5 `12DF4B18ACDAE95D4F534CAD285A9F3E`, patched in place from
+  backed-up manual Word save `6825B98E8652BA1E16E40A05CC71616E`, prefix
+  `SHA-256 = 1d6c36c255929b97` byte-identical, heading confirmed `REVISION`,
+  0 duplicate `[Content_Types].xml` entries, 0 em/en dashes, unique
+  `wp:docPr` IDs) and exported PDF (`7,780,795 B`, MD5
+  `D6EA380103B722AEBFA19267E6BCA992`) via Microsoft Word 16.0 COM
+  (`OpenNoRepairDialog` exit code 0, zero repair warnings: 54 pages, 50 tables,
+  35 inline shapes, 727 `OMath` objects). Visually inspected PDF pages 1 and 48
+  to 54 with `pdftoppm` (ISS-168).
+- Rebuilt local gitignored root `A5 Knee Joint Model Parameter Identification Demo Handout.pdf`
+  (`408,368 B`, MD5 `5C48518790A2FAF49563C31C703CEE3D`, exact 6 balanced pages
+  exported via Word COM, old 8-page PDF backed up in `Claude outputs/a5_r2b_backup/`):
+  checklist, equations, 13-step live demo script, verified 52-routine code map,
+  key trial tables, 12 bilingual Q and A items, `Section R.1` page index
+  (p. 47 to 54), and troubleshooting. Zero literal backticks, zero em/en dashes,
+  zero raw LaTeX, all 6 pages visually checked (ISS-168).
+- Updated `ISSUES.md` (marked `ISS-161`, `ISS-162`, `ISS-164`, `ISS-167`
+  resolved and added `ISS-168`), Assignment 5 `README.md`, and
+  `Report/source/revisions/round2/README.md`.
+
 ### 2026-12-08 - Final Project: shoulder joint movement model simulation (round 2 revision, ISS-170 to ISS-177)
 
 #### Added

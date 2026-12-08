@@ -11,9 +11,12 @@ unit KneeModel;
 
   Model (report Chapter I)
     The shank and foot swing about the knee as one rigid body. The knee
-    angle theta is measured from the horizontal (0 = fully extended,
-    90 deg = hanging straight down), as in the figure of the problem
-    sheet and in the limb equation of the lecture paper:
+    angle theta is measured from the horizontal, which coincides with the
+    fixed horizontal thigh in the seated pendulum test (ISS-160). Thus
+    theta = theta_clin: 0 deg is full extension, theta > 0 is flexion
+    (90 deg = hanging straight down), and theta < 0 is hyperextension
+    (shank lifted above horizontal). The vertical-referenced angle of
+    earlier programs is theta_v = 90 deg - theta.
 
       I theta'' = m g lc cos(theta) + tau_p                        (1.3)
       tau_p = -c theta' + k1 exp(-k2 (theta - phi1))
@@ -21,18 +24,23 @@ unit KneeModel;
 
     tau_p is the passive joint torque written exactly as on the sheet.
     With theta from the horizontal, k3 must come out negative: the term
-    resists flexion beyond phi2 (report Section 2.4).
+    resists flexion beyond phi2 (report Section 2.4). An optional rigid
+    inelastic hyperextension stop (theta >= HyperStopDeg, default -5 deg)
+    and an optional physiological bound k1 >= 0 guard against runaway
+    hyperextension near full extension (ISS-161).
 
   Identification (Least Squared Error)
     e_k = theta_data(t_k) - theta_model(t_k)
-    J = 1/2 sum e_k^2
+    J = 1/2 sum e_k^2  (= 1/2 sum V_k, where V_k = e_k^2)
     dJ/dp_i = -sum e_k s_i(t_k),  s_i = d theta / d p_i
     p_i <- p_i - mu(k) D_i dJ/dp_i,  mu(k) = mu0 / (1 + k / tau)
 
     The sensitivities s_i are integrated with the same RK4 steps as the
     state (forward sensitivity equations), so the gradient is exact for
     the discretised model. D_i is 1 (plain gradient descent) or the
-    inverse of sum s_i^2 (diagonal scaling, default).
+    inverse of sum s_i^2 (diagonal scaling, default). Identification can
+    also stop as soon as RMSE <= TargetRmseDeg when TargetRmseDeg > 0
+    (ISS-162).
 
   Guards
     Every exponential is evaluated through SafeExp (argument limited to
@@ -64,6 +72,9 @@ const
   C_OMEGA_LIMIT = 1000.0;         { rad/s }
   C_DEFAULT_SAMPLES = 256;        { 12 s at 21.33 Hz, inside every trial }
   C_DEFAULT_SUBSTEPS = 4;
+  C_DEFAULT_HYPER_STOP_DEG = -5.0; { deg, physiological hyperextension stop (ISS-161) }
+  C_TORQUE_MIN_DEG = -15.0;        { deg, lower bound of static torque curve (ISS-160) }
+  C_TORQUE_MAX_DEG = 130.0;        { deg, upper bound of static torque curve }
   { keys of the input table and of the parameter file }
   C_PARAM_KEYS: array [0 .. C_NPAR - 1] of string = ('c (N m s/rad)', 'k1 (N m)', 'k2 (1/rad)', 'k3 (N m)',
     'k4 (1/rad)', 'phi1 (deg)', 'phi2 (deg)');
@@ -141,6 +152,7 @@ type
     Tau: TVector;         { passive torque (N m) }
     Sens: array [0 .. C_NPAR - 1] of TVector;  { d theta / d p_i }
     Clamped: Integer;     { exponentials that hit the limit }
+    Contacts: Integer;    { sub-steps that hit the hyperextension stop (ISS-161) }
   end;
 
   TSimArray = array of TSimResult;
@@ -155,6 +167,7 @@ type
     Grad: TParams;        { dJ/dp_i }
     Hess: TParams;        { sum s_i^2, diagonal of the Gauss-Newton matrix }
     Clamped: Integer;
+    Contacts: Integer;    { total sub-steps that hit the hyperextension stop }
     Sims: TSimArray;      { one per trial }
   end;
 
@@ -166,9 +179,13 @@ type
     Patience: Integer;    { ... in this many accepted iterations in a row }
     Scaled: Boolean;      { D_i = 1 / sum s_i^2 instead of 1 }
     StepCap: Double;      { |dp_i| <= StepCap max(|p_i|, floor_i) }
+    TargetRmseDeg: Double; { stop when RMSE <= TargetRmseDeg, 0 = disabled (ISS-162) }
+    NonNegK1: Boolean;    { enforce k1 >= 0 extension-resisting bound (ISS-161) }
+    HasHyperStop: Boolean; { enforce rigid inelastic hyperextension stop (ISS-161) }
+    HyperStopDeg: Double; { hyperextension limit in deg, <= 0 (ISS-161) }
   end;
 
-  TIdentStatus = (isRunning, isConverged, isMaxIter, isStalled, isStopped, isFailed);
+  TIdentStatus = (isRunning, isConverged, isTargetReached, isMaxIter, isStalled, isStopped, isFailed);
 
   TTextLines = array of string;
 
@@ -247,10 +264,16 @@ function ParamUnit(AIndex: Integer): string;
 function SafeExp(AX: Double; var AClamped: Integer): Double;
 procedure TorqueParts(ATheta, AOmega: Double; const AP: TParams; out ADamp, AExt, AFlex: Double);
 function PassiveTorque(ATheta, AOmega: Double; const AP: TParams; var AClamped: Integer): Double;
+function ClinicalAngleDeg(AThetaDeg: Double): Double;
+function VerticalAngleDeg(AThetaDeg: Double): Double;
+function AngleRegionText(AThetaDeg: Double): string;
+function ApplyHyperStop(AHasStop: Boolean; AStopRad: Double; var ATheta, AOmega: Double): Boolean;
 function Simulate(const AAnthro: TAnthro; const AP: TParams; ATheta0, AOmega0, APeriod: Double;
-  ACount, ASubSteps: Integer; AWithSens: Boolean): TSimResult;
+  ACount, ASubSteps: Integer; AWithSens: Boolean; AHasStop: Boolean = False;
+  AStopDeg: Double = C_DEFAULT_HYPER_STOP_DEG): TSimResult;
 function Evaluate(const AData: TKneeData; const ATrials: TTrialArray; const AAnthro: TAnthro;
-  const AP: TParams; ASubSteps: Integer; AWithSens: Boolean): TEvaluation;
+  const AP: TParams; ASubSteps: Integer; AWithSens: Boolean; AHasStop: Boolean = False;
+  AStopDeg: Double = C_DEFAULT_HYPER_STOP_DEG): TEvaluation;
 function MechanicalEnergy(const AAnthro: TAnthro; ATheta, AOmega: Double): Double;
 function KneePose(const AAnthro: TAnthro; ATheta: Double): TKneePose;
 function StaticEquilibrium(const AAnthro: TAnthro; const AP: TParams; out ATheta: Double): Boolean;
@@ -515,6 +538,10 @@ begin
   Result.Patience := 10;
   Result.Scaled := True;
   Result.StepCap := 0.25;
+  Result.TargetRmseDeg := 0.0;
+  Result.NonNegK1 := False;
+  Result.HasHyperStop := True;
+  Result.HyperStopDeg := C_DEFAULT_HYPER_STOP_DEG;
 end;
 
 function ParamName(AIndex: Integer): string;
@@ -602,14 +629,55 @@ begin
   end;
 end;
 
+{ Angle convention helpers (ISS-160). Because the thigh rests horizontally
+  on the bench in the pendulum test, the horizontal model angle theta equals
+  the neutral-zero clinical knee angle: 0 deg = full extension, > 0 =
+  flexion, < 0 = hyperextension. Earlier student programs used the vertical
+  reference theta_v = 90 deg - theta. }
+function ClinicalAngleDeg(AThetaDeg: Double): Double;
+begin
+  Result := AThetaDeg;
+end;
+
+function VerticalAngleDeg(AThetaDeg: Double): Double;
+begin
+  Result := 90.0 - AThetaDeg;
+end;
+
+function AngleRegionText(AThetaDeg: Double): string;
+begin
+  if AThetaDeg < -0.05 then
+    Result := 'hyperextension'
+  else if Abs(AThetaDeg) <= 0.05 then
+    Result := 'full extension'
+  else
+    Result := 'flexion';
+end;
+
+{ Rigid inelastic physiological hyperextension stop (ISS-161, analogous to
+  the Final Project body stop): if ATheta drops below AStopRad, clamp to
+  AStopRad and zero any inward velocity (AOmega < 0). }
+function ApplyHyperStop(AHasStop: Boolean; AStopRad: Double; var ATheta, AOmega: Double): Boolean;
+begin
+  Result := False;
+  if AHasStop and (ATheta < AStopRad) then
+  begin
+    ATheta := AStopRad;
+    if AOmega < 0.0 then
+      AOmega := 0.0;
+    Result := True;
+  end;
+end;
+
 { Classical RK4 with ASubSteps steps per sample period (h = T / n). The
   sample k is the state at t = k T after the release; sample 0 is the
-  initial state. }
+  initial state. When AHasStop is True, a rigid inelastic stop at AStopDeg
+  limits hyperextension after every sub-step (ISS-161). }
 function Simulate(const AAnthro: TAnthro; const AP: TParams; ATheta0, AOmega0, APeriod: Double;
-  ACount, ASubSteps: Integer; AWithSens: Boolean): TSimResult;
+  ACount, ASubSteps: Integer; AWithSens: Boolean; AHasStop: Boolean; AStopDeg: Double): TSimResult;
 var
   LY, LK1, LK2, LK3, LK4, LTmp: TState;
-  LH: Double;
+  LH, LStopRad: Double;
   LK, LS, LI, LN: Integer;
 
   procedure Store(AIdx: Integer);
@@ -643,6 +711,7 @@ begin
   Result.Count := ACount;
   Result.Done := 0;
   Result.Clamped := 0;
+  Result.Contacts := 0;
   LN := Max(ACount, 1);
   SetLength(Result.Theta, LN);
   SetLength(Result.Omega, LN);
@@ -661,6 +730,9 @@ begin
     LY[LI] := 0.0;
   LY[0] := ATheta0;
   LY[1] := AOmega0;
+  LStopRad := DegToRad(AStopDeg);
+  if ApplyHyperStop(AHasStop, LStopRad, LY[0], LY[1]) then
+    Inc(Result.Contacts);
   LH := APeriod / ASubSteps;
   try
     Store(0);
@@ -680,6 +752,17 @@ begin
         Deriv(LTmp, AAnthro, AP, AWithSens, LK4, Result.Clamped);
         for LI := 0 to C_NSTATE - 1 do
           LY[LI] := LY[LI] + LH / 6.0 * (LK1[LI] + 2.0 * LK2[LI] + 2.0 * LK3[LI] + LK4[LI]);
+        if ApplyHyperStop(AHasStop, LStopRad, LY[0], LY[1]) then
+        begin
+          Inc(Result.Contacts);
+          if AWithSens then
+            for LI := 0 to C_NPAR - 1 do
+            begin
+              LY[2 + LI] := 0.0;
+              if LY[2 + C_NPAR + LI] < 0.0 then
+                LY[2 + C_NPAR + LI] := 0.0;
+            end;
+        end;
         if not Healthy then
         begin
           Result.Msg := 'The simulation left the plausible range at t = ' + FmtF((LK - 1 + LS / ASubSteps) *
@@ -699,7 +782,7 @@ begin
 end;
 
 function Evaluate(const AData: TKneeData; const ATrials: TTrialArray; const AAnthro: TAnthro;
-  const AP: TParams; ASubSteps: Integer; AWithSens: Boolean): TEvaluation;
+  const AP: TParams; ASubSteps: Integer; AWithSens: Boolean; AHasStop: Boolean; AStopDeg: Double): TEvaluation;
 var
   LT, LK, LI, LIdx: Integer;
   LE, LSq: Double;
@@ -712,6 +795,7 @@ begin
   Result.MaxAbsDeg := Infinity;
   Result.Samples := 0;
   Result.Clamped := 0;
+  Result.Contacts := 0;
   for LI := 0 to C_NPAR - 1 do
   begin
     Result.Grad[LI] := 0.0;
@@ -728,9 +812,10 @@ begin
   for LT := 0 to High(ATrials) do
   begin
     LSim := Simulate(AAnthro, AP, ATrials[LT].Theta0, 0.0, AData.Period, ATrials[LT].Count, ASubSteps,
-      AWithSens);
+      AWithSens, AHasStop, AStopDeg);
     Result.Sims[LT] := LSim;
     Inc(Result.Clamped, LSim.Clamped);
+    Inc(Result.Contacts, LSim.Contacts);
     if not LSim.Ok then
     begin
       Result.Msg := 'Trial ' + IntToStr(LT + 1) + ': ' + LSim.Msg;
@@ -795,10 +880,11 @@ begin
   Result.Com := Vec3(AAnthro.Lc * LU.X, AAnthro.Lc * LU.Y, 0);
 end;
 
-{ theta in (0, 150 deg) where m g lc cos(theta) + tau_p(theta, 0) = 0,
+{ theta in (-15 deg, 150 deg) where m g lc cos(theta) + tau_p(theta, 0) = 0,
   found by a scan in 0.5 deg steps and bisection; the first root where the
   torque turns from positive (falling) to negative is the stable rest
-  angle of the leg. }
+  angle of the leg. Unstable roots (negative to positive, such as near
+  2.4 deg when k1 < 0) are skipped. }
 function StaticEquilibrium(const AAnthro: TAnthro; const AP: TParams; out ATheta: Double): Boolean;
 var
   LA, LB, LM, LFa, LFm: Double;
@@ -813,9 +899,9 @@ begin
   Result := False;
   ATheta := NaN;
   LClamped := 0;
-  LA := 0.0;
+  LA := DegToRad(C_TORQUE_MIN_DEG);
   LFa := Torque(LA);
-  for LI := 1 to 300 do
+  for LI := Round(2.0 * C_TORQUE_MIN_DEG) + 1 to 300 do
   begin
     LB := DegToRad(0.5 * LI);
     LFm := Torque(LB);
@@ -844,6 +930,8 @@ begin
       Result := 'running';
     isConverged:
       Result := 'converged';
+    isTargetReached:
+      Result := 'RMSE target reached';
     isMaxIter:
       Result := 'maximum iterations';
     isStalled:
@@ -1034,11 +1122,24 @@ begin
   LAny := False;
   for LI := 0 to C_NPAR - 1 do
     LAny := LAny or FMask[LI];
-  FEval := Evaluate(FData, FTrials, FAnthro, FParams, FSubSteps, True);
+  if FSet.NonNegK1 and (FParams[C_PAR_K1] < 0.0) then
+    FParams[C_PAR_K1] := 0.0;
+  FEval := Evaluate(FData, FTrials, FAnthro, FParams, FSubSteps, True, FSet.HasHyperStop, FSet.HyperStopDeg);
   if not LAny then
   begin
     FStatus := isFailed;
     FMsg := 'No parameter is ticked for identification.';
+  end
+  else if (FSet.TargetRmseDeg < 0.0) or not Finite(FSet.TargetRmseDeg) then
+  begin
+    FStatus := isFailed;
+    FMsg := 'Target RMSE must be 0 (disabled) or a positive value in deg.';
+  end
+  else if FSet.HasHyperStop and ((FSet.HyperStopDeg < -90.0) or (FSet.HyperStopDeg > 0.0) or
+    not Finite(FSet.HyperStopDeg)) then
+  begin
+    FStatus := isFailed;
+    FMsg := 'Hyperextension stop angle must lie between -90 and 0 deg.';
   end
   else if not FEval.Ok then
   begin
@@ -1049,6 +1150,12 @@ begin
   begin
     FStatus := isFailed;
     FMsg := 'mu0 and tau must be positive and the iteration limit at least 1.';
+  end
+  else if (FSet.TargetRmseDeg > 0.0) and (FEval.RmseDeg <= FSet.TargetRmseDeg) then
+  begin
+    FStatus := isTargetReached;
+    FMsg := 'Initial RMSE already at or below target ' + FmtF(FSet.TargetRmseDeg, '0.####') + ' deg (RMSE = ' +
+      FmtF(FEval.RmseDeg, '0.####') + ' deg).';
   end;
   Record_;
 end;
@@ -1101,6 +1208,8 @@ begin
   begin
     FStatus := isMaxIter;
     FMsg := 'Iteration limit reached (' + IntToStr(FSet.MaxIter) + ').';
+    if (FSet.TargetRmseDeg > 0.0) and (FEval.RmseDeg > FSet.TargetRmseDeg) then
+      FMsg := FMsg + ' Target RMSE ' + FmtF(FSet.TargetRmseDeg, '0.####') + ' deg was not reached.';
     Exit(False);
   end;
   Inc(FIter);
@@ -1119,11 +1228,14 @@ begin
     LStep := EnsureRange(LStep, -LCap, LCap);
     LTrial[LI] := FParams[LI] + LStep;
   end;
-  { physical bounds: damping and both exponential rates are not negative }
+  { physical bounds: damping and both exponential rates are not negative;
+    optional k1 >= 0 enforces extension-resisting passive torque (ISS-161) }
   LTrial[C_PAR_C] := Max(LTrial[C_PAR_C], 0.0);
+  if FSet.NonNegK1 then
+    LTrial[C_PAR_K1] := Max(LTrial[C_PAR_K1], 0.0);
   LTrial[C_PAR_K2] := Max(LTrial[C_PAR_K2], 0.0);
   LTrial[C_PAR_K4] := Max(LTrial[C_PAR_K4], 0.0);
-  LEval := Evaluate(FData, FTrials, FAnthro, LTrial, FSubSteps, True);
+  LEval := Evaluate(FData, FTrials, FAnthro, LTrial, FSubSteps, True, FSet.HasHyperStop, FSet.HyperStopDeg);
   if LEval.Ok and (LEval.J <= FEval.J) then
   begin
     LRel := (FEval.J - LEval.J) / Max(FEval.J, 1.0e-300);
@@ -1135,11 +1247,19 @@ begin
     else
       FCalm := 0;
     Record_;
-    if FCalm >= FSet.Patience then
+    if (FSet.TargetRmseDeg > 0.0) and (FEval.RmseDeg <= FSet.TargetRmseDeg) then
+    begin
+      FStatus := isTargetReached;
+      FMsg := 'RMSE reached target ' + FmtF(FSet.TargetRmseDeg, '0.####') + ' deg (final ' +
+        FmtF(FEval.RmseDeg, '0.####') + ' deg).';
+    end
+    else if FCalm >= FSet.Patience then
     begin
       FStatus := isConverged;
       FMsg := 'Relative change of J below ' + FmtG(FSet.RelTol, 3) + ' in ' + IntToStr(FSet.Patience) +
         ' accepted iterations.';
+      if (FSet.TargetRmseDeg > 0.0) and (FEval.RmseDeg > FSet.TargetRmseDeg) then
+        FMsg := FMsg + ' Target RMSE ' + FmtF(FSet.TargetRmseDeg, '0.####') + ' deg was not reached.';
     end;
   end
   else
@@ -1155,6 +1275,8 @@ begin
       FStatus := isStalled;
       FMsg := 'No step reduces J any more (mu0 reduced below 1e-9 of its start value): a minimum ' +
         'of J for the ticked parameters.';
+      if (FSet.TargetRmseDeg > 0.0) and (FEval.RmseDeg > FSet.TargetRmseDeg) then
+        FMsg := FMsg + ' Target RMSE ' + FmtF(FSet.TargetRmseDeg, '0.####') + ' deg was not reached.';
     end;
   end;
   Result := FStatus = isRunning;

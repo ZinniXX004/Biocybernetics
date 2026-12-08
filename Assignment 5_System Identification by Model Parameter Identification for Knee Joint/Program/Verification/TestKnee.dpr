@@ -29,6 +29,10 @@ program TestKnee;
          keys of the earlier student programs, partial and broken files
     C17  real-time run: sample index of a pass, and one iteration per
          pass gives the same result as the batch identification
+    C18  angle convention helpers: theta = theta_clin, theta_v = 90 - theta,
+         hyperextension, full extension and flexion labels (ISS-160)
+    C19  hyperextension stop at -5 deg and optional k1 >= 0 bound (ISS-161)
+    C20  target RMSE stopping on measured and synthetic data (ISS-162)
 }
 
 {$IFDEF FPC}{$MODE DELPHI}{$ENDIF}
@@ -702,6 +706,172 @@ begin
   end;
 end;
 
+procedure C18;
+var
+  LPoseNeg: TKneePose;
+  LA: TAnthro;
+begin
+  LA := MakeAnthro(60, 170, 9.81);
+  LPoseNeg := KneePose(LA, DegToRad(-10.0));
+  Writeln('C18 angle convention (horizontal thigh): theta = theta_clin, theta_v = 90 - theta');
+  Writeln('C18   -10 deg -> ', AngleRegionText(-10.0), ', theta_v = ', FmtF(VerticalAngleDeg(-10.0), '0.0'),
+    ' deg, ankle y = ', FmtF(LPoseNeg.Ankle.Y, '0.0000'), ' m (> 0 above horizontal)');
+  Writeln('C18     0 deg -> ', AngleRegionText(0.0), ', theta_v = ', FmtF(VerticalAngleDeg(0.0), '0.0'), ' deg');
+  Writeln('C18    90 deg -> ', AngleRegionText(90.0), ', theta_v = ', FmtF(VerticalAngleDeg(90.0), '0.0'), ' deg');
+  Check('C18 clinical angle equals horizontal angle at -10 deg', Abs(ClinicalAngleDeg(-10.0) - (-10.0)) < 1.0e-12,
+    ClinicalAngleDeg(-10.0));
+  Check('C18 vertical angle conversion at 73 deg', Abs(VerticalAngleDeg(73.0) - 17.0) < 1.0e-12,
+    VerticalAngleDeg(73.0));
+  Check('C18 negative angle raises ankle above horizontal (m)', LPoseNeg.Ankle.Y > 0.05, LPoseNeg.Ankle.Y);
+  Check('C18 region labels match neutral-zero convention',
+    (AngleRegionText(-5.0) = 'hyperextension') and (AngleRegionText(0.0) = 'full extension') and
+    (AngleRegionText(73.0) = 'flexion'), 1);
+end;
+
+procedure C19;
+var
+  LA: TAnthro;
+  LSet: TIdentSettings;
+  LId, LIdPos: TKneeIdentifier;
+  LJ0, LDamp, LExt, LFlex, LNet0, LMinDeg, LMaxDeg: Double;
+  LSimFree, LSimStop, LSimPos: TSimResult;
+  LK: Integer;
+begin
+  LA := MakeAnthro(60, 170, 9.81);
+  LSet := DefaultIdentSettings;
+  LId := Identify(One(0), LA, DefaultParams, DefaultMask, LSet, LJ0);
+  try
+    TorqueParts(0.0, 0.0, LId.Params, LDamp, LExt, LFlex);
+    LNet0 := LA.GravTorque + LExt + LFlex;
+    Writeln('C19 trial 1 default contacts = ', LId.Eval.Contacts, ', net static torque at 0 deg = ',
+      FmtF(LNet0, '0.000'), ' N m');
+    Check('C19 trial 1 does not touch -5 deg stop (contacts = 0)', LId.Eval.Contacts = 0, LId.Eval.Contacts);
+    Check('C19 unconstrained k1 < 0 gives negative net torque at 0 deg (N m)', LNet0 < 0.0, LNet0);
+    LSimFree := Simulate(LA, LId.Params, 0.0, 0.0, GData.Period, 256, C_DEFAULT_SUBSTEPS, False, False, -5.0);
+    LSimStop := Simulate(LA, LId.Params, 0.0, 0.0, GData.Period, 256, C_DEFAULT_SUBSTEPS, False, True, -5.0);
+    LMinDeg := 1.0e9;
+    for LK := 0 to LSimStop.Done - 1 do
+      LMinDeg := Min(LMinDeg, RadToDeg(LSimStop.Theta[LK]));
+    Writeln('C19 release at 0 deg, stop OFF: Ok = ', LSimFree.Ok, ', done = ', LSimFree.Done,
+      '; stop ON (-5 deg): Ok = ', LSimStop.Ok, ', min theta = ', FmtF(LMinDeg, '0.000'),
+      ' deg, contacts = ', LSimStop.Contacts);
+    Check('C19 release at 0 deg without stop diverges', not LSimFree.Ok, LSimFree.Done);
+    Check('C19 release at 0 deg with -5 deg stop stays clamped', LSimStop.Ok and (Abs(LMinDeg - (-5.0)) < 1.0e-9) and
+      (LSimStop.Contacts > 0), LSimStop.Contacts);
+  finally
+    LId.Free;
+  end;
+  LSet := DefaultIdentSettings;
+  LSet.NonNegK1 := True;
+  LIdPos := Identify(One(0), LA, DefaultParams, DefaultMask, LSet, LJ0);
+  try
+    LSimPos := Simulate(LA, LIdPos.Params, 0.0, 0.0, GData.Period, 256, C_DEFAULT_SUBSTEPS, False, True, -5.0);
+    LMinDeg := 1.0e9;
+    LMaxDeg := -1.0e9;
+    for LK := 0 to LSimPos.Done - 1 do
+    begin
+      LMinDeg := Min(LMinDeg, RadToDeg(LSimPos.Theta[LK]));
+      LMaxDeg := Max(LMaxDeg, RadToDeg(LSimPos.Theta[LK]));
+    end;
+    Writeln('C19 trial 1 with k1 >= 0: ', StatusText(LIdPos.Status), ', ', LIdPos.Iter, ' iterations, RMSE = ',
+      FmtF(LIdPos.Eval.RmseDeg, '0.0000'), ' deg, k1 = ', FmtG(LIdPos.Params[C_PAR_K1], 5),
+      ', release at 0 deg range [', FmtF(LMinDeg, '0.00'), ', ', FmtF(LMaxDeg, '0.00'), '] deg');
+    Check('C19 constrained k1 >= 0 enforced', LIdPos.Params[C_PAR_K1] >= 0.0, LIdPos.Params[C_PAR_K1]);
+    Check('C19 constrained k1 >= 0 release at 0 deg stays >= 0 without contact',
+      LSimPos.Ok and (LSimPos.Contacts = 0) and (LMinDeg >= -1.0e-9), LMinDeg);
+  finally
+    LIdPos.Free;
+  end;
+end;
+
+procedure C20;
+var
+  LA: TAnthro;
+  LSet: TIdentSettings;
+  LBase, LMeas, LSyn05, LSyn01, LImm: TKneeIdentifier;
+  LJ0: Double;
+  LSynSim: TSimResult;
+  LSynData: TKneeData;
+  LSynTr: TTrialArray;
+  LK: Integer;
+begin
+  LA := MakeAnthro(60, 170, 9.81);
+  LSet := DefaultIdentSettings;
+  LBase := Identify(One(0), LA, DefaultParams, DefaultMask, LSet, LJ0);
+  try
+    { Measured trial 1 cannot reach 0.5 deg }
+    LSet := DefaultIdentSettings;
+    LSet.TargetRmseDeg := 0.5;
+    LMeas := Identify(One(0), LA, DefaultParams, DefaultMask, LSet, LJ0);
+    try
+      Writeln('C20 measured trial 1 target 0.5 deg: ', StatusText(LMeas.Status), ', ', LMeas.Iter,
+        ' iterations, RMSE = ', FmtF(LMeas.Eval.RmseDeg, '0.0000'), ' deg');
+      Check('C20 measured trial 1 does not falsely hit 0.5 deg target',
+        (LMeas.Status = isConverged) and (LMeas.Eval.RmseDeg > 0.5), LMeas.Eval.RmseDeg);
+    finally
+      LMeas.Free;
+    end;
+    { Immediate stop when initial RMSE is already below target }
+    LSet := DefaultIdentSettings;
+    LSet.TargetRmseDeg := 20.0;
+    LImm := Identify(One(0), LA, DefaultParams, DefaultMask, LSet, LJ0);
+    try
+      Check('C20 target 20 deg reached immediately at iter 0',
+        (LImm.Status = isTargetReached) and (LImm.Iter = 0), LImm.Iter);
+    finally
+      LImm.Free;
+    end;
+    { Synthetic noiseless trial from identified trial 1 parameters }
+    LSynSim := Simulate(LA, LBase.Params, GTrials[0].Theta0, 0.0, GData.Period, 256, C_DEFAULT_SUBSTEPS, False);
+    LSynData.FileName := 'synthetic_noiseless';
+    LSynData.Count := 256;
+    LSynData.Skipped := 0;
+    LSynData.Period := GData.Period;
+    SetLength(LSynData.T, 256);
+    SetLength(LSynData.ThetaDeg, 256);
+    for LK := 0 to 255 do
+    begin
+      LSynData.T[LK] := LK * GData.Period;
+      LSynData.ThetaDeg[LK] := RadToDeg(LSynSim.Theta[LK]);
+    end;
+    SetLength(LSynTr, 1);
+    LSynTr[0].Release := 0;
+    LSynTr[0].Count := 256;
+    LSynTr[0].TRelease := 0.0;
+    LSynTr[0].Theta0 := GTrials[0].Theta0;
+
+    LSet := DefaultIdentSettings;
+    LSet.TargetRmseDeg := 0.5;
+    LSyn05 := TKneeIdentifier.Create(LSynData, LSynTr, LA, DefaultParams, DefaultMask, C_DEFAULT_SUBSTEPS, LSet);
+    try
+      while LSyn05.Step do
+        ;
+      Writeln('C20 synthetic noiseless target 0.5 deg (mu0=0.5): ', StatusText(LSyn05.Status), ', ', LSyn05.Iter,
+        ' iterations, RMSE = ', FmtF(LSyn05.Eval.RmseDeg, '0.0000'), ' deg');
+      Check('C20 synthetic noiseless reaches 0.5 deg target',
+        (LSyn05.Status = isTargetReached) and (LSyn05.Eval.RmseDeg <= 0.5), LSyn05.Iter);
+    finally
+      LSyn05.Free;
+    end;
+
+    LSet := DefaultIdentSettings;
+    LSet.TargetRmseDeg := 0.1;
+    LSyn01 := TKneeIdentifier.Create(LSynData, LSynTr, LA, DefaultParams, DefaultMask, C_DEFAULT_SUBSTEPS, LSet);
+    try
+      while LSyn01.Step do
+        ;
+      Writeln('C20 synthetic noiseless target 0.1 deg (mu0=0.5): ', StatusText(LSyn01.Status), ', ', LSyn01.Iter,
+        ' iterations, RMSE = ', FmtF(LSyn01.Eval.RmseDeg, '0.0000'), ' deg');
+      Check('C20 synthetic noiseless reaches 0.1 deg target',
+        (LSyn01.Status = isTargetReached) and (LSyn01.Eval.RmseDeg <= 0.1), LSyn01.Iter);
+    finally
+      LSyn01.Free;
+    end;
+  finally
+    LBase.Free;
+  end;
+end;
+
 var
   LMsg, LFile: string;
   LI: Integer;
@@ -746,6 +916,9 @@ begin
   C15;
   C16;
   C17;
+  C18;
+  C19;
+  C20;
   Writeln;
   Writeln('Failed checks: ', GFailures);
   Halt(GFailures);
