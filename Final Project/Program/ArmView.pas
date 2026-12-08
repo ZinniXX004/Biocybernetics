@@ -86,6 +86,7 @@ type
       ADx: Integer = 0; ADy: Integer = 0);
     procedure DrawBackground;
     procedure DrawBox(AW, AH, AD: GLfloat);
+    procedure DrawEllipticCylinder(ARx, ARz, AH: Double; ASlices: Integer = 36);
     procedure DrawSegment(ARadius0, ARadius1, ALength: Double);
     procedure Ball(ARadius: Double; ASlices, AStacks: Integer);
     procedure DrawBody;
@@ -387,6 +388,29 @@ begin
   glPopMatrix;
 end;
 
+{ Closed elliptic cylinder along y from -AH/2 to +AH/2 with semi-axes ARx
+  (lateral, x) and ARz (anterior, z). After glRotatef(90, 1, 0, 0) local +z
+  points along world -y (down): the cylinder wall (GLU_OUTSIDE) has CCW
+  outward winding, the bottom disk at z = AH uses GLU_OUTSIDE (normal -y),
+  and the top disk at z = 0 uses GLU_INSIDE (normal +y) so neither cap is
+  culled when GL_CULL_FACE is enabled for the see-through trunk (ISS-174).
+  GL_NORMALIZE in InitContext keeps the scaled normals unit length. }
+procedure TArmView.DrawEllipticCylinder(ARx, ARz, AH: Double; ASlices: Integer = 36);
+begin
+  glPushMatrix;
+  glTranslatef(0, 0.5 * AH, 0);
+  glScalef(ARx, 1.0, ARz);
+  glRotatef(90, 1, 0, 0);   { local +z becomes world -y }
+  gluQuadricOrientation(FQuadric, GLU_OUTSIDE);
+  gluCylinder(FQuadric, 1.0, 1.0, AH, ASlices, 2);
+  gluQuadricOrientation(FQuadric, GLU_INSIDE);
+  gluDisk(FQuadric, 0.0, 1.0, ASlices, 1);   { top cap at world y = +AH/2, normal +y }
+  glTranslatef(0, 0, AH);
+  gluQuadricOrientation(FQuadric, GLU_OUTSIDE);
+  gluDisk(FQuadric, 0.0, 1.0, ASlices, 1);   { bottom cap at world y = -AH/2, normal -y }
+  glPopMatrix;
+end;
+
 { Tapered cylinder from the origin along -y; the matrix ends at its far end. }
 procedure TArmView.DrawSegment(ARadius0, ARadius1, ALength: Double);
 begin
@@ -411,26 +435,28 @@ end;
 
 procedure TArmView.DrawBody;
 begin
-  { widths keep the hanging left arm clear of the trunk (header comment) }
+  { Elliptic cylinders closed with disks (ISS-174). The chest semi-axis is
+    15 cm (width 30 cm), keeping the 1.3 cm gap to the hanging left upper
+    arm at x = 21 cm with 4.7 cm radius (ISS-116). }
   BodyColor(0.36, 0.42, 0.58);
-  glPushMatrix;   { chest }
+  glPushMatrix;   { chest: y = 6..42 cm, 30 x 18 cm elliptic section }
   glTranslatef(0, C_SHOULDER_Y - 16.0, 0);
-  DrawBox(30.0, 36.0, 18.0);
+  DrawEllipticCylinder(15.0, 9.0, 36.0);
   glPopMatrix;
   BodyColor(0.31, 0.36, 0.50);
-  glPushMatrix;   { abdomen }
+  glPushMatrix;   { abdomen: y = -20..6 cm, 26 x 16 cm elliptic section }
   glTranslatef(0, C_SHOULDER_Y - 47.0, 0);
-  DrawBox(26.0, 26.0, 16.0);
+  DrawEllipticCylinder(13.0, 8.0, 26.0);
   glPopMatrix;
   BodyColor(0.26, 0.29, 0.40);
-  glPushMatrix;   { pelvis }
+  glPushMatrix;   { pelvis: y = -32..-20 cm, 30 x 17 cm elliptic section }
   glTranslatef(0, C_SHOULDER_Y - 66.0, 0);
-  DrawBox(30.0, 12.0, 17.0);
+  DrawEllipticCylinder(15.0, 8.5, 12.0);
   glPopMatrix;
   BodyColor(C_SKIN[0], C_SKIN[1], C_SKIN[2]);
-  glPushMatrix;   { neck }
-  glTranslatef(0, C_SHOULDER_Y + 9.0, 0);
-  DrawSegment(4.8, 4.8, 7.0);
+  glPushMatrix;   { neck: closed circular cylinder, y = 42..49 cm }
+  glTranslatef(0, C_SHOULDER_Y + 5.5, 0);
+  DrawEllipticCylinder(4.8, 4.8, 7.0, 28);
   glPopMatrix;
   glPushMatrix;   { head }
   glTranslatef(0, C_SHOULDER_Y + 19.0, 0.5);

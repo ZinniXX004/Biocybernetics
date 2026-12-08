@@ -410,6 +410,223 @@ def fig_adapt():
     save(fig, "fig2_adapt.png")
 
 
+def fig_r2_passive_damp():
+    """Round 2 Trial A: damping ratio sweep, restitution rebound, and Codman preset."""
+    style()
+    fig, ax = plt.subplots(1, 2, figsize=(7.6, 3.2))
+    p = ax[0]
+    curves = [
+        ("r3_pas_sag_z10", BLUE, "-", 1.1, r"$\zeta=0.10$"),
+        ("r3_pas_sag_z20", TEAL, "-", 1.1, r"$\zeta=0.20$"),
+        ("r3_pas_sag_z40", ORANGE, "-", 1.2, r"$\zeta=0.40$"),
+        ("r3_pas_sag_z76", BLACK, "-", 1.6, r"$\zeta=0.76$ (lit.)"),
+        ("r3_pas_sag_z120", GREY, "--", 1.2, r"$\zeta=1.20$"),
+        ("r3_pas_codman_sag", PURPLE, ":", 1.5, r"Codman ($k=2, \zeta=0.15$)"),
+    ]
+    for tag, col, ls, lw, lab in curves:
+        d = load(tag)
+        p.plot(d["t_s"], d["theta_deg"], color=col, ls=ls, lw=lw, label=lab)
+    p.axhline(0.0, color=BLACK, lw=0.6)
+    p.set_xlim(0, 4.5)
+    p.set_xlabel("t (s)")
+    p.set_ylabel(r"$\theta$ (deg)")
+    p.set_title("(a) Sagittal release (30 deg, no stop)")
+    p.legend(loc="upper right", fontsize=7.3, ncol=2)
+
+    p = ax[1]
+    fcurves = [
+        ("r3_pas_fro_e0_z76", BLACK, "-", 1.6, r"$\zeta=0.76, e=0$ (lit.)"),
+        ("r3_pas_fro_e0_z15", GREY, "--", 1.2, r"$\zeta=0.15, e=0$"),
+        ("r3_pas_fro_e40", ORANGE, "-", 1.1, r"$\zeta=0.15, e=0.4$"),
+        ("r3_pas_fro_e50", GREEN, "-", 1.4, r"$\zeta=0.15, e=0.5$ (demo)"),
+        ("r3_pas_fro_e80", RED, "-", 1.1, r"$\zeta=0.15, e=0.8$"),
+        ("r3_pas_codman_fro", PURPLE, ":", 1.5, r"Codman ($k=2, e=0.5$)"),
+    ]
+    for tag, col, ls, lw, lab in fcurves:
+        d = load(tag)
+        p.plot(d["t_s"], d["theta_deg"], color=col, ls=ls, lw=lw, label=lab)
+    p.axhline(0.0, color=BLACK, lw=0.6)
+    p.set_xlim(0, 2.8)
+    p.set_ylim(-1.0, 31.5)
+    p.set_xlabel("t (s)")
+    p.set_title("(b) Frontal release (30 deg, stop at 0 deg)")
+    p.legend(loc="upper right", fontsize=7.3)
+    fig.tight_layout()
+    save(fig, "fig2_r2_passive_damp.png")
+
+
+def fig_r2_start_angle():
+    """Round 2 Trial B: active start angles and PID gain transients."""
+    style()
+    fig, ax = plt.subplots(2, 2, figsize=(7.6, 4.8))
+    p = ax[0, 0]
+    ref = load("r3_start_sag_0")
+    p.plot(ref["t_s"], ref["ref_deg"], "--", color=RED, lw=1.2, label="target")
+    for st, col in [(-60, PURPLE), (-30, BLUE), (45, TEAL), (90, ORANGE)]:
+        d = load(f"r3_start_sag_{st}")
+        p.plot(d["t_s"], d["theta_deg"], color=col, lw=1.2, label=f"start {st} deg")
+    p.set_xlim(0, 1.5)
+    p.set_ylabel(r"$\theta$ (deg)")
+    p.set_title("(a) Sagittal start angles (default gains)")
+    p.legend(loc="upper right", fontsize=7.5, ncol=2)
+
+    p = ax[0, 1]
+    ref = load("r3_start_fro_0")
+    p.plot(ref["t_s"], ref["ref_deg"], "--", color=RED, lw=1.2, label="target")
+    for st, col in [(0, BLACK), (20, TEAL), (45, GREEN), (90, ORANGE)]:
+        d = load(f"r3_start_fro_{st}")
+        p.plot(d["t_s"], d["theta_deg"], color=col, lw=1.2, label=f"start {st} deg")
+    p.axhline(0.0, color=GREY, lw=0.6)
+    p.set_xlim(0, 1.5)
+    p.set_title("(b) Frontal start angles (default gains)")
+    p.legend(loc="upper right", fontsize=7.5, ncol=2)
+
+    p = ax[1, 0]
+    dref = load("r3_gain_sag_default")
+    p.plot(dref["t_s"], dref["ref_deg"], "--", color=RED, lw=1.2, label="target")
+    for tag, col, lab in [
+        ("low", GREY, "low (2, 5, 0.05)"),
+        ("kd0", ORANGE, "Kd=0 (10, 40, 0)"),
+        ("default", BLUE, "default (10, 40, 0.1)"),
+        ("high", PURPLE, "high Kp (30, 40, 0.1)"),
+    ]:
+        d = load(f"r3_gain_sag_{tag}")
+        p.plot(d["t_s"], d["theta_deg"], color=col, lw=1.2, label=lab)
+    p.set_xlim(0, 1.5)
+    p.set_xlabel("t (s)")
+    p.set_ylabel(r"$\theta$ (deg)")
+    p.set_title("(c) Sagittal gains from -30 deg")
+    p.legend(loc="lower right", fontsize=7.5)
+
+    p = ax[1, 1]
+    dref = load("r3_gain_fro_default")
+    p.plot(dref["t_s"], dref["ref_deg"], "--", color=RED, lw=1.2, label="target")
+    for tag, col, lab in [
+        ("low", GREY, "low (2, 2, 0.05)"),
+        ("kd0", ORANGE, "Kd=0 (15, 20, 0)"),
+        ("default", GREEN, "default (10, 5, 1)"),
+        ("high", PURPLE, "high Kp (30, 5, 1)"),
+    ]:
+        d = load(f"r3_gain_fro_{tag}")
+        p.plot(d["t_s"], d["theta_deg"], color=col, lw=1.2, label=lab)
+    p.axhline(0.0, color=GREY, lw=0.6)
+    p.set_xlim(0, 1.5)
+    p.set_xlabel("t (s)")
+    p.set_title("(d) Frontal gains from +45 deg")
+    p.legend(loc="upper right", fontsize=7.5)
+    fig.tight_layout()
+    save(fig, "fig2_r2_start_angle.png")
+
+
+def fig_r2_rom():
+    """Round 2 Trial C: full AAOS ROM passive releases and exact static holding torque."""
+    style()
+    fig, ax = plt.subplots(1, 2, figsize=(7.6, 3.1))
+    p = ax[0]
+    for rel, col in [(-60, PURPLE), (30, TEAL), (90, BLUE), (120, GREEN), (150, ORANGE), (180, RED)]:
+        d = load(f"r3_rom_sag_{rel}")
+        p.plot(d["t_s"], d["theta_deg"], color=col, lw=1.2, label=f"{rel} deg")
+    p.axhline(90.0, color=GREY, ls=":", lw=0.8)
+    p.axhline(0.0, color=BLACK, lw=0.6)
+    p.set_xlim(0, 4.0)
+    p.set_xlabel("t (s)")
+    p.set_ylabel(r"$\theta$ (deg)")
+    p.set_title(r"(a) Sagittal AAOS ROM releases ($\zeta=0.15$)")
+    p.legend(loc="upper right", fontsize=7.5, ncol=2)
+
+    p = ax[1]
+    ang = np.linspace(0, 180, 361)
+    rad = np.radians(ang)
+    gm = 3.7 * 9.81 * 0.660915 / 2.0
+    ks, kf = 17.4001, 30.0001
+    p.plot(ang, gm * np.sin(rad), "--", color=GREY, lw=1.2, label=r"gravity $mgl/2 \sin\theta$")
+    p.plot(ang, gm * np.sin(rad) + ks * rad, color=BLUE, lw=1.5, label="sagittal exact (fixed)")
+    p.plot(ang, gm * np.sin(rad) + kf * rad, color=GREEN, lw=1.5, label="frontal exact (fixed)")
+    cl = np.minimum(rad, np.pi / 2.0)
+    p.plot(ang, gm * np.sin(cl) + kf * cl, ":", color=RED, lw=1.4, label="frontal old 90 deg clamp")
+    p.axvline(90.0, color=GREY, ls=":", lw=0.8)
+    p.set_xlim(0, 180)
+    p.set_xlabel(r"$\theta$ (deg)")
+    p.set_ylabel(r"static torque $\tau_{eq}$ (N m)")
+    p.set_title("(b) Static holding torque across 0 to 180 deg")
+    p.legend(loc="upper left", fontsize=7.5)
+    fig.tight_layout()
+    save(fig, "fig2_r2_rom.png")
+
+
+def fig_r2_live_edits():
+    """Round 2 Trial D: deterministic 16 s live parameter edit sequence."""
+    style()
+    d = load("r3_live_seq")
+    t = d["t_s"]
+    marks = [
+        (3.5, "f: 0.25->0.5/1 Hz"),
+        (6.5, "A: 30/10->45/20"),
+        (9.5, "Kp: 10->25"),
+        (12.5, "C -> zeta=0.15"),
+    ]
+    fig, ax = plt.subplots(3, 1, figsize=(7.6, 5.4), sharex=True)
+    ax[0].plot(t, d["ref_sag"], "--", color=RED, lw=0.9, label="sag. target")
+    ax[0].plot(t, d["th_sag"], color=BLUE, lw=1.2, label="sag. realized")
+    ax[0].plot(t, d["ref_fro"], ":", color=ORANGE, lw=1.0, label="fro. target")
+    ax[0].plot(t, d["th_fro"], color=GREEN, lw=1.2, label="fro. realized")
+    ax[0].set_ylabel(r"$\theta$ (deg)")
+    ax[0].set_title("Live parameter edits during a 16 s real-time run (phase continuous)")
+    ax[0].legend(loc="lower left", fontsize=7.5, ncol=4, frameon=True, facecolor="white", framealpha=0.88, edgecolor="none")
+
+    ax[1].plot(t, d["err_sag"], color=BLUE, lw=1.0, label="sagittal e")
+    ax[1].plot(t, d["err_fro"], color=GREEN, lw=1.0, label="frontal e")
+    ax[1].axhline(0.75, color=GREY, ls="--", lw=0.8)
+    ax[1].axhline(-0.75, color=GREY, ls="--", lw=0.8)
+    ax[1].set_ylim(-6, 6)
+    ax[1].set_ylabel("e (deg)")
+    ax[1].legend(loc="upper right", fontsize=7.5, ncol=2)
+
+    ax[2].plot(t, d["tau_sag"], color=BLUE, lw=1.0, label="sagittal tau")
+    ax[2].plot(t, d["tau_fro"], color=GREEN, lw=1.0, label="frontal tau")
+    ax[2].set_ylim(-60, 120)
+    ax[2].set_xlabel("t (s)")
+    ax[2].set_ylabel(r"$\tau$ (N m)")
+    ax[2].legend(loc="upper right", fontsize=7.5, ncol=2)
+
+    for tx, txt in marks:
+        for a in ax:
+            a.axvline(tx, color=PURPLE, ls="--", lw=0.9, alpha=0.85)
+        ax[0].text(tx + 0.12, 60, txt, color=PURPLE, fontsize=7.3, va="top",
+                   bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.85))
+    ax[0].set_ylim(-58, 64)
+    ax[2].set_xlim(0, 16)
+    fig.tight_layout()
+    save(fig, "fig2_r2_live_edits.png")
+
+
+def fig_r2_lissajous():
+    """Round 2 Trial E: transversal phase angle Lissajous curves for unequal f_sag and f_fro."""
+    style()
+    fig, ax = plt.subplots(2, 2, figsize=(7.4, 5.2), sharex=True, sharey=True)
+    specs = [
+        ("r3_liss_10", ax[0, 0], r"$f_{sag}=0.25$, $f_{fro}=0.10$ Hz (5:2)"),
+        ("r3_liss_25", ax[0, 1], r"$f_{sag}=0.25$, $f_{fro}=0.25$ Hz (1:1 ellipse)"),
+        ("r3_liss_50", ax[1, 0], r"$f_{sag}=0.25$, $f_{fro}=0.50$ Hz (1:2)"),
+        ("r3_liss_100", ax[1, 1], r"$f_{sag}=0.25$, $f_{fro}=1.00$ Hz (1:4)"),
+    ]
+    for tag, p, title in specs:
+        d = load(tag)
+        p.plot(d["ref_fro"], d["ref_sag"], "--", color=RED, lw=1.0, label="target")
+        p.plot(d["th_fro"], d["th_sag"], color=BLUE, lw=1.1, alpha=0.9, label="realized")
+        p.set_title(title)
+        p.set_xlim(-1, 21)
+        p.set_ylim(-33, 33)
+        p.legend(loc="center right" if tag in ("r3_liss_50", "r3_liss_100") else "upper right",
+                 fontsize=7.5, frameon=True, facecolor="white", framealpha=0.88, edgecolor="none")
+    ax[1, 0].set_xlabel(r"abduction $\theta_{fro}$ (deg)")
+    ax[1, 1].set_xlabel(r"abduction $\theta_{fro}$ (deg)")
+    ax[0, 0].set_ylabel(r"flexion $\theta_{sag}$ (deg)")
+    ax[1, 0].set_ylabel(r"flexion $\theta_{sag}$ (deg)")
+    fig.tight_layout()
+    save(fig, "fig2_r2_lissajous.png")
+
+
 def placeholder(name, text):
     style()
     fig, ax = plt.subplots(figsize=(7.2, 3.6))
@@ -474,6 +691,12 @@ if __name__ == "__main__":
     fig_track()
     fig_sweep()
     fig_adapt()
+    if (DATA / "r3_live_seq.csv").exists():
+        fig_r2_passive_damp()
+        fig_r2_start_angle()
+        fig_r2_rom()
+        fig_r2_live_edits()
+        fig_r2_lissajous()
     for n, t in PLACEHOLDERS.items():
         placeholder(n, t)
     print("figures written to", FIG)

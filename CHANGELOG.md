@@ -6,6 +6,320 @@ assignment. Issue identifiers (`ISS-xxx`) refer to [ISSUES.md](ISSUES.md).
 
 ## [Unreleased]
 
+### 2026-12-08 - Final Project: shoulder joint movement model simulation (round 2 revision, ISS-170 to ISS-177)
+
+#### Added
+
+- `Final Project/Program/ShoulderModel.pas`: added `Restitution` field (`e` in `[0, 1)`, default `0`) in `ApplyBodyStop` (Eq. 1.8a), `DampingForZeta` (Eq. 1.9a), `PlaneROMDeg` (AAOS 1965 normative ROM: `-60` to `180 deg` sagittal, `0` to `180 deg` frontal), `ReferenceDegAtPhase`, optional `AStartDeg = 0.0` in `TTrackStepper.Create` and `SimulateTracking` (no derivative kick at `t = 0`), and live update methods `UpdatePassive`, `UpdateReference` (phase-continuous anchor modulo `2 * pi`, Eq. 1.13a, plus single-sample `FResetDeriv` on amplitude step), and `UpdateGains` (ISS-170 to ISS-173).
+- `Final Project/Program/ArmView.pas`: added `TArmView.DrawEllipticCylinder` with closed `gluDisk` end caps (`GLU_INSIDE` top cap for `+y` normal, `GLU_OUTSIDE` side wall and bottom cap for `-y` normal, verified CCW winding under `GL_CULL_FACE` in See-through mode) (ISS-174).
+- `Final Project/Program/Unit1.dfm` and `Unit1.pas`: added passive presets (`btnPasLowDamp`, `btnPasCodman`, `btnPasLitDef`), restitution input (`edtRestit`), per-plane passive release (`edtRelSag`, `edtRelFro`) and active start angles (`edtStartSag`, `edtStartFro`), independent reference frequencies (`edtFreqSag`, `edtFreqFro`), and live editing (`btnLiveApply`, `ApplyLiveParams`, `LiveParamKeyDown`, `LiveParamExit`, non-modal `ReadNumberSilent` with `[t = x.xxx s]` log entries, and `SetGainEditsLocked` during live adaptation) (ISS-170, ISS-171, ISS-173, ISS-175).
+- `Final Project/Report/source/revisions/`: added `rev3_fragments.py`, `rev3_patch.py`, and `rev3b_append_screenshots.py` to patch the master Word report in place (ISS-170 to ISS-177).
+- `Final Project/Report/source/fig/`: added five 300-DPI trial figures (`fig2_r2_passive_damp.png`, `fig2_r2_start_angle.png`, `fig2_r2_rom.png`, `fig2_r2_live_edits.png`, `fig2_r2_lissajous.png`) generated from `figdata.dpr` (`Revision3`) and `figs.py`, plus eleven authentic live Delphi 13 CE GUI screenshots (`fig2_r2_gui_*.png`) captured directly from the compiled `Win32/Debug/Project1.exe` via Win32 `PrintWindow` (`PW_RENDERFULLCONTENT = 2`) with live OpenGL 1.1 rendering (ISS-177).
+
+#### Changed
+
+- `Final Project/Program/ArmView.pas`: replaced rectangular `DrawBox` trunk sections in `DrawBody` with closed elliptic cylinders for chest (`15 x 9 x 36 cm`), abdomen (`13 x 8 x 26 cm`), pelvis (`15 x 8.5 x 12 cm`), and circular neck (`r = 4.8, H = 7 cm`), preserving the exact `1.3 cm` gap at `0 deg` abduction, scaled ellipsoid head, resting right arm, and See-through body option (ISS-174).
+- `Final Project/Program/ShoulderModel.pas`: removed the erroneous `90 deg` clamp on the linear spring term `k * theta` inside `CheckRun` (fixing a `35.13 N m` shortfall at `180 deg` frontal abduction) and updated the `> 90 deg` warning wording (ISS-172).
+- `Final Project/Program/Unit1.dfm`: fixed two malformed `ShowHint` lines (`edtRelFro`, `btnPasLitDef`) and a `2 px` overlap on `btnLiveApply`, verified with `checkdfm2.py` (`285/285` objects), `checkdfm_strict.py` (`0` issues across 286 nodes), Free Pascal `ObjectTextToBinary` round-trip (`191222 -> 86057 -> 191089 B`), and successful Delphi 13 CE build and live demo test (ISS-176). Note that `Program/Resources/sheet_equations.png` and `Unit2.dfm` stay at the ISS-116 version because `pdflatex` is not installed locally.
+- `Final Project/Program/Verification/`: added `CaseC14` to `TestShoulder.dpr`, regenerated golden `TestShoulder_output.txt` (`133` CRLF lines, `69 [PASS]`, `0 [FAIL]`, compiled with `fpc -O2 -CfSSE2` so all `111` baseline lines of `C1` to `C13` match Linux `x86_64` bit-for-bit), and expanded `crosscheck.py` to `23` independent Python RK4 checks (`0` failures).
+- `Final Project/Report/5023231017_Jeremia Christ Immanuel Manalu_Final Project_Shoulder joint Movement Model Simulation.docx` and `.pdf` (patched in place via `rev3_patch.py` from `D63783383AF687346BC8D0617F3FDBF6`, then appended via `rev3b_append_screenshots.py` on user-saved `2426B0190135175910EEAAD0C816495E`, now `8,694,892 B`, MD5 `839DDC41279214F1EE7E940AF890BC86`, PDF `9,326,305 B`, MD5 `E2497059A02A635130B1043872AE8EC9`, verified clean by Microsoft Word 16.0 COM `OpenNoRepairDialog` with zero repair warnings, `76` pages, `73` tables, `40` inline shapes, `810` `OMath` objects, zero em/en dashes, zero duplicate `[Content_Types].xml` or ZIP entries):
+  - Added flush-right three-column OMML equations `(1.8a)`, `(1.9a)` with step-by-step derivation, updated two-line `(1.13)` for independent `f_sag` and `f_fro`, and `(1.13a)` phase-anchor derivation in Chapter I.
+  - Regenerated all `24` existing code listings and inserted `15` new full listings (`39` listings total, `0` line-number mismatches against `Program/*.pas`), updated Section 2.2.5 (live edits and closed elliptic-cylinder trunk), and added `C14` to `Table 2.1`.
+  - Added Sections `2.3.9` to `2.3.13` (`Tables 2.10` to `2.16` at explicit `11 pt` Times New Roman matching existing `12 pt` tables, `Figures 2.16` to `2.20`), expanded Section 2.4 with Zhang et al. `3.4 deg` PRBS impedance context and `1:1` wall-clock timing, updated Chapter III paragraph 3 (preserving strictly 3 paragraphs), and added Reference `[14]` (AAOS, 1965).
+  - Appended a page-broken `REVISION` page (`Table R.1`, 9 rows at `11 pt`, repeating header row, including `ISS-177`) after References, inserted the blank top-right cover attendance box (`Kehadiran` and `Online submission`, `word/header1.xml`, page 1 only) via `add_attendance_box.py --blank`, and appended `Section R.1` (`Table R.2` at `11 pt` plus `Figures R.1` to `R.11`, two framed screenshots per page, pages 70 to 76) preserving all original Chapters I and II figures untouched for revision traceability.
+  - Updated local gitignored 6-page `FP Shoulder Joint Movement Model Simulation Demo Handout.pdf` at the repository root with exact Round-2 line numbers, equations, demo script, questions and answers, and `Section R.1` index (old copy backed up in `Claude outputs/fp_r2_round2b_backup/`).
+- `Final Project/README.md`: documented round-2 equations, controls, passive presets, unequal-frequency results table, `-CfSSE2` verification command (`69 PASS`, `23` cross-checks), and `ISS-170` to `ISS-176`.
+
+### 2026-12-08 - Assignment 1: Hodgkin-Huxley neuron model (round 2 revision, UI v4.5, ISS-120 to ISS-123)
+
+#### Added
+
+- `Assignment 1_HH Model/Program/HHModel.pas`: added `FirstPeakVm`, three-point parabolically interpolated `TPeak`, `PeakVelocityMs` (25 % to 75 %), and `SegmentPeakVelocityMs` (`v = 10 * dx / dt_peak` in m/s) with first-wave locking (`PEAK_MIN_DEPOL = 0.05 mV`, lock after 50 % fall back toward `-70 mV`) so passive cables and sub-zero high-temperature responses report finite velocities without cross-wave aliasing in the supernormal phase (ISS-120).
+- `Assignment 1_HH Model/Program/Unit1.dfm` and `Unit1.pas`: added design-time `serPeakEnv: TFastLineSeries` (dashed Okabe-Ito vermillion, total 49 series) on `chtAPPSpace` showing the spatial peak envelope `Vpeak(x)` in mV vs x (ISS-121).
+- `Assignment 1_HH Model/Report/source/revisions/round2/`: added `trial_a1.dpr` (headless Free Pascal 3.2.2 runner writing nine CSV files under gitignored `Report/source/data/`), `figs_r2.py`, `new_eqs.md`, `patch_a1_r2.py`, and `README.md` (ISS-122, ISS-123).
+- `Assignment 1_HH Model/Report/source/fig/`: added four 300-DPI Okabe-Ito figures (`fig2_11_r2_atten_vel.png`, `fig2_12_r2_stim_trials.png`, `fig2_13_r2_geom_ri_temp.png`, and `fig2_14_r2_bc_schemes.png`), visually checked for label clearance (ISS-123).
+
+#### Changed
+
+- `Assignment 1_HH Model/Program/Unit1.pas` (UI v4.5): updated `PlotCable` to populate `serPeakEnv` and expanded `ReportCable` to print both `Velocity (0 mV crossing)` and `Velocity (dx/dt_peak)`, first-wave amplitude retention (`%` of `x = 0`), and node columns `x(mm)`, `peakVm(mV)`, `amp(mV)`, `t_peak(ms)`, `v_seg(m/s)`, and `t0(ms)`. Verified `Unit1.dfm` (`174/174`) and `FigureViewer.dfm` (`99/99`) with `checkdfm2.py`, pure ASCII, zero duplicate identifiers (ISS-121).
+- `Assignment 1_HH Model/Program/Verification/`: extended `TestHH.dpr`, regenerated golden `TestHH_output.txt` (55 lines, zero diffs across the 51 existing lines, bit-identical under x87 and `-CfSSE2` Free Pascal 3.2.2), and added four round-2 verification checks to `crosscheck.py` (0 failures) (ISS-120).
+- `Assignment 1_HH Model/Report/5023231017_Jeremia Christ Immanuel Manalu_Assignment 1_HH Model.docx` (patched in place from backup `9C068C5B6101315EA0B1C68400C9F80E`, now `3,137,092 B`, MD5 `5F181C5614315E6E317A863B3EE8F89B`, verified by Microsoft Word 16.0 COM `OpenNoRepairDialog` with zero repair warnings, 68 pages, 66 tables, 20 inline shapes, 548 `OMath` objects, zero em/en dashes, zero duplicate `[Content_Types].xml` entries):
+  - Wrapped all 40 existing display equations and 24 newly added OMML equations in 64 borderless three-column flush-right tables (`964`, `7098`, and `964` twips), added exam-style unnumbered intermediate steps across Section 2.2.3, Step 9 (`lambda`, sealed-end `cosh` profile, `v_inf = 2*lambda/tau_m`, Eqs. `2.21c` to `2.21e`), and Eqs. `(2.23)` to `(2.25)` in Section 2.2.4 (ISS-122).
+  - Remapped all unchanged `HHModel.pas` and `Unit1.pas` code listing line numbers and regenerated full syntax-highlighted listings for `DefaultCableParams`, `SegmentPeakVelocityMs`, `SimulateCable`, `PlotCable`, and `ReportCable` (1,466 numbered lines verified with 0 mismatches) (ISS-122).
+  - Clarified `2.91, 17.84, 32.49, 47.12 ms` (`0 mV` upward crossings) vs peak times (`3.14, 18.07, 32.72, 47.36 ms`) in Section 2.3.5, added Section 2.3.6 (`Tables 2.6` to `2.11`, `Figures 2.11` to `2.14`) covering attenuation, `v = dx/dt_peak`, `"Reason?"` analysis, and four parameter trial groups, expanded Section 2.4, and updated Chapter III (3 paragraphs) (ISS-123).
+  - Appended a page-broken `REVISION LOG` after References and applied the blank top-right cover attendance box (`Kehadiran` and `Online submission`, `word/header1.xml`, page 1 only) via `add_attendance_box.py --blank` (ISS-123).
+- `Assignment 1_HH Model/README.md`: updated to UI v4.5 (49 series), documented peak-arrival velocity, `serPeakEnv`, and round-2 propagation trials.
+
+### 2026-12-08 - Assignment 2: Lagrangian and Hamiltonian mechanics (round 2 revision, ISS-130 to ISS-138)
+
+#### Added
+
+- `Assignment 2_Lagrangian and Hamiltonian Mechanics/Report/source/revisions/round2/`:
+  `trials_a2.dpr` (standalone Free Pascal 3.2.2 driver compiled with `-O2 -CfSSE2`
+  against unmodified `Program/PendulumModel.pas`, writing 18 CSV files across
+  five trial suites and four presets into gitignored `Report/source/data/`),
+  `figs_r2.py`, `fragments_a2_r2.py`, `patch_a2_r2.py`, `make_zip_a2.py`, and
+  `README.md` (ISS-130 to ISS-138).
+- `Assignment 2_Lagrangian and Hamiltonian Mechanics/Report/source/fig/`: five
+  300-DPI figures (`fig2_3_planar_sweep.png`, `fig2_4_3d_regimes.png`,
+  `fig2_5_rk4_convergence.png`, `fig2_6_param_scaling.png`, and
+  `fig2_7_singularity.png`), visually checked for label clearance (ISS-134,
+  ISS-135).
+
+#### Changed
+
+- `Assignment 2_Lagrangian and Hamiltonian Mechanics/Report/5023231017_Jeremia Christ Immanuel Manalu_Assignment 2_Lagrangian and Hamiltonian Mechanics.docx`
+  (patched in place via `--patch-user` on the student's manually edited v4 DOCX
+  backup `CE817479894FF8F37FE470294E2BA01C`, now `2,612,546 B`, MD5
+  `B4CF426EA94F042F66482BCD62121285`, verified clean by Microsoft Word 16.0 COM
+  `OpenNoRepairDialog` with zero repair warnings, 47 pages, 84 tables, 12 inline
+  shapes, 1,045 `OMath` objects, zero em/en dashes, zero duplicate
+  `[Content_Types].xml` entries):
+  - Separated the master document into three cleanly printable segments while
+    preserving all 12 data tables at full 12 pt `Compact` font size (`sz=[]`,
+    zero small-font overrides) and stripping trailing periods from all 21
+    `Figure` and `Table` caption labels: a formal **21-page core analytical
+    derivation report** (pages 1 to 21, ending with `REVISION LOG` `Table R.1`
+    on pages 19 to 21), optional **`APPENDIX A. OPTIONAL NUMERICAL VERIFICATION
+    PROGRAM`** (pages 22 to 39), and optional **`APPENDIX B. FULL ANALYTICAL
+    DERIVATIONS`** (pages 40 to 47) (ISS-137, ISS-138).
+  - Wrapped all 32 numbered equations (`1.1` to `1.7` in Ch. I, `2.1` to `2.24`
+    in Ch. II, and `1.8` retained in Appendix A.1 for `PendulumModel.pas` line
+    137 comment parity) in borderless three-column OMML tables (`964`, `7098`,
+    and `964` twips, `#FFF2A8` highlight shading on the 20 key equations with
+    thin white horizontal dividers, `w:tblLook w:val="0600"`), and removed the
+    manual giant parentheses and drawing underbraces on Equations `(2.22)` and
+    `(2.24)` (ISS-131).
+  - Added the fifth `Space` row to `Table 1.1` (12 pt matching original rows),
+    the lecture slide-10 total-differential derivation of Hamilton's equations
+    in Section 1.3, full worked exam-style step-by-step derivations across
+    Sections 2.2.1 to 2.2.5 (including the cylindrical coordinate cross-check,
+    rod-tension constraint elimination, dummy integration variable `tau`, and
+    cubic turning-angle equation), Section 2.3 analytical discussion with
+    unsplit summary `Table 2.1`, and three-paragraph Chapter III Conclusion
+    (ISS-132, ISS-137).
+  - Placed the RK4 theory (`Appendix A.1`, Eq. `1.8`), routine map (`Table A.1`)
+    and complete listings of interface types plus all 11 routines of unmodified
+    `Program/PendulumModel.pas` (`Appendix A.2`, 12 individual `1x1` code boxes,
+    254 lines, 8 pt Consolas, verified line by line against the source), and
+    baseline presets (`Appendix A.3`, re-labelled `Figures A.1` and `A.2`,
+    `Table A.2`) in optional Appendix A (ISS-133, ISS-137).
+  - Placed the five numerical trial suites in `Appendix A.4` to `A.8` (`Tables
+    A.3` to `A.8`, `Figures A.3` to `A.7`) plus discussion (`Appendix A.9`):
+    planar amplitude sweep (`5` to `170` deg, up to `+143.94 %`), nine 3D
+    regimes vs exact cubic roots (within `6.25e-5 deg`), RK4 step-size
+    convergence (`50` to `0.2` ms, `O(h^4)` state, `O(h^5)` Hamilton secular
+    energy drift crossover, opposite 100 s drift signs), parameter scaling
+    (`m`, `l`, `g`), and near-pole stress test capturing `EOverflow` at
+    `phidot0 = 0.01` rad/s, `h = 1.0` ms and recovery at `h = 0.2` ms (ISS-134,
+    ISS-135, ISS-137).
+  - Appended `APPENDIX B. FULL ANALYTICAL DERIVATIONS` on pages 40 to 47
+    directly behind `Appendix A`: 12 pt student identity strip, `B.1` full
+    problem statements first with reused `Figure B.1` (`rId10`, no duplicated
+    binary media, no trailing period), and `B.2` to `B.6` complete pure-math
+    step-by-step derivations with minimal prose across 26 borderless
+    three-column flush-right OMML equation tables `(B.1)` to `(B.26)`
+    (preserving core equation numbers unchanged, avoiding every error in
+    `ISS-040`) (ISS-138).
+  - Placed `REVISION LOG` (`Table R.1`, 9 rows at 12 pt, pages 19 to 21)
+    directly after References (before optional Appendix A) and retained the
+    blank top-right cover attendance box (`Kehadiran` and `Online submission`,
+    `word/header1.xml`, page 1 only) for handwritten `O` / `X` marking after
+    printing (ISS-136, ISS-137, ISS-138).
+- `Assignment 2_Lagrangian and Hamiltonian Mechanics/README.md` and
+  `Report/source/revisions/round2/README.md`: documented the Core Report (pages
+  1 to 21), optional Appendix A (pages 22 to 39), and optional Appendix B (pages
+  40 to 47) structure, 12 pt table preservation, trailing-dot removal on caption
+  indices, and `ISS-130` to `ISS-138`.
+- Local gitignored root `A2 Lagrangian and Hamiltonian Demo Handout.pdf` rebuilt
+  with native OMML equations via Pandoc 3.14 and Word 16.0 COM (`6` pages, `165`
+  `OMath` objects, zero raw LaTeX, `470,427 B`, MD5
+  `9142AA44E457B4EEBEAB3944494B816F`, correcting the old `Eq. 1.1 to 1.23`
+  reference and covering all three print options) (ISS-136, ISS-137, ISS-138).
+- Local gitignored root submission zip rebuilt via `make_zip_a2.py` (`14` files,
+  `5,970,377 B`, MD5 `C24A94220573B3F4C3969FE49048FBD9`): `Program/` (with built
+  `Win32/Debug/Project1.exe`) plus `README.md` only, removing bundled `Report/`,
+  stale Word lock file, problem sheet PDF, `*.dcu`, `.local`, and `__history/`
+  (ISS-130, ISS-137, ISS-138).
+- Local verification: `TestPendulum.dpr` compiled with Free Pascal 3.2.2
+  (`-O2 -CfSSE2`) matched `TestPendulum_output.txt` bit-for-bit across all 17
+  lines (`0 failure(s)`). Delphi program sources were not edited.
+
+#### Pending
+
+- Open the patched A2 DOCX in Microsoft Word, confirm the 12 pt tables, clean
+  captions without trailing dots, `Appendix B`, and blank cover attendance box,
+  export `Report/*.pdf` (47 pages total: print pages 1 to 21 for the formal core
+  report, 1 to 39 with optional Appendix A, or 1 plus 40 to 47 for the full
+  9-page pure-math derivation sheet), and commit/push.
+
+### 2026-12-08 - Assignment 3: Ziegler-Nichols PID tuning (round 2 revision, ISS-140 to ISS-145)
+
+#### Added
+
+- `Assignment 3_Preliminary/Report/source/revisions/round2/`: `trial_a3.dpr`
+  (standalone Free Pascal driver linked against unmodified `Program/ZNModel.pas`
+  generating baseline, 120 s proportional settling, `Ku` bracketing, 9-step `h`
+  sweeps at `theta = 0` and `theta = 0.1 s`, 7-point `theta` sweep, and
+  modified ZN / manual tuning CSVs plus `r2_summary.txt` into gitignored
+  `Report/source/data/`), `figs_r2.py`, `fragments_a3_r2.py`, `patch_a3_r2.py`,
+  `make_zip_a3.py`, and `README.md`.
+- `Assignment 3_Preliminary/Report/source/fig/`: five 300-DPI Okabe-Ito figures
+  (`fig2_r2_bode_margins.png`, `fig2_r2_ku_bracket.png`, `fig2_r2_dt_sweep.png`,
+  `fig2_r2_theta_sweep.png`, `fig2_r2_tuning_compare.png`).
+- Rebuilt gitignored root submission archive
+  `5023231017_Jeremia Christ Immanuel Manalu_Assignment 3_Preliminary.zip` with
+  clean `Program/` (including `Win32/Debug/Project1.exe`, excluding `*.dcu`,
+  `__history/`, and `*.dproj.local`) and `README.md` only (14 entries,
+  6,211,789 B, MD5 `961DCAB621F4ED897CEAB58451F6F0AC`), keeping report DOCX and
+  PDF separate (ISS-140).
+
+#### Fixed
+
+- Master report `Table 2.1`: updated stale plant 1 `theta = 0.1 s` simulated
+  `Ku` and `Pu` from `5.0274` / `2.5914 s` to `5.0270` / `2.5915 s` matching
+  `TestZN_output.txt`, and added the `Tu` notation alias (ISS-141).
+- Master report Section 2.3.2 explanation of `Ku_sim < Ku_analytic`: corrected
+  from slow decay below `Ku` to zero-order hold half-step effective delay
+  `theta_q + h/2` (ISS-142).
+- Master report `Unit1.pas` listings (`ZN1Identify` and `RunClosed`): expanded
+  three omitted-line blocks into full source listings (ISS-144).
+
+#### Changed
+
+- Master report DOCX patched in place (`4,998,470 B`, MD5
+  `408D8F8B2980CD8AB26E48417B455D40`, cover and Section 2.1 text digests
+  byte-identical, 17 existing images untouched, default 8 pt `SourceCode` font
+  kept, Microsoft Word 16.0 COM `OpenNoRepairDialog` verified at 49 pages,
+  73 tables, 22 inline shapes, 755 `OMath` objects, zero repair dialogs):
+  - Wrapped all 32 numbered equations (`1.1` to `1.17` and `2.1` to `2.15`) in
+    borderless three-column fixed tables (`964`, `7098`, `964` twips,
+    `w:tblLook w:val="0600"`), merged split Eq. `(1.15)`, preserved `#FFF2A8`
+    highlights, split eight wide equations onto multiple centred lines, and
+    inserted unnumbered exam-style intermediate derivation steps in Sections
+    2.2.1 to 2.2.4 including PI cubic/Padé poles and the plant 2 `Kd < 0.5 s`
+    bound (ISS-143).
+  - Added full listings of all remaining `ZNModel.pas` routines and `Unit1.pas`
+    Method 2 UI handlers (`29` code boxes, `878` lines, `0` mismatches, `0`
+    omits) (ISS-144).
+  - Expanded `Table 2.2` (added `tr`, `ISE`, peak control effort, and `Npk`),
+    added side-by-side Plant 1 vs Plant 2 `Table 2.3` with continuous `PM`,
+    `GM`, and decay ratio, added `Figure 2.14` (Bode plots), `Table 2.4` and
+    `Figure 2.15` (`Ku` bracketing), `Tables 2.5` to `2.8` and `Figures 2.16`
+    to `2.18` (`h` sweep at `theta = 0` and `0.1 s`, `theta` sweep `0.02` to
+    `1.00 s`, ZN vs modified ZN and manual tuning including `Kd = 0.55 s`
+    divergence), renumbered old `Table 2.5` to `Table 2.9`, and added direct
+    Plant 1 vs Plant 2 conclusions in Section 2.4 and Chapter III (kept at
+    three paragraphs) (ISS-141, ISS-142).
+  - Appended a `REVISION LOG` page (`Table R.1`) after References and inserted
+    the top-right first-page header blank cover attendance box
+    (`word/header1.xml`, Week 11, 12th November 2026) via
+    `add_attendance_box.py` without editing `w:body` (ISS-145).
+- Updated `Assignment 3_Preliminary/README.md` with the Plant 1 vs Plant 2
+  summary, round-2 extended trial findings, and issue IDs (`ISS-140` to
+  `ISS-145`). Confirmed `Report/*.pdf` was already pushed in `836703f`.
+  `Program/ZNModel.pas` and Delphi forms remain unchanged (CI workflow
+  `a3-model-regression.yml` does not trigger; local FPC 3.2.2 `TestZN.exe`
+  passed with 0 failures).
+
+#### Pending
+
+- Re-export the Assignment 3 PDF from Microsoft Word over `Report/*.pdf` and
+  commit and push the round-2 files (the blank cover attendance box is already
+  present in `word/header1.xml` for handwritten `O` / `X` marking after print).
+
+### 2026-12-08 - Assignment 5: knee joint model parameter identification (round 2 revision, ISS-160 to ISS-167)
+
+#### Added
+
+- `Data/synth_noise000.DAT`, `synth_noise005.DAT`, `synth_noise020.DAT`, and
+  `synth_noise050.DAT`: four demo-ready synthetic 265-sample pendulum test files
+  (9-sample pre-release plateau plus 256 swing samples, `theta0 = 7.2252 deg`,
+  physiological ground truth `c = 0.32`, `k1 = 1.50`, `k2 = 6.00`, `k3 = -2.25`,
+  `k4 = 1.73`, Gaussian noise `sigma = 0, 0.05, 0.20, 0.50 deg`) so target RMSE
+  stopping can be demonstrated directly through `Load data` (ISS-162).
+- `Program/KneeModel.pas`: `ClinicalAngleDeg`, `VerticalAngleDeg`,
+  `AngleRegionText`, `C_DEFAULT_HYPER_STOP_DEG = -5.0`,
+  `C_TORQUE_MIN_DEG = -15.0`, `C_TORQUE_MAX_DEG = 130.0`, rigid inelastic
+  hyperextension stop `ApplyHyperStop` (zero rebound, inward boundary
+  sensitivities zeroed, `Contacts` counter in `TSimResult` and `TEvaluation`),
+  optional `NonNegK1` bound (`k1 >= 0`), `TargetRmseDeg` stop threshold, and
+  `isTargetReached` status with immediate iteration-0 check and explicit
+  unreached-target message on exit (ISS-160, ISS-161, ISS-162).
+- `Program/Verification/TestKnee.dpr`: added cases `C18` (angle helpers), `C19`
+  (`-5 deg` stop and `k1 >= 0` bound), and `C20` (target RMSE `0.5` and
+  `0.1 deg` stopping plus iteration-0 immediate hit), raising the suite to 20
+  cases and 56 checks (`56 PASS, 0 FAIL` under Free Pascal 3.2.2). Updated
+  `Program/Verification/TestKnee_output.txt` (140 CRLF lines, preserving
+  existing `x86_64` CI golden lines 1 to 114 and appending IEEE-754 verified
+  lines 115 to 140).
+- `Report/source/revisions/round2/`: `render_sheet.py`, `trials_a5.dpr`
+  (Free Pascal SSE2 driver writing 9 trial CSVs into gitignored
+  `Report/source/data/`), `figs_r2.py`, `a5_r2_derivations.py`,
+  `patch_a5_r2.py`, and `README.md`.
+- `Report/source/fig/`: four 300-DPI Okabe-Ito figures (`fig1_1_r2.png`,
+  `fig2_13_hyperext.png`, `fig2_14_rmse_target.png`, `fig2_15_bwbh_subsets.png`).
+
+#### Changed
+
+- `Program/KneeView.pas`: rendered the coral-red hyperextension stop line, zone
+  arc, and negative-angle model arc, shortened and repositioned labels to stop
+  right-edge clipping, added an unclipped bottom HUD angle legend, and reduced
+  the orange measured-leg overlay alpha from `0.40` to `0.28` (ISS-160,
+  ISS-161, ISS-165).
+- `Program/Unit1.dfm` and `Program/Unit1.pas`: enlarged `cardOpt` and `vleOpt`
+  with `Stop: target RMSE (deg)` (default 0) and `Hyperextension stop (deg)`
+  (default -5), added `chkNonNegK1` (default off) and `chkHyperStop` (default
+  on), updated chart axis captions for `theta = theta_clin`, widened
+  `PlotTorques` to `[-15, 130] deg` with a 200 N m GDI+ guard and auto-frame
+  `[-35, 18] N m`, enriched `ResultText`, made `CLEAR` and `Load data` restore
+  default starting parameters (clamping `rgTrial.ItemIndex` to 0 on 1-trial
+  files), logged an orange warm-start warning on repeated `Identify`, kept top
+  `btnStop` enabled during real time, added `chkLseAnimate` and `tmrLse`, and
+  unified `START REAL-TIME` (`StartRealTime`, `RTBeginPass`, `tmrRTTimer`,
+  `StopRealTime`, plus helpers `ClearLseCharts`, `PrepareLse`, `AddLseSamples`)
+  so pressing it from any tab runs the 3D view, tabs 1 and 2 pendulum curves,
+  and tab 3 (`tsLse`) sine-frequency LSE adaptation simultaneously in lockstep
+  per pass while disabling `vleLse` and `rgLseForm` during the run, with
+  standalone `Run LSE` keeping wall-clock `Ts` playback (ISS-160 to ISS-162,
+  ISS-166, ISS-167). Verified with `checkdfm2.py` (0 errors, 0 case-insensitive
+  duplicate identifiers).
+- `Program/Resources/tex/sheet_equations.tex`, `sheet_equations.png`
+  (`914 x 1420 px`), and embedded `Program/Unit2.dfm`: added clinical and
+  vertical angle conversion notes, flush-right equation numbers `(1.1)` to
+  `(2.9)`, canonical `M/C/G` form, hyperextension stop rule, and target RMSE
+  criterion.
+- Master report DOCX (patched in place from pre-round-2 backup, `3,906,622 B`,
+  MD5 `0F8C9F4B5E414CAC796AFC9C56B76B18`, verified clean with Microsoft Word
+  16.0 COM `OpenNoRepairDialog` exit code 0 and zero repair warning, 46 pages,
+  49 tables, 25 inline shapes, 727 `OMath` objects):
+  - Converted all 17 numbered equations into borderless three-column OMML tables
+    (`964`, `7098`, `964` twips, centred OMML, flush-right numbers, `#FFF2A8`
+    fills with white horizontal dividers on the 13 implemented equations,
+    Equation 2.3 split onto 3 lines, leading `m:eqArr` `&` markers stripped,
+    `w:tblLook w:val="0600"`).
+  - Expanded Sections 1.2 and 2.2.2 with full exam-style Biomodelling
+    derivations (ISS-163).
+  - Added Sections 2.3.9 (hyperextension stop and `k1 >= 0`, Figure 2.13),
+    2.3.10 (measured noise floor 0.12 to 0.14 deg, 74-row target RMSE Table 2.8,
+    10-level noise sweep Table 2.9, Figure 2.14), and 2.3.11 (6-subject BW/BH
+    grid Table 2.10, 10 parameter-subset and release-shift trials Table 2.11,
+    Figure 2.15), updated Section 2.4 and Chapter III (3 paragraphs),
+    regenerated all 20 code listings with exact line numbers, appended a
+    `REVISION LOG` page (`Table R.1`), and installed the blank top-right cover
+    attendance box (`Kehadiran` and `Online submission`, `word/header1.xml`,
+    page 1 only, byte-identical to Assignment 4) via `add_attendance_box.py
+    --item A5 --blank --strict-source` (ISS-164).
+- Updated `Assignment 5_System Identification by Model Parameter Identification for Knee Joint/README.md`.
+
+#### Pending
+
+- Final Delphi 13 `Shift+F9` rebuild for the unified `START REAL-TIME` edit in
+  `Unit1.pas` (zero `.dfm` changes since previous passing build), retake
+  updated UI screenshots, and re-export `Report/*.pdf` from Microsoft Word
+  (the blank cover attendance box is already present in `word/header1.xml` for
+  handwritten `O` / `X` marking after print).
+
 ### 2026-12-08 - Assignment 4: fix Word unreadable-content OOXML defect (ISS-156)
 
 #### Fixed

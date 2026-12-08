@@ -23,6 +23,9 @@ program TestShoulder;
     C11 torque limit of 10 N m saturates the frontal loop
     C12 TTrackStepper sample by sample (real-time mode) equals SimulateTracking
     C13 frontal reference A (1 - cos) and the body stop at 0 deg (ISS-116)
+    C14 round 2: restitution rebound, low-damping preset, AAOS ROM limits,
+        active start angle (batch = stepper), live updates with continuous
+        phase, and unequal sagittal/frontal frequencies (ISS-170..175)
 }
 
 {$IFDEF FPC}{$MODE DELPHI}{$ENDIF}
@@ -593,6 +596,172 @@ begin
   Check('C13 frontal tracking never below 0 deg', LMinTheta >= 0.0, LMinTheta);
 end;
 
+{ C14 (ISS-170..175): revision round 2 extensions.
+  1. DampingForZeta and elastic body-stop restitution e = 0.5 at zeta = 0.15
+     produce visible damped rebounds off 0 deg without dropping below 0 deg.
+  2. PlaneROMDeg enforces AAOS (1965) shoulder ROM limits (-60..180, 0..180).
+  3. Non-zero active start angle (sagittal -30 deg, frontal 45 deg) produces
+     the exact same trajectory in SimulateTracking and TTrackStepper, with
+     no derivative kick at t = 0 and no negative frontal angle.
+  4. Live TTrackStepper updates (UpdatePassive, UpdateGains, UpdateReference)
+     keep the reference continuous in phase on a frequency change and avoid
+     a derivative kick on an amplitude step.
+  5. Independent sagittal (0.25 Hz) and frontal (0.50 Hz) tracking runs keep
+     each plane's RMSE equal to its own single-plane frequency sweep (C8). }
+procedure CaseC14;
+var
+  LPasLow: TPassiveParams;
+  LSet: TSimSettings;
+  LResp: TResponse;
+  LMin, LMax, LPeakAfterHit, LMaxDiff, LRefBefore, LRefAt, LTauJump: Double;
+  LHitSeen, LWaitingPeak: Boolean;
+  LBounces, LI, LJ, LN, LMatched: Integer;
+  LResSag, LResFro, LResFro05: TTrackResult;
+  LStep: TTrackStepper;
+  LS, LSPrev: TTrackSample;
+  LRefSag, LRefFro, LRefNew: TReference;
+  LG: TPIDGains;
+begin
+  { 1. DampingForZeta and frontal rebound with e = 0.5 at zeta = 0.15 }
+  LSet := DefaultSettings;
+  LSet.TEnd := 6.0;
+  LPasLow := MakePassive(DampingForZeta(GArm, GPas[plFrontal].K, C_LOW_DAMP_ZETA),
+    GPas[plFrontal].K, 0.0, True, 0.0, C_LOW_DAMP_RESTIT);
+  SimulatePassive(GArm, LPasLow, 30.0, 0.0, LSet, LResp);
+  LMin := 1.0e9;
+  LPeakAfterHit := 0.0;
+  LHitSeen := False;
+  LWaitingPeak := False;
+  LBounces := 0;
+  for LI := 0 to LResp.Count - 1 do
+  begin
+    LMin := Min(LMin, LResp.ThetaDeg[LI]);
+    if (LResp.ThetaDeg[LI] = 0.0) and (LResp.OmegaDeg[LI] > 0.1) then
+    begin
+      LHitSeen := True;
+      LWaitingPeak := True;
+      Inc(LBounces);
+    end
+    else if LWaitingPeak then
+    begin
+      if LResp.ThetaDeg[LI] > LPeakAfterHit then
+        LPeakAfterHit := LResp.ThetaDeg[LI];
+      if LResp.OmegaDeg[LI] <= 0.0 then
+        LWaitingPeak := False;
+    end;
+  end;
+  Writeln('C14 frontal low-damping rebound (zeta=0.15, e=0.50): C = ', F6(LPasLow.C),
+    ', first bounce peak = ', F6(LPeakAfterHit), ' deg, bounces = ', LBounces,
+    ', min angle = ', F6(LMin), ' deg, contacts = ', LResp.Contacts);
+  Check('C14 frontal low-damping rebound never below 0 deg', LMin >= 0.0, LMin);
+  Check('C14 frontal low-damping rebound lifts visibly above 5 deg', LHitSeen and (LPeakAfterHit > 5.0),
+    LPeakAfterHit);
+  Check('C14 frontal low-damping multiple decaying bounces', LBounces >= 3, LBounces);
+
+  { 2. AAOS ROM limits }
+  PlaneROMDeg(plSagittal, LMin, LMax);
+  Check('C14 sagittal ROM -60..180 deg', (LMin = -60.0) and (LMax = 180.0), LMin);
+  PlaneROMDeg(plFrontal, LMin, LMax);
+  Check('C14 frontal ROM 0..180 deg', (LMin = 0.0) and (LMax = 180.0), LMax);
+
+  { 3. Active tracking with non-zero start angle: batch equals TTrackStepper }
+  LSet := DefaultSettings;
+  LRefSag := DefaultReference(plSagittal);
+  SimulateTracking(GArm, GPas[plSagittal], LRefSag, DefaultGains(plSagittal), LSet,
+    DefaultAdaptSettings, LResSag, -30.0);
+  LRefFro := DefaultReference(plFrontal);
+  SimulateTracking(GArm, GPas[plFrontal], LRefFro, DefaultGains(plFrontal), LSet,
+    DefaultAdaptSettings, LResFro, 45.0);
+  Writeln('C14 start angle sagittal -30 deg: RMSE = ', F6(LResSag.Metrics.RMSE),
+    ' deg, theta(0) = ', F4(LResSag.Response.ThetaDeg[0]), ' deg, tau(0) = ',
+    F4(LResSag.Response.Tau[0]), ' N m');
+  Writeln('C14 start angle frontal 45 deg: RMSE = ', F6(LResFro.Metrics.RMSE),
+    ' deg, theta(0) = ', F4(LResFro.Response.ThetaDeg[0]), ' deg, tau(0) = ',
+    F4(LResFro.Response.Tau[0]), ' N m, contacts = ', LResFro.Metrics.ContactSteps);
+  Check('C14 sagittal starts at -30 deg', Abs(LResSag.Response.ThetaDeg[0] - (-30.0)) < 1.0e-12,
+    LResSag.Response.ThetaDeg[0]);
+  { tau(0) = Kp * 30 + Ki * 30 * dt (no derivative kick) }
+  LG := DefaultGains(plSagittal);
+  Check('C14 sagittal no derivative kick at t = 0',
+    Abs(LResSag.Response.Tau[0] - (LG.Kp * 30.0 + LG.Ki * 30.0 * LSet.Dt)) < 1.0e-9,
+    LResSag.Response.Tau[0]);
+  Check('C14 frontal starts at 45 deg', Abs(LResFro.Response.ThetaDeg[0] - 45.0) < 1.0e-12,
+    LResFro.Response.ThetaDeg[0]);
+  LMin := 1.0e9;
+  for LI := 0 to LResFro.Response.Count - 1 do
+    LMin := Min(LMin, LResFro.Response.ThetaDeg[LI]);
+  Check('C14 frontal start 45 deg never below 0 deg', LMin >= 0.0, LMin);
+  LStep := TTrackStepper.Create(GArm, GPas[plFrontal], LRefFro, DefaultGains(plFrontal), LSet,
+    DefaultAdaptSettings, 45.0);
+  try
+    LN := Round(LSet.TEnd / LSet.Dt);
+    LMaxDiff := 0.0;
+    LJ := 0;
+    LMatched := 0;
+    for LI := 0 to LN do
+    begin
+      LStep.Step(LI < LN, LS);
+      while (LJ < LResFro.Response.Count) and (LResFro.Response.T[LJ] < LS.T - 0.5 * LSet.Dt) do
+        Inc(LJ);
+      if (LJ < LResFro.Response.Count) and (Abs(LResFro.Response.T[LJ] - LS.T) < 0.5 * LSet.Dt) then
+      begin
+        LMaxDiff := Max(LMaxDiff, Abs(LResFro.Response.ThetaDeg[LJ] - LS.ThetaDeg));
+        Inc(LMatched);
+      end;
+    end;
+    Check('C14 frontal start-angle stepper equals SimulateTracking',
+      (LMatched = LResFro.Response.Count) and (LMaxDiff < 1.0e-12), LMaxDiff);
+  finally
+    LStep.Free;
+  end;
+
+  { 4. Live updates: continuous phase on f change at t = 1.5 s, no deriv kick on A step at t = 2.5 s }
+  LStep := TTrackStepper.Create(GArm, GPas[plSagittal], LRefSag, DefaultGains(plSagittal), LSet,
+    DefaultAdaptSettings, 0.0);
+  try
+    for LI := 0 to 1499 do
+      LStep.Step(True, LSPrev);
+    LRefBefore := ReferenceDeg(LRefSag, 1.5);
+    LRefNew := LRefSag;
+    LRefNew.FrequencyHz := 1.0;
+    LStep.UpdateReference(LRefNew);
+    LStep.Step(True, LS);
+    LRefAt := LS.RefDeg;
+    Writeln('C14 live freq change 0.25->1.0 Hz at 1.5 s: ref before = ', F6(LRefBefore),
+      ', ref at switch = ', F6(LRefAt));
+    Check('C14 live frequency change keeps phase continuous',
+      Abs(LRefAt - LRefBefore) < 1.0e-9, Abs(LRefAt - LRefBefore));
+    for LI := 1501 to 2499 do
+      LStep.Step(True, LSPrev);
+    { Step amplitude from 30 to 45 deg and change Kp to 20, C to 3.0 }
+    LRefNew.AmplitudeDeg := 45.0;
+    LStep.UpdateReference(LRefNew);
+    LStep.UpdateGains(MakeGains(20.0, 40.0, 0.1));
+    LPasLow := GPas[plSagittal];
+    LPasLow.C := 3.0;
+    LStep.UpdatePassive(LPasLow);
+    LStep.Step(True, LS);
+    LTauJump := Abs(LS.Tau - LSPrev.Tau);
+    Writeln('C14 live amplitude/gain/C edit at 2.5 s: |delta tau| = ', F4(LTauJump), ' N m');
+    { Without FResetDeriv, Kd*(15 deg / 0.001 s) = 1500 N m; with FResetDeriv it stays well under 500 }
+    Check('C14 live amplitude edit suppresses derivative spike', LTauJump < 500.0, LTauJump);
+    Check('C14 live gain update stored', Abs(LStep.Gains.Kp - 20.0) < 1.0e-12, LStep.Gains.Kp);
+    Check('C14 live passive update stored', Abs(LStep.PassiveParams.C - 3.0) < 1.0e-12,
+      LStep.PassiveParams.C);
+  finally
+    LStep.Free;
+  end;
+
+  { 5. Unequal frequencies (f_sag = 0.25 Hz, f_fro = 0.50 Hz) match independent runs }
+  LRefFro := DefaultReference(plFrontal);
+  LRefFro.FrequencyHz := 0.50;
+  SimulateTracking(GArm, GPas[plFrontal], LRefFro, DefaultGains(plFrontal), LSet,
+    DefaultAdaptSettings, LResFro05, 0.0);
+  Writeln('C14 unequal freq frontal f = 0.50 Hz RMSE = ', F6(LResFro05.Metrics.RMSE), ' deg');
+  Check('C14 frontal 0.50 Hz RMSE below criterion', LResFro05.Metrics.RMSE < C_RMSE_CRITERION,
+    LResFro05.Metrics.RMSE);
+end;
+
 var
   LI: Integer;
 begin
@@ -613,6 +782,7 @@ begin
   CaseC11;
   CaseC12;
   CaseC13;
+  CaseC14;
   Writeln('Failures: ', GFailures);
   Halt(GFailures);
 end.

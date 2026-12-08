@@ -297,9 +297,9 @@ object Form1: TForm1
       end
       object pnlLiveCtrl: TPanel
         Left = 8
-        Top = 456
+        Top = 450
         Width = 456
-        Height = 210
+        Height = 216
         Align = alBottom
         BevelOuter = bvNone
         Color = 16578805
@@ -349,9 +349,9 @@ object Form1: TForm1
           ParentShowHint = False
           ShowHint = True
           Hint =
-            'Passive run: the arm is released from the release angle of t' +
-            'ab 1 without torque in the chosen plane or planes and return' +
-            's to rest in real time until Stop'
+            'Passive run: the arm is released from the release angles of ' +
+            'tab 1 without torque in the chosen plane or planes and retur' +
+            'ns to rest in real time until Stop'
           TabOrder = 1
           Tag = 8
           OnClick = btnLivePassiveClick
@@ -532,13 +532,13 @@ object Form1: TForm1
         object cbTransparentBody: TCheckBox
           Left = 12
           Top = 108
-          Width = 432
+          Width = 324
           Height = 19
           Hint =
             'Draw the trunk, head and right arm transparent, so flexion, ' +
             'extension and the passive swing stay visible from every came' +
             'ra angle'
-          Caption = 'See-through body (the arm stays visible behind the trunk)'
+          Caption = 'See-through body (visible behind trunk)'
           Checked = True
           Font.Charset = DEFAULT_CHARSET
           Font.Color = 3682854
@@ -552,9 +552,34 @@ object Form1: TForm1
           TabOrder = 10
           OnClick = ViewOptionClick
         end
+        object btnLiveApply: TPanel
+          Left = 342
+          Top = 108
+          Width = 102
+          Height = 23
+          BevelOuter = bvNone
+          Caption = 'Apply live'
+          Color = 9405184
+          Cursor = crHandPoint
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWhite
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = [fsBold]
+          ParentBackground = False
+          ParentFont = False
+          ParentShowHint = False
+          ShowHint = True
+          Hint =
+            'Apply edited C, k, e, reference and PID gains to the running' +
+            ' real-time simulation (or press Enter)'
+          TabOrder = 11
+          Tag = 9
+          OnClick = btnLiveApplyClick
+        end
         object lblLiveTime: TLabel
           Left = 12
-          Top = 130
+          Top = 135
           Width = 432
           Height = 17
           Caption = 'Real-time run: stopped (t = 0.000 s)'
@@ -568,7 +593,7 @@ object Form1: TForm1
         end
         object lblLiveInfo: TLabel
           Left = 12
-          Top = 148
+          Top = 153
           Width = 432
           Height = 15
           Caption = 'RMSE so far: sagittal -, frontal -'
@@ -582,7 +607,7 @@ object Form1: TForm1
         end
         object lblYaw: TLabel
           Left = 16
-          Top = 164
+          Top = 169
           Width = 116
           Height = 15
           Caption = 'Yaw (about y)'
@@ -596,20 +621,20 @@ object Form1: TForm1
         end
         object tbYaw: TTrackBar
           Left = 12
-          Top = 180
+          Top = 185
           Width = 120
           Height = 24
           Max = 180
           Min = -180
           Frequency = 10
           Position = 35
-          TabOrder = 11
+          TabOrder = 12
           TickStyle = tsNone
           OnChange = CameraChange
         end
         object lblPitch: TLabel
           Left = 142
-          Top = 164
+          Top = 169
           Width = 116
           Height = 15
           Caption = 'Pitch (about x)'
@@ -623,20 +648,20 @@ object Form1: TForm1
         end
         object tbPitch: TTrackBar
           Left = 138
-          Top = 180
+          Top = 185
           Width = 120
           Height = 24
           Max = 80
           Min = -80
           Frequency = 10
           Position = 15
-          TabOrder = 12
+          TabOrder = 13
           TickStyle = tsNone
           OnChange = CameraChange
         end
         object lblZoom: TLabel
           Left = 268
-          Top = 164
+          Top = 169
           Width = 116
           Height = 15
           Caption = 'Distance (cm)'
@@ -650,20 +675,20 @@ object Form1: TForm1
         end
         object tbZoom: TTrackBar
           Left = 264
-          Top = 180
+          Top = 185
           Width = 120
           Height = 24
           Max = 400
           Min = 120
           Frequency = 10
           Position = 235
-          TabOrder = 13
+          TabOrder = 14
           TickStyle = tsNone
           OnChange = CameraChange
         end
         object btnCamReset: TPanel
           Left = 392
-          Top = 178
+          Top = 183
           Width = 52
           Height = 26
           BevelOuter = bvNone
@@ -680,7 +705,7 @@ object Form1: TForm1
           ParentShowHint = False
           ShowHint = True
           Hint = 'Default view of the 3D arm'
-          TabOrder = 14
+          TabOrder = 15
           Tag = 4
           OnClick = btnCamResetClick
         end
@@ -754,7 +779,7 @@ object Form1: TForm1
               Left = 0
               Top = 0
               Width = 300
-              Height = 1146
+              Height = 1268
               Align = alTop
               BevelOuter = bvNone
               Color = 16117996
@@ -1187,7 +1212,7 @@ object Form1: TForm1
                 Left = 6
                 Top = 6
                 Width = 288
-                Height = 170
+                Height = 196
                 Margins.Left = 0
                 Margins.Top = 0
                 Margins.Right = 0
@@ -1220,12 +1245,12 @@ object Form1: TForm1
                   TabOrder = 0
                   Tag = 32
                 end
-                object lblRelease: TLabel
+                object lblRelSag: TLabel
                   Left = 12
                   Top = 38
                   Width = 160
                   Height = 15
-                  Caption = 'Release angle (deg)'
+                  Caption = 'Release sag. (deg)'
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = 3682854
                   Font.Height = -12
@@ -1234,7 +1259,7 @@ object Form1: TForm1
                   ParentFont = False
                   Transparent = True
                 end
-                object edtRelease: TEdit
+                object edtRelSag: TEdit
                   Left = 176
                   Top = 34
                   Width = 100
@@ -1250,18 +1275,18 @@ object Form1: TForm1
                   ParentShowHint = False
                   ShowHint = True
                   Hint =
-                    'Start angle of the passive test; above 0 deg for the frontal' +
-                    ' plane (0 deg is the arm just clear of the trunk)'
+                    'Sagittal passive release angle (AAOS ROM: -60 to 180 deg, ' +
+                    'non-zero)'
                   TabOrder = 1
                   Text = '30'
                   OnChange = InputChanged
                 end
-                object lblC0: TLabel
+                object lblRelFro: TLabel
                   Left = 12
                   Top = 64
                   Width = 160
                   Height = 15
-                  Caption = 'Start C (N m s/rad)'
+                  Caption = 'Release front. (deg)'
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = 3682854
                   Font.Height = -12
@@ -1270,7 +1295,7 @@ object Form1: TForm1
                   ParentFont = False
                   Transparent = True
                 end
-                object edtC0: TEdit
+                object edtRelFro: TEdit
                   Left = 176
                   Top = 60
                   Width = 100
@@ -1285,17 +1310,19 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'First guess of the viscous coefficient'
+                  Hint =
+                    'Frontal passive release angle (AAOS ROM: 0 to 180 deg, abo' +
+                    've 0 deg)'
                   TabOrder = 2
-                  Text = '0.5'
+                  Text = '30'
                   OnChange = InputChanged
                 end
-                object lblK0: TLabel
+                object lblC0: TLabel
                   Left = 12
                   Top = 90
                   Width = 160
                   Height = 15
-                  Caption = 'Start k (N m/rad)'
+                  Caption = 'Start C (N m s/rad)'
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = 3682854
                   Font.Height = -12
@@ -1304,7 +1331,7 @@ object Form1: TForm1
                   ParentFont = False
                   Transparent = True
                 end
-                object edtK0: TEdit
+                object edtC0: TEdit
                   Left = 176
                   Top = 86
                   Width = 100
@@ -1319,17 +1346,17 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'First guess of the elastic coefficient'
+                  Hint = 'First guess of the viscous coefficient'
                   TabOrder = 3
-                  Text = '1'
+                  Text = '0.5'
                   OnChange = InputChanged
                 end
-                object lblTol: TLabel
+                object lblK0: TLabel
                   Left = 12
                   Top = 116
                   Width = 160
                   Height = 15
-                  Caption = 'Tolerance (-)'
+                  Caption = 'Start k (N m/rad)'
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = 3682854
                   Font.Height = -12
@@ -1338,7 +1365,7 @@ object Form1: TForm1
                   ParentFont = False
                   Transparent = True
                 end
-                object edtTol: TEdit
+                object edtK0: TEdit
                   Left = 176
                   Top = 112
                   Width = 100
@@ -1353,17 +1380,17 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'Relative error of wn and zeta that ends the iteration'
+                  Hint = 'First guess of the elastic coefficient'
                   TabOrder = 4
-                  Text = '0.001'
+                  Text = '1'
                   OnChange = InputChanged
                 end
-                object lblMaxIter: TLabel
+                object lblTol: TLabel
                   Left = 12
                   Top = 142
                   Width = 160
                   Height = 15
-                  Caption = 'Max. iterations'
+                  Caption = 'Tolerance (-)'
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = 3682854
                   Font.Height = -12
@@ -1372,7 +1399,7 @@ object Form1: TForm1
                   ParentFont = False
                   Transparent = True
                 end
-                object edtMaxIter: TEdit
+                object edtTol: TEdit
                   Left = 176
                   Top = 138
                   Width = 100
@@ -1387,8 +1414,42 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'Upper limit of the iteration count'
+                  Hint = 'Relative error of wn and zeta that ends the iteration'
                   TabOrder = 5
+                  Text = '0.001'
+                  OnChange = InputChanged
+                end
+                object lblMaxIter: TLabel
+                  Left = 12
+                  Top = 168
+                  Width = 160
+                  Height = 15
+                  Caption = 'Max. iterations'
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -12
+                  Font.Name = 'Segoe UI'
+                  Font.Style = []
+                  ParentFont = False
+                  Transparent = True
+                end
+                object edtMaxIter: TEdit
+                  Left = 176
+                  Top = 164
+                  Width = 100
+                  Height = 23
+                  Alignment = taRightJustify
+                  Color = 15269119
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -13
+                  Font.Name = 'Consolas'
+                  Font.Style = [fsBold]
+                  ParentFont = False
+                  ParentShowHint = False
+                  ShowHint = True
+                  Hint = 'Upper limit of the iteration count'
+                  TabOrder = 6
                   Text = '30'
                   OnChange = InputChanged
                 end
@@ -1619,7 +1680,7 @@ object Form1: TForm1
                 Left = 6
                 Top = 6
                 Width = 288
-                Height = 234
+                Height = 330
                 Margins.Left = 0
                 Margins.Top = 0
                 Margins.Right = 0
@@ -1640,7 +1701,7 @@ object Form1: TForm1
                   Align = alTop
                   Alignment = taLeftJustify
                   BevelOuter = bvNone
-                  Caption = '  Passive torque in use (C, k)'
+                  Caption = '  Passive torque in use (C, k, e)'
                   Color = 7043328
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = clWhite
@@ -1681,10 +1742,12 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'Viscous coefficient used by the sagittal model'
+                  Hint = 'Viscous coefficient used by the sagittal model (live editable)'
                   TabOrder = 1
                   Text = '6.0487'
                   OnChange = InputChanged
+                  OnExit = LiveParamExit
+                  OnKeyDown = LiveParamKeyDown
                 end
                 object lblKSag: TLabel
                   Left = 12
@@ -1715,10 +1778,12 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'Elastic coefficient used by the sagittal model'
+                  Hint = 'Elastic coefficient used by the sagittal model (live editable)'
                   TabOrder = 2
                   Text = '17.4001'
                   OnChange = InputChanged
+                  OnExit = LiveParamExit
+                  OnKeyDown = LiveParamKeyDown
                 end
                 object lblCFro: TLabel
                   Left = 12
@@ -1749,10 +1814,12 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'Viscous coefficient used by the frontal model'
+                  Hint = 'Viscous coefficient used by the frontal model (live editable)'
                   TabOrder = 3
                   Text = '7.2298'
                   OnChange = InputChanged
+                  OnExit = LiveParamExit
+                  OnKeyDown = LiveParamKeyDown
                 end
                 object lblKFro: TLabel
                   Left = 12
@@ -1783,14 +1850,54 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'Elastic coefficient used by the frontal model'
+                  Hint = 'Elastic coefficient used by the frontal model (live editable)'
                   TabOrder = 4
                   Text = '30.0001'
                   OnChange = InputChanged
+                  OnExit = LiveParamExit
+                  OnKeyDown = LiveParamKeyDown
+                end
+                object lblRestit: TLabel
+                  Left = 12
+                  Top = 142
+                  Width = 160
+                  Height = 15
+                  Caption = 'Stop restitution e (-)'
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -12
+                  Font.Name = 'Segoe UI'
+                  Font.Style = []
+                  ParentFont = False
+                  Transparent = True
+                end
+                object edtRestit: TEdit
+                  Left = 176
+                  Top = 138
+                  Width = 100
+                  Height = 23
+                  Alignment = taRightJustify
+                  Color = 15269119
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -13
+                  Font.Name = 'Consolas'
+                  Font.Style = [fsBold]
+                  ParentFont = False
+                  ParentShowHint = False
+                  ShowHint = True
+                  Hint =
+                    'Frontal body-stop restitution e in [0, 0.95] (0 = inelasti' +
+                    'c, 0.5 = demo bounce, live editable)'
+                  TabOrder = 5
+                  Text = '0'
+                  OnChange = InputChanged
+                  OnExit = LiveParamExit
+                  OnKeyDown = LiveParamKeyDown
                 end
                 object lblWn: TLabel
                   Left = 12
-                  Top = 142
+                  Top = 168
                   Width = 160
                   Height = 15
                   Caption = 'Measured wn (rad/s)'
@@ -1803,40 +1910,6 @@ object Form1: TForm1
                   Transparent = True
                 end
                 object edtWn: TEdit
-                  Left = 176
-                  Top = 138
-                  Width = 100
-                  Height = 23
-                  Alignment = taRightJustify
-                  Color = 15855596
-                  Font.Charset = DEFAULT_CHARSET
-                  Font.Color = 3682854
-                  Font.Height = -13
-                  Font.Name = 'Consolas'
-                  Font.Style = [fsBold]
-                  ParentFont = False
-                  ParentShowHint = False
-                  ReadOnly = True
-                  ShowHint = True
-                  Hint = 'Natural frequency of the last passive test'
-                  TabOrder = 5
-                  Text = ''
-                end
-                object lblZeta: TLabel
-                  Left = 12
-                  Top = 168
-                  Width = 160
-                  Height = 15
-                  Caption = 'Measured zeta (-)'
-                  Font.Charset = DEFAULT_CHARSET
-                  Font.Color = 3682854
-                  Font.Height = -12
-                  Font.Name = 'Segoe UI'
-                  Font.Style = []
-                  ParentFont = False
-                  Transparent = True
-                end
-                object edtZeta: TEdit
                   Left = 176
                   Top = 164
                   Width = 100
@@ -1852,13 +1925,47 @@ object Form1: TForm1
                   ParentShowHint = False
                   ReadOnly = True
                   ShowHint = True
-                  Hint = 'Damping ratio of the last passive test'
+                  Hint = 'Natural frequency of the last passive test'
                   TabOrder = 6
+                  Text = ''
+                end
+                object lblZeta: TLabel
+                  Left = 12
+                  Top = 194
+                  Width = 160
+                  Height = 15
+                  Caption = 'Measured zeta (-)'
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -12
+                  Font.Name = 'Segoe UI'
+                  Font.Style = []
+                  ParentFont = False
+                  Transparent = True
+                end
+                object edtZeta: TEdit
+                  Left = 176
+                  Top = 190
+                  Width = 100
+                  Height = 23
+                  Alignment = taRightJustify
+                  Color = 15855596
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -13
+                  Font.Name = 'Consolas'
+                  Font.Style = [fsBold]
+                  ParentFont = False
+                  ParentShowHint = False
+                  ReadOnly = True
+                  ShowHint = True
+                  Hint = 'Damping ratio of the last passive test'
+                  TabOrder = 7
                   Text = ''
                 end
                 object btnPasSag: TPanel
                   Left = 12
-                  Top = 194
+                  Top = 222
                   Width = 128
                   Height = 30
                   BevelOuter = bvNone
@@ -1875,13 +1982,13 @@ object Form1: TForm1
                   ParentShowHint = False
                   ShowHint = True
                   Hint = 'Release the sagittal arm with the C and k above'
-                  TabOrder = 7
+                  TabOrder = 8
                   Tag = 8
                   OnClick = btnPasSagClick
                 end
                 object btnPasFro: TPanel
                   Left = 148
-                  Top = 194
+                  Top = 222
                   Width = 128
                   Height = 30
                   BevelOuter = bvNone
@@ -1897,10 +2004,85 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'Release the frontal arm with the C and k above'
-                  TabOrder = 8
+                  Hint = 'Release the frontal arm with the C, k and e above'
+                  TabOrder = 9
                   Tag = 9
                   OnClick = btnPasFroClick
+                end
+                object btnPasLowDamp: TPanel
+                  Left = 12
+                  Top = 258
+                  Width = 128
+                  Height = 28
+                  BevelOuter = bvNone
+                  Caption = 'Low damp. demo'
+                  Color = 31989
+                  Cursor = crHandPoint
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = clWhite
+                  Font.Height = -12
+                  Font.Name = 'Segoe UI'
+                  Font.Style = [fsBold]
+                  ParentBackground = False
+                  ParentFont = False
+                  ParentShowHint = False
+                  ShowHint = True
+                  Hint =
+                    'Set C for zeta = 0.15 and frontal stop restitution e = 0.5' +
+                    ' to show visible passive oscillations (applies live)'
+                  TabOrder = 10
+                  Tag = 6
+                  OnClick = btnPasLowDampClick
+                end
+                object btnPasLitDef: TPanel
+                  Left = 148
+                  Top = 258
+                  Width = 128
+                  Height = 28
+                  BevelOuter = bvNone
+                  Caption = 'Lit. default'
+                  Color = 8023636
+                  Cursor = crHandPoint
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = clWhite
+                  Font.Height = -12
+                  Font.Name = 'Segoe UI'
+                  Font.Style = [fsBold]
+                  ParentBackground = False
+                  ParentFont = False
+                  ParentShowHint = False
+                  ShowHint = True
+                  Hint =
+                    'Restore literature C and k (zeta = 0.76) and inelastic sto' +
+                    'p (e = 0) for the current arm (applies live)'
+                  TabOrder = 11
+                  Tag = 4
+                  OnClick = btnPasLitDefClick
+                end
+                object btnPasCodman: TPanel
+                  Left = 12
+                  Top = 292
+                  Width = 264
+                  Height = 28
+                  BevelOuter = bvNone
+                  Caption = 'Codman pendulum (k=2, zeta=0.15)'
+                  Color = 8096000
+                  Cursor = crHandPoint
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = clWhite
+                  Font.Height = -12
+                  Font.Name = 'Segoe UI'
+                  Font.Style = [fsBold]
+                  ParentBackground = False
+                  ParentFont = False
+                  ParentShowHint = False
+                  ShowHint = True
+                  Hint =
+                    'Slow relaxed pendulum demo: k = 2.0 N m/rad, zeta = 0.15, ' +
+                    'frontal stop e = 0.50 (applies live during a run)'
+                  TabOrder = 12
+                  Tag = 2
+                  OnClick = btnPasCodmanClick
                 end
               end
             end
@@ -2124,7 +2306,7 @@ object Form1: TForm1
               Left = 0
               Top = 0
               Width = 300
-              Height = 692
+              Height = 770
               Align = alTop
               BevelOuter = bvNone
               Color = 16117996
@@ -2263,7 +2445,7 @@ object Form1: TForm1
                 Left = 6
                 Top = 6
                 Width = 288
-                Height = 142
+                Height = 220
                 Margins.Left = 0
                 Margins.Top = 0
                 Margins.Right = 0
@@ -2284,7 +2466,7 @@ object Form1: TForm1
                   Align = alTop
                   Alignment = taLeftJustify
                   BevelOuter = bvNone
-                  Caption = '  Reference (editable)'
+                  Caption = '  Reference and start angle'
                   Color = 3308846
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = clWhite
@@ -2325,10 +2507,14 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'r = A sin(2 pi f t), flexion positive'
+                  Hint =
+                    'r = A sin(2 pi f_sag t), |A| <= 180 deg, live editable (AA' +
+                    'OS extension warning below -60 deg)'
                   TabOrder = 1
                   Text = '30'
                   OnChange = InputChanged
+                  OnExit = LiveParamExit
+                  OnKeyDown = LiveParamKeyDown
                 end
                 object lblAmpFro: TLabel
                   Left = 12
@@ -2360,18 +2546,20 @@ object Form1: TForm1
                   ParentShowHint = False
                   ShowHint = True
                   Hint =
-                    'r = A (1 - cos(2 pi f t)), runs from 0 to 2A; A must be posi' +
-                    'tive (0 deg is the arm just clear of the trunk)'
+                    'r = A (1 - cos(2 pi f_fro t)), runs from 0 to 2A; 0 < A <=' +
+                    ' 90 deg (AAOS abduction 180 deg), live editable'
                   TabOrder = 2
                   Text = '10'
                   OnChange = InputChanged
+                  OnExit = LiveParamExit
+                  OnKeyDown = LiveParamKeyDown
                 end
-                object lblFreq: TLabel
+                object lblFreqSag: TLabel
                   Left = 12
                   Top = 90
                   Width = 160
                   Height = 15
-                  Caption = 'Frequency f (Hz)'
+                  Caption = 'Freq. sag. f (Hz)'
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = 3682854
                   Font.Height = -12
@@ -2380,7 +2568,7 @@ object Form1: TForm1
                   ParentFont = False
                   Transparent = True
                 end
-                object edtFreq: TEdit
+                object edtFreqSag: TEdit
                   Left = 176
                   Top = 86
                   Width = 100
@@ -2395,14 +2583,124 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'Movement speed of the reference (lecturer figure)'
+                  Hint = 'Sagittal reference frequency (Hz, live editable, phase continuous)'
                   TabOrder = 3
                   Text = '0.25'
+                  OnChange = InputChanged
+                  OnExit = LiveParamExit
+                  OnKeyDown = LiveParamKeyDown
+                end
+                object lblFreqFro: TLabel
+                  Left = 12
+                  Top = 116
+                  Width = 160
+                  Height = 15
+                  Caption = 'Freq. front. f (Hz)'
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -12
+                  Font.Name = 'Segoe UI'
+                  Font.Style = []
+                  ParentFont = False
+                  Transparent = True
+                end
+                object edtFreqFro: TEdit
+                  Left = 176
+                  Top = 112
+                  Width = 100
+                  Height = 23
+                  Alignment = taRightJustify
+                  Color = 15269119
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -13
+                  Font.Name = 'Consolas'
+                  Font.Style = [fsBold]
+                  ParentFont = False
+                  ParentShowHint = False
+                  ShowHint = True
+                  Hint = 'Frontal reference frequency (Hz, live editable, phase continuous)'
+                  TabOrder = 4
+                  Text = '0.25'
+                  OnChange = InputChanged
+                  OnExit = LiveParamExit
+                  OnKeyDown = LiveParamKeyDown
+                end
+                object lblStartSag: TLabel
+                  Left = 12
+                  Top = 142
+                  Width = 160
+                  Height = 15
+                  Caption = 'Start sag. (deg)'
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -12
+                  Font.Name = 'Segoe UI'
+                  Font.Style = []
+                  ParentFont = False
+                  Transparent = True
+                end
+                object edtStartSag: TEdit
+                  Left = 176
+                  Top = 138
+                  Width = 100
+                  Height = 23
+                  Alignment = taRightJustify
+                  Color = 15269119
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -13
+                  Font.Name = 'Consolas'
+                  Font.Style = [fsBold]
+                  ParentFont = False
+                  ParentShowHint = False
+                  ShowHint = True
+                  Hint =
+                    'Initial sagittal angle for active tracking (batch and live' +
+                    '), AAOS ROM: -60 to 180 deg'
+                  TabOrder = 5
+                  Text = '0'
+                  OnChange = InputChanged
+                end
+                object lblStartFro: TLabel
+                  Left = 12
+                  Top = 168
+                  Width = 160
+                  Height = 15
+                  Caption = 'Start front. (deg)'
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -12
+                  Font.Name = 'Segoe UI'
+                  Font.Style = []
+                  ParentFont = False
+                  Transparent = True
+                end
+                object edtStartFro: TEdit
+                  Left = 176
+                  Top = 164
+                  Width = 100
+                  Height = 23
+                  Alignment = taRightJustify
+                  Color = 15269119
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -13
+                  Font.Name = 'Consolas'
+                  Font.Style = [fsBold]
+                  ParentFont = False
+                  ParentShowHint = False
+                  ShowHint = True
+                  Hint =
+                    'Initial frontal angle for active tracking (batch and live)' +
+                    ', AAOS ROM: 0 to 180 deg'
+                  TabOrder = 6
+                  Text = '0'
                   OnChange = InputChanged
                 end
                 object lblPeakVel: TLabel
                   Left = 12
-                  Top = 116
+                  Top = 194
                   Width = 264
                   Height = 15
                   Caption = 'Peak speed: sagittal 47.1 deg/s, frontal 15.7 deg/s'
@@ -2496,10 +2794,12 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'Kp sagittal (N m/deg)'
+                  Hint = 'Kp sagittal (N m/deg, live editable)'
                   TabOrder = 1
                   Text = '10'
                   OnChange = InputChanged
+                  OnExit = LiveParamExit
+                  OnKeyDown = LiveParamKeyDown
                 end
                 object edtKpFro: TEdit
                   Left = 192
@@ -2516,10 +2816,12 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'Kp frontal (N m/deg)'
+                  Hint = 'Kp frontal (N m/deg, live editable)'
                   TabOrder = 2
                   Text = '10'
                   OnChange = InputChanged
+                  OnExit = LiveParamExit
+                  OnKeyDown = LiveParamKeyDown
                 end
                 object lblKi: TLabel
                   Left = 12
@@ -2550,10 +2852,12 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'Ki sagittal (N m/(deg s))'
+                  Hint = 'Ki sagittal (N m/(deg s), live editable)'
                   TabOrder = 3
                   Text = '40'
                   OnChange = InputChanged
+                  OnExit = LiveParamExit
+                  OnKeyDown = LiveParamKeyDown
                 end
                 object edtKiFro: TEdit
                   Left = 192
@@ -2570,10 +2874,12 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'Ki frontal (N m/(deg s))'
+                  Hint = 'Ki frontal (N m/(deg s), live editable)'
                   TabOrder = 4
                   Text = '5'
                   OnChange = InputChanged
+                  OnExit = LiveParamExit
+                  OnKeyDown = LiveParamKeyDown
                 end
                 object lblKd: TLabel
                   Left = 12
@@ -2604,10 +2910,12 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'Kd sagittal (N m s/deg)'
+                  Hint = 'Kd sagittal (N m s/deg, live editable)'
                   TabOrder = 5
                   Text = '0.1'
                   OnChange = InputChanged
+                  OnExit = LiveParamExit
+                  OnKeyDown = LiveParamKeyDown
                 end
                 object edtKdFro: TEdit
                   Left = 192
@@ -2624,10 +2932,12 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'Kd frontal (N m s/deg)'
+                  Hint = 'Kd frontal (N m s/deg, live editable)'
                   TabOrder = 6
                   Text = '1'
                   OnChange = InputChanged
+                  OnExit = LiveParamExit
+                  OnKeyDown = LiveParamKeyDown
                 end
                 object btnGrid: TPanel
                   Left = 12
@@ -4703,13 +5013,12 @@ object Form1: TForm1
                   AutoSize = False
                   Caption =
                     'Transversal phase angle: flexion against abduction at the sa' +
-                    'me instant. The target (A sin against A (1 - cos), centred o' +
-                    'n 10 deg abduction) is an ellipse; the realized points lie o' +
-                    'n it when both planes track well. Phase plane: angular veloc' +
-                    'ity against angle of each plane; a closed loop is a periodic' +
-                    ' steady state. Both plots show the last 10 s of the real-tim' +
-                    'e run on the left, or the whole Sag-Front run of the PID tab' +
-                    '.'
+                    'me instant. When f_sag = f_fro the target (A sin against A (' +
+                    '1 - cos), centred on 10 deg abduction) is an ellipse; when t' +
+                    'he two frequencies differ it forms a Lissajous figure. Phase' +
+                    ' plane: angular velocity against angle of each plane; a clos' +
+                    'ed loop is a periodic steady state. Both plots show the last' +
+                    ' 10 s of the real-time run, or the full Sag-Front batch run.'
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = 3682854
                   Font.Height = -11

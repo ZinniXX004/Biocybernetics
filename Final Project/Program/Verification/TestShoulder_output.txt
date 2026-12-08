@@ -109,4 +109,25 @@ C13 frontal passive release 30 deg: lowest angle without stop = -0.751802 deg, w
 [PASS] C13 passive stepper with stop equals SimulatePassive = 0
 C13 frontal tracking 0.25 Hz: lowest stored angle = 0.000000 deg, steps on the stop = 0
 [PASS] C13 frontal tracking never below 0 deg = 0
+C14 frontal low-damping rebound (zeta=0.15, e=0.50): C = 1.426935, first bounce peak = 9.259560 deg, bounces = 6, min angle = 0.000000 deg, contacts = 17
+[PASS] C14 frontal low-damping rebound never below 0 deg = 0
+[PASS] C14 frontal low-damping rebound lifts visibly above 5 deg = 9.2595604
+[PASS] C14 frontal low-damping multiple decaying bounces = 6
+[PASS] C14 sagittal ROM -60..180 deg = -60
+[PASS] C14 frontal ROM 0..180 deg = 180
+C14 start angle sagittal -30 deg: RMSE = 2.179783 deg, theta(0) = -30.0000 deg, tau(0) = 301.2000 N m
+C14 start angle frontal 45 deg: RMSE = 3.879246 deg, theta(0) = 45.0000 deg, tau(0) = -450.2250 N m, contacts = 0
+[PASS] C14 sagittal starts at -30 deg = -30
+[PASS] C14 sagittal no derivative kick at t = 0 = 301.2
+[PASS] C14 frontal starts at 45 deg = 45
+[PASS] C14 frontal start 45 deg never below 0 deg = 0.17400722
+[PASS] C14 frontal start-angle stepper equals SimulateTracking = 0
+C14 live freq change 0.25->1.0 Hz at 1.5 s: ref before = 21.213203, ref at switch = 21.213203
+[PASS] C14 live frequency change keeps phase continuous = 0
+C14 live amplitude/gain/C edit at 2.5 s: |delta tau| = 197.4553 N m
+[PASS] C14 live amplitude edit suppresses derivative spike = 197.45525
+[PASS] C14 live gain update stored = 20
+[PASS] C14 live passive update stored = 3
+C14 unequal freq frontal f = 0.50 Hz RMSE = 0.553808 deg
+[PASS] C14 frontal 0.50 Hz RMSE below criterion = 0.55380842
 Failures: 0

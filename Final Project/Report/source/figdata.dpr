@@ -289,6 +289,447 @@ begin
     LRes.Metrics.ContactSteps);
 end;
 
+{ Revision 3 (round 2, ISS-170 to ISS-175): numerical trials and CSV data
+  for the new figures and tables in Section 2.3. }
+procedure Revision3;
+const
+  CZetas: array[0..5] of Double = (0.10, 0.15, 0.20, 0.40, 0.76, 1.20);
+  CEs: array[0..5] of Double = (0.0, 0.2, 0.4, 0.5, 0.6, 0.8);
+  CStartSag: array[0..4] of Double = (-60.0, -30.0, 0.0, 45.0, 90.0);
+  CStartFro: array[0..3] of Double = (0.0, 20.0, 45.0, 90.0);
+  CRomSag: array[0..7] of Double = (-60.0, -30.0, 30.0, 60.0, 90.0, 120.0, 150.0, 180.0);
+  CRomFro: array[0..4] of Double = (30.0, 90.0, 120.0, 150.0, 180.0);
+  CFroFreqs: array[0..4] of Double = (0.10, 0.25, 0.50, 0.75, 1.00);
+var
+  LSet: TSimSettings;
+  LPas: TPassiveParams;
+  LR: TResponse;
+  LRes, LResSag, LResFro: TTrackResult;
+  LRef, LRefSag, LRefFro: TReference;
+  LG: TPIDGains;
+  LStepSag, LStepFro: TTrackStepper;
+  LSSag, LSFro, LSPrev: TTrackSample;
+  LF: TextFile;
+  LI, LJ, LCross, LBounces, LN: Integer;
+  LZ, LE, LC, LWn, LTd, LTZero, LTSet, LMinD, LMaxD, LPeak1, LPeak2, LPeak3: Double;
+  LWaitPeak: Boolean;
+  LCurPeak, LNaiveRefJump, LNaiveTauKick, LExactStatic, LOldStatic, LRad, LCrit: Double;
+  LTag: string;
+
+  procedure AnalysePassive(const AR: TResponse; AHasStop: Boolean; out ATZero, ATSet, AMinD, APeak1,
+    APeak2, APeak3: Double; out ACross, ABounces: Integer);
+  var
+    LK, LBIdx: Integer;
+    LWait: Boolean;
+    LPk: Double;
+    LPks: array[0..2] of Double;
+  begin
+    ATZero := -1.0;
+    ATSet := 0.0;
+    AMinD := 1.0e9;
+    ACross := 0;
+    ABounces := 0;
+    LBIdx := 0;
+    LPks[0] := 0.0; LPks[1] := 0.0; LPks[2] := 0.0;
+    LWait := False;
+    LPk := 0.0;
+    for LK := 0 to AR.Count - 1 do
+    begin
+      if Abs(AR.ThetaDeg[LK]) > 0.75 then
+        ATSet := AR.T[LK] + 0.001;
+      if AR.ThetaDeg[LK] < AMinD then
+        AMinD := AR.ThetaDeg[LK];
+      if LK > 0 then
+      begin
+        if (ATZero < 0.0) and ((AR.ThetaDeg[LK - 1] * AR.ThetaDeg[LK] <= 0.0) and
+          (AR.ThetaDeg[LK - 1] <> 0.0)) then
+          ATZero := AR.T[LK];
+        if (not AHasStop) and (AR.ThetaDeg[LK - 1] * AR.ThetaDeg[LK] < 0.0) then
+          Inc(ACross);
+      end;
+      if AHasStop then
+      begin
+        if (AR.ThetaDeg[LK] = 0.0) and (AR.OmegaDeg[LK] > 0.5) then
+        begin
+          LWait := True;
+          LPk := 0.0;
+        end
+        else if LWait then
+        begin
+          if AR.ThetaDeg[LK] > LPk then
+            LPk := AR.ThetaDeg[LK];
+          if AR.OmegaDeg[LK] <= 0.0 then
+          begin
+            if LPk >= 0.2 then
+              Inc(ABounces);
+            if LBIdx <= 2 then
+            begin
+              LPks[LBIdx] := LPk;
+              Inc(LBIdx);
+            end;
+            LWait := False;
+          end;
+        end;
+      end;
+    end;
+    if AHasStop then
+    begin
+      APeak1 := LPks[0];
+      APeak2 := LPks[1];
+      APeak3 := LPks[2];
+    end
+    else
+    begin
+      APeak1 := Abs(AMinD);
+      APeak2 := 0.0;
+      APeak3 := 0.0;
+    end;
+  end;
+
+  procedure SaveShort(const AName: string; const AR: TResponse; AStride: Integer);
+  var
+    LK: Integer;
+    LOut: TextFile;
+  begin
+    AssignFile(LOut, IncludeTrailingPathDelimiter(GDir) + AName + '.csv');
+    Rewrite(LOut);
+    Writeln(LOut, 't_s,theta_deg,omega_deg_s,ref_deg,err_deg,tau_Nm');
+    for LK := 0 to AR.Count - 1 do
+      if (LK mod AStride = 0) or (LK = AR.Count - 1) then
+        Writeln(LOut, F(AR.T[LK]), ',', F(AR.ThetaDeg[LK]), ',', F(AR.OmegaDeg[LK]), ',',
+          F(AR.RefDeg[LK]), ',', F(AR.ErrDeg[LK]), ',', F(AR.Tau[LK]));
+    CloseFile(LOut);
+  end;
+
+  function FirstOvershoot(const AR: TResponse; AStartDeg: Double): Double;
+  var
+    LK: Integer;
+    LSgn, LErr: Double;
+  begin
+    Result := 0.0;
+    if AR.Count = 0 then Exit;
+    LSgn := Sign(AR.RefDeg[0] - AStartDeg);
+    if LSgn = 0.0 then Exit;
+    for LK := 0 to AR.Count - 1 do
+    begin
+      if AR.T[LK] > 1.5 then Break;
+      LErr := (AR.ThetaDeg[LK] - AR.RefDeg[LK]) * LSgn;
+      if LErr > Result then
+        Result := LErr;
+    end;
+  end;
+
+begin
+  Writeln('=== R3 TRIAL A: PASSIVE DAMPING AND RESTITUTION ===');
+  LSet := DefaultSettings;
+  LSet.TEnd := 6.0;
+  OpenCsv('r3_passive_summary', 'case,plane,k,zeta,e,C,wn,Td,t_zero,t_settle,min_deg,cross_or_bounce,peak1,peak2,peak3,contacts');
+  for LI := 0 to High(CZetas) do
+  begin
+    LZ := CZetas[LI];
+    LTag := IntToStr(Round(LZ * 100));
+    { Sagittal free }
+    LC := DampingForZeta(GArm, GPas[plSagittal].K, LZ);
+    LWn := Sqrt((GPas[plSagittal].K + GArm.GravMoment) / GArm.Io);
+    if LZ < 1.0 then LTd := 2.0 * Pi / (LWn * Sqrt(1.0 - Sqr(LZ))) else LTd := -1.0;
+    LPas := MakePassive(LC, GPas[plSagittal].K, 0.0, False, 0.0, 0.0);
+    SimulatePassive(GArm, LPas, 30.0, 0.0, LSet, LR);
+    AnalysePassive(LR, False, LTZero, LTSet, LMinD, LPeak1, LPeak2, LPeak3, LCross, LBounces);
+    Writeln(GOut, 'sag_z', LTag, ',sag,', F(LPas.K), ',', F(LZ), ',0,', F(LC), ',', F(LWn), ',', F(LTd), ',',
+      F(LTZero), ',', F(LTSet), ',', F(LMinD), ',', LCross, ',', F(LPeak1), ',0,0,', LR.Contacts);
+    SaveShort('r3_pas_sag_z' + LTag, LR, 5);
+
+    { Frontal stop e = 0 }
+    LC := DampingForZeta(GArm, GPas[plFrontal].K, LZ);
+    LWn := Sqrt((GPas[plFrontal].K + GArm.GravMoment) / GArm.Io);
+    if LZ < 1.0 then LTd := 2.0 * Pi / (LWn * Sqrt(1.0 - Sqr(LZ))) else LTd := -1.0;
+    LPas := MakePassive(LC, GPas[plFrontal].K, 0.0, True, 0.0, 0.0);
+    SimulatePassive(GArm, LPas, 30.0, 0.0, LSet, LR);
+    AnalysePassive(LR, True, LTZero, LTSet, LMinD, LPeak1, LPeak2, LPeak3, LCross, LBounces);
+    Writeln(GOut, 'fro_e0_z', LTag, ',fro_e0,', F(LPas.K), ',', F(LZ), ',0,', F(LC), ',', F(LWn), ',', F(LTd), ',',
+      F(LTZero), ',', F(LTSet), ',', F(LMinD), ',', LBounces, ',', F(LPeak1), ',', F(LPeak2), ',', F(LPeak3), ',', LR.Contacts);
+    if (LI = 1) or (LI = 4) then
+      SaveShort('r3_pas_fro_e0_z' + LTag, LR, 5);
+
+    { Frontal stop e = 0.5 }
+    LPas.Restitution := 0.50;
+    SimulatePassive(GArm, LPas, 30.0, 0.0, LSet, LR);
+    AnalysePassive(LR, True, LTZero, LTSet, LMinD, LPeak1, LPeak2, LPeak3, LCross, LBounces);
+    Writeln(GOut, 'fro_e50_z', LTag, ',fro_e50,', F(LPas.K), ',', F(LZ), ',0.5,', F(LC), ',', F(LWn), ',', F(LTd), ',',
+      F(LTZero), ',', F(LTSet), ',', F(LMinD), ',', LBounces, ',', F(LPeak1), ',', F(LPeak2), ',', F(LPeak3), ',', LR.Contacts);
+    if LI = 1 then
+      SaveShort('r3_pas_fro_e50_z15', LR, 5);
+  end;
+  { Codman pendulum preset: k = 2.0, zeta = 0.15 }
+  LC := DampingForZeta(GArm, 2.0, 0.15);
+  LWn := Sqrt((2.0 + GArm.GravMoment) / GArm.Io);
+  LTd := 2.0 * Pi / (LWn * Sqrt(1.0 - Sqr(0.15)));
+  LPas := MakePassive(LC, 2.0, 0.0, False, 0.0, 0.0);
+  SimulatePassive(GArm, LPas, 30.0, 0.0, LSet, LR);
+  AnalysePassive(LR, False, LTZero, LTSet, LMinD, LPeak1, LPeak2, LPeak3, LCross, LBounces);
+  Writeln(GOut, 'codman_sag,sag,2.0,0.15,0,', F(LC), ',', F(LWn), ',', F(LTd), ',',
+    F(LTZero), ',', F(LTSet), ',', F(LMinD), ',', LCross, ',', F(LPeak1), ',0,0,0');
+  SaveShort('r3_pas_codman_sag', LR, 5);
+  LPas := MakePassive(LC, 2.0, 0.0, True, 0.0, 0.50);
+  SimulatePassive(GArm, LPas, 30.0, 0.0, LSet, LR);
+  AnalysePassive(LR, True, LTZero, LTSet, LMinD, LPeak1, LPeak2, LPeak3, LCross, LBounces);
+  Writeln(GOut, 'codman_fro,fro_e50,2.0,0.15,0.5,', F(LC), ',', F(LWn), ',', F(LTd), ',',
+    F(LTZero), ',', F(LTSet), ',', F(LMinD), ',', LBounces, ',', F(LPeak1), ',', F(LPeak2), ',', F(LPeak3), ',', LR.Contacts);
+  SaveShort('r3_pas_codman_fro', LR, 5);
+  CloseFile(GOut);
+
+  { Restitution sweep at frontal zeta = 0.15 }
+  OpenCsv('r3_restit_sweep', 'e,bounces,peak1,peak2,peak3,t_settle,contacts');
+  LC := DampingForZeta(GArm, GPas[plFrontal].K, 0.15);
+  for LI := 0 to High(CEs) do
+  begin
+    LE := CEs[LI];
+    LPas := MakePassive(LC, GPas[plFrontal].K, 0.0, True, 0.0, LE);
+    SimulatePassive(GArm, LPas, 30.0, 0.0, LSet, LR);
+    AnalysePassive(LR, True, LTZero, LTSet, LMinD, LPeak1, LPeak2, LPeak3, LCross, LBounces);
+    Writeln(GOut, F(LE), ',', LBounces, ',', F(LPeak1), ',', F(LPeak2), ',', F(LPeak3), ',', F(LTSet), ',', LR.Contacts);
+    if (LI = 0) or (LI = 2) or (LI = 3) or (LI = 5) then
+      SaveShort('r3_pas_fro_e' + IntToStr(Round(LE * 100)), LR, 5);
+  end;
+  CloseFile(GOut);
+
+  Writeln('=== R3 TRIAL B: ACTIVE START ANGLE AND GAIN TRANSIENT ===');
+  LSet := DefaultSettings;
+  OpenCsv('r3_start_angle', 'plane,label,start_deg,kp,ki,kd,tau0,max_tau,overshoot_deg,ts_s,rmse_deg,rmse_settled,contacts');
+  for LI := 0 to High(CStartSag) do
+  begin
+    LG := DefaultGains(plSagittal);
+    SimulateTracking(GArm, GPas[plSagittal], DefaultReference(plSagittal), LG, LSet, DefaultAdaptSettings, LRes, CStartSag[LI]);
+    Writeln(GOut, 'sag,def,', F(CStartSag[LI]), ',', F(LG.Kp), ',', F(LG.Ki), ',', F(LG.Kd), ',',
+      F(LRes.Response.Tau[0]), ',', F(LRes.Metrics.MaxAbsTau), ',', F(FirstOvershoot(LRes.Response, CStartSag[LI])), ',',
+      F(LRes.Metrics.SettlingTime), ',', F(LRes.Metrics.RMSE), ',', F(LRes.Metrics.RMSESettled), ',', LRes.Metrics.ContactSteps);
+    SaveShort('r3_start_sag_' + IntToStr(Round(CStartSag[LI])), LRes.Response, 2);
+  end;
+  for LI := 0 to High(CStartFro) do
+  begin
+    LG := DefaultGains(plFrontal);
+    SimulateTracking(GArm, GPas[plFrontal], DefaultReference(plFrontal), LG, LSet, DefaultAdaptSettings, LRes, CStartFro[LI]);
+    Writeln(GOut, 'fro,def,', F(CStartFro[LI]), ',', F(LG.Kp), ',', F(LG.Ki), ',', F(LG.Kd), ',',
+      F(LRes.Response.Tau[0]), ',', F(LRes.Metrics.MaxAbsTau), ',', F(FirstOvershoot(LRes.Response, CStartFro[LI])), ',',
+      F(LRes.Metrics.SettlingTime), ',', F(LRes.Metrics.RMSE), ',', F(LRes.Metrics.RMSESettled), ',', LRes.Metrics.ContactSteps);
+    SaveShort('r3_start_fro_' + IntToStr(Round(CStartFro[LI])), LRes.Response, 2);
+  end;
+  { Gain comparisons from start sag = -30 deg and fro = +45 deg }
+  for LI := 0 to 3 do
+  begin
+    case LI of
+      0: begin LG := MakeGains(2.0, 5.0, 0.05); LTag := 'low'; end;
+      1: begin LG := MakeGains(10.0, 40.0, 0.0); LTag := 'kd0'; end;
+      2: begin LG := MakeGains(10.0, 40.0, 0.1); LTag := 'default'; end;
+    else
+      begin LG := MakeGains(30.0, 40.0, 0.1); LTag := 'high'; end;
+    end;
+    SimulateTracking(GArm, GPas[plSagittal], DefaultReference(plSagittal), LG, LSet, DefaultAdaptSettings, LRes, -30.0);
+    Writeln(GOut, 'sag,', LTag, ',-30,', F(LG.Kp), ',', F(LG.Ki), ',', F(LG.Kd), ',',
+      F(LRes.Response.Tau[0]), ',', F(LRes.Metrics.MaxAbsTau), ',', F(FirstOvershoot(LRes.Response, -30.0)), ',',
+      F(LRes.Metrics.SettlingTime), ',', F(LRes.Metrics.RMSE), ',', F(LRes.Metrics.RMSESettled), ',', LRes.Metrics.ContactSteps);
+    SaveShort('r3_gain_sag_' + LTag, LRes.Response, 2);
+  end;
+  for LI := 0 to 3 do
+  begin
+    case LI of
+      0: begin LG := MakeGains(2.0, 2.0, 0.05); LTag := 'low'; end;
+      1: begin LG := MakeGains(15.0, 20.0, 0.0); LTag := 'kd0'; end;
+      2: begin LG := MakeGains(10.0, 5.0, 1.0); LTag := 'default'; end;
+    else
+      begin LG := MakeGains(30.0, 5.0, 1.0); LTag := 'high'; end;
+    end;
+    SimulateTracking(GArm, GPas[plFrontal], DefaultReference(plFrontal), LG, LSet, DefaultAdaptSettings, LRes, 45.0);
+    Writeln(GOut, 'fro,', LTag, ',45,', F(LG.Kp), ',', F(LG.Ki), ',', F(LG.Kd), ',',
+      F(LRes.Response.Tau[0]), ',', F(LRes.Metrics.MaxAbsTau), ',', F(FirstOvershoot(LRes.Response, 45.0)), ',',
+      F(LRes.Metrics.SettlingTime), ',', F(LRes.Metrics.RMSE), ',', F(LRes.Metrics.RMSESettled), ',', LRes.Metrics.ContactSteps);
+    SaveShort('r3_gain_fro_' + LTag, LRes.Response, 2);
+  end;
+  CloseFile(GOut);
+
+  Writeln('=== R3 TRIAL C: LARGE AAOS ROM ===');
+  LSet.TEnd := 6.0;
+  OpenCsv('r3_rom_passive', 'plane,rel_deg,zeta,e,t_zero,t_settle,peak1,wn_meas,zeta_meas,contacts');
+  for LI := 0 to High(CRomSag) do
+  begin
+    LC := DampingForZeta(GArm, GPas[plSagittal].K, 0.15);
+    LPas := MakePassive(LC, GPas[plSagittal].K, 0.0, False, 0.0, 0.0);
+    SimulatePassive(GArm, LPas, CRomSag[LI], 0.0, LSet, LR);
+    AnalysePassive(LR, False, LTZero, LTSet, LMinD, LPeak1, LPeak2, LPeak3, LCross, LBounces);
+    if not MeasureFreeResponse(LR, LWn, LZ) then begin LWn := -1; LZ := -1; end;
+    if CRomSag[LI] < 0 then
+    begin
+      LMaxD := -1.0e9;
+      for LJ := 0 to LR.Count - 1 do
+        if LR.ThetaDeg[LJ] > LMaxD then LMaxD := LR.ThetaDeg[LJ];
+      LPeak1 := LMaxD;
+    end;
+    Writeln(GOut, 'sag,', F(CRomSag[LI]), ',0.15,0,', F(LTZero), ',', F(LTSet), ',', F(LPeak1), ',',
+      F(LWn), ',', F(LZ), ',0');
+    if (LI in [0, 2, 4, 5, 6, 7]) then
+      SaveShort('r3_rom_sag_' + IntToStr(Round(CRomSag[LI])), LR, 5);
+  end;
+  for LI := 0 to High(CRomFro) do
+  begin
+    LC := DampingForZeta(GArm, GPas[plFrontal].K, 0.15);
+    LPas := MakePassive(LC, GPas[plFrontal].K, 0.0, True, 0.0, 0.50);
+    SimulatePassive(GArm, LPas, CRomFro[LI], 0.0, LSet, LR);
+    AnalysePassive(LR, True, LTZero, LTSet, LMinD, LPeak1, LPeak2, LPeak3, LCross, LBounces);
+    LPas.HasStop := False;
+    SimulatePassive(GArm, LPas, CRomFro[LI], 0.0, LSet, LR);
+    if not MeasureFreeResponse(LR, LWn, LZ) then begin LWn := -1; LZ := -1; end;
+    Writeln(GOut, 'fro,', F(CRomFro[LI]), ',0.15,0.5,', F(LTZero), ',', F(LTSet), ',', F(LPeak1), ',',
+      F(LWn), ',', F(LZ), ',', LBounces);
+  end;
+  CloseFile(GOut);
+
+  { Large-ROM active tracking and static holding torque check (CheckRun fix) }
+  LSet := DefaultSettings;
+  OpenCsv('r3_rom_active', 'plane,amp_deg,range_min,range_max,rmse_deg,ts_s,max_tau,exact_static_Nm,old_clamped_Nm');
+  for LI := 0 to 3 do
+  begin
+    LRef := DefaultReference(plSagittal);
+    case LI of
+      0: LRef.AmplitudeDeg := 30.0;
+      1: LRef.AmplitudeDeg := 60.0;
+      2: LRef.AmplitudeDeg := 90.0;
+    else LRef.AmplitudeDeg := 120.0;
+    end;
+    ReferenceRangeDeg(LRef, LMinD, LMaxD);
+    LRad := DegToRad(Max(Abs(LMinD), Abs(LMaxD)));
+    LExactStatic := Abs(GArm.GravMoment * Sin(LRad) + GPas[plSagittal].K * LRad);
+    if GPas[plSagittal].K < GArm.GravMoment then
+    begin
+      LCrit := ArcCos(-GPas[plSagittal].K / GArm.GravMoment);
+      if LCrit < LRad then LExactStatic := Max(LExactStatic, Abs(GArm.GravMoment * Sin(LCrit) + GPas[plSagittal].K * LCrit));
+    end;
+    LOldStatic := GArm.GravMoment * Sin(Min(LRad, 0.5 * Pi)) + GPas[plSagittal].K * Min(LRad, 0.5 * Pi);
+    SimulateTracking(GArm, GPas[plSagittal], LRef, DefaultGains(plSagittal), LSet, DefaultAdaptSettings, LRes);
+    Writeln(GOut, 'sag,', F(LRef.AmplitudeDeg), ',', F(LMinD), ',', F(LMaxD), ',', F(LRes.Metrics.RMSE), ',',
+      F(LRes.Metrics.SettlingTime), ',', F(LRes.Metrics.MaxAbsTau), ',', F(LExactStatic), ',', F(LOldStatic));
+  end;
+  for LI := 0 to 3 do
+  begin
+    LRef := DefaultReference(plFrontal);
+    case LI of
+      0: LRef.AmplitudeDeg := 10.0;
+      1: LRef.AmplitudeDeg := 45.0;
+      2: LRef.AmplitudeDeg := 60.0;
+    else LRef.AmplitudeDeg := 90.0;
+    end;
+    ReferenceRangeDeg(LRef, LMinD, LMaxD);
+    LRad := DegToRad(Max(Abs(LMinD), Abs(LMaxD)));
+    LExactStatic := Abs(GArm.GravMoment * Sin(LRad) + GPas[plFrontal].K * LRad);
+    LOldStatic := GArm.GravMoment * Sin(Min(LRad, 0.5 * Pi)) + GPas[plFrontal].K * Min(LRad, 0.5 * Pi);
+    SimulateTracking(GArm, GPas[plFrontal], LRef, DefaultGains(plFrontal), LSet, DefaultAdaptSettings, LRes);
+    Writeln(GOut, 'fro,', F(LRef.AmplitudeDeg), ',', F(LMinD), ',', F(LMaxD), ',', F(LRes.Metrics.RMSE), ',',
+      F(LRes.Metrics.SettlingTime), ',', F(LRes.Metrics.MaxAbsTau), ',', F(LExactStatic), ',', F(LOldStatic));
+  end;
+  CloseFile(GOut);
+
+  Writeln('=== R3 TRIAL D: LIVE PARAMETER EDIT SEQUENCE (16 s) ===');
+  LSet := DefaultSettings;
+  LSet.TEnd := 16.0;
+  LRefSag := DefaultReference(plSagittal);
+  LRefFro := DefaultReference(plFrontal);
+  LStepSag := TTrackStepper.Create(GArm, GPas[plSagittal], LRefSag, DefaultGains(plSagittal), LSet, DefaultAdaptSettings, 0.0);
+  LStepFro := TTrackStepper.Create(GArm, GPas[plFrontal], LRefFro, DefaultGains(plFrontal), LSet, DefaultAdaptSettings, 0.0);
+  AssignFile(LF, IncludeTrailingPathDelimiter(GDir) + 'r3_live_seq.csv');
+  Rewrite(LF);
+  Writeln(LF, 't_s,ref_sag,th_sag,err_sag,tau_sag,ref_fro,th_fro,err_fro,tau_fro');
+  LN := Round(16.0 / LSet.Dt);
+  for LI := 0 to LN do
+  begin
+    if LI = 3500 then
+    begin
+      LNaiveRefJump := Abs(30.0 * Sin(2.0 * Pi * 0.50 * 3.5) - 30.0 * Sin(2.0 * Pi * 0.25 * 3.5));
+      LRefSag.FrequencyHz := 0.50;
+      LRefFro.FrequencyHz := 1.00;
+      LStepSag.UpdateReference(LRefSag);
+      LStepFro.UpdateReference(LRefFro);
+      Writeln('live t=3.5s freq edit: naive sag jump = ', F(LNaiveRefJump), ' deg');
+    end
+    else if LI = 6500 then
+    begin
+      LNaiveTauKick := 0.1 * (Abs(45.0 - 30.0) * Abs(Sin(2.0 * Pi * 0.25 * 3.5 + 2.0 * Pi * 0.50 * 3.0))) / LSet.Dt;
+      LRefSag.AmplitudeDeg := 45.0;
+      LRefFro.AmplitudeDeg := 20.0;
+      LStepSag.UpdateReference(LRefSag);
+      LStepFro.UpdateReference(LRefFro);
+      Writeln('live t=6.5s amp edit: naive sag deriv kick = ', F(LNaiveTauKick), ' Nm');
+    end
+    else if LI = 9500 then
+    begin
+      LStepSag.UpdateGains(MakeGains(25.0, 40.0, 0.1));
+      LStepFro.UpdateGains(MakeGains(25.0, 5.0, 1.0));
+    end
+    else if LI = 12500 then
+    begin
+      LPas := GPas[plSagittal];
+      LPas.C := DampingForZeta(GArm, LPas.K, 0.15);
+      LStepSag.UpdatePassive(LPas);
+      LPas := GPas[plFrontal];
+      LPas.C := DampingForZeta(GArm, LPas.K, 0.15);
+      LPas.Restitution := 0.50;
+      LStepFro.UpdatePassive(LPas);
+    end;
+    LStepSag.Step(LI < LN, LSSag);
+    LStepFro.Step(LI < LN, LSFro);
+    if (LI = 3500) or (LI = 6500) or (LI = 9500) or (LI = 12500) then
+      Writeln('live sample ', LI, ' (t=', F(LSSag.T), '): sag ref=', F(LSSag.RefDeg), ' tau=', F(LSSag.Tau),
+        ' (prev ', F(LSPrev.Tau), ') | fro ref=', F(LSFro.RefDeg), ' tau=', F(LSFro.Tau));
+    LSPrev := LSSag;
+    if (LI mod 5 = 0) or (LI = LN) then
+      Writeln(LF, F(LSSag.T), ',', F(LSSag.RefDeg), ',', F(LSSag.ThetaDeg), ',', F(LSSag.ErrDeg), ',',
+        F(LSSag.Tau), ',', F(LSFro.RefDeg), ',', F(LSFro.ThetaDeg), ',', F(LSFro.ErrDeg), ',', F(LSFro.Tau));
+  end;
+  CloseFile(LF);
+  LStepSag.Free;
+  LStepFro.Free;
+
+  Writeln('=== R3 TRIAL E: UNEQUAL FREQUENCIES / LISSAJOUS ===');
+  OpenCsv('r3_lissajous_summary', 'f_sag,f_fro,ratio,rmse_sag_8s,rmse_fro_8s,ts_sag_8s,ts_fro_8s,max_tau_fro_8s,rmse_sag_20s,rmse_fro_20s');
+  LSet := DefaultSettings;
+  LRefSag := DefaultReference(plSagittal);
+  LRefSag.FrequencyHz := 0.25;
+  SimulateTracking(GArm, GPas[plSagittal], LRefSag, DefaultGains(plSagittal), LSet, DefaultAdaptSettings, LResSag);
+  for LI := 0 to High(CFroFreqs) do
+  begin
+    LRefFro := DefaultReference(plFrontal);
+    LRefFro.FrequencyHz := CFroFreqs[LI];
+    LSet.TEnd := 8.0;
+    LSet.MaxStored := 4000;
+    SimulateTracking(GArm, GPas[plFrontal], LRefFro, DefaultGains(plFrontal), LSet, DefaultAdaptSettings, LResFro);
+    { 20 s run for closed Lissajous curves (LCM of 4 s and 10 s is 20 s) }
+    LSet.TEnd := 20.0;
+    LSet.MaxStored := 4000;
+    SimulateTracking(GArm, GPas[plSagittal], LRefSag, DefaultGains(plSagittal), LSet, DefaultAdaptSettings, LRes);
+    SimulateTracking(GArm, GPas[plFrontal], LRefFro, DefaultGains(plFrontal), LSet, DefaultAdaptSettings, LResFro);
+    LCurPeak := LResFro.Metrics.RMSE;
+    if LI in [0, 1, 2, 4] then
+    begin
+      AssignFile(LF, IncludeTrailingPathDelimiter(GDir) + 'r3_liss_' + IntToStr(Round(CFroFreqs[LI] * 100)) + '.csv');
+      Rewrite(LF);
+      Writeln(LF, 't_s,ref_fro,ref_sag,th_fro,th_sag');
+      for LJ := 0 to Min(LRes.Response.Count, LResFro.Response.Count) - 1 do
+        Writeln(LF, F(LRes.Response.T[LJ]), ',', F(LResFro.Response.RefDeg[LJ]), ',',
+          F(LRes.Response.RefDeg[LJ]), ',', F(LResFro.Response.ThetaDeg[LJ]), ',',
+          F(LRes.Response.ThetaDeg[LJ]));
+      CloseFile(LF);
+    end;
+    { 8 s frontal metrics (comparable to Table 2.6) }
+    LSet.TEnd := 8.0;
+    SimulateTracking(GArm, GPas[plFrontal], LRefFro, DefaultGains(plFrontal), LSet, DefaultAdaptSettings, LResFro);
+    Writeln(GOut, '0.25,', F(CFroFreqs[LI]), ',', F(CFroFreqs[LI] / 0.25), ',',
+      F(LResSag.Metrics.RMSE), ',', F(LResFro.Metrics.RMSE), ',',
+      F(LResSag.Metrics.SettlingTime), ',', F(LResFro.Metrics.SettlingTime), ',',
+      F(LResFro.Metrics.MaxAbsTau), ',', F(LRes.Metrics.RMSE), ',',
+      F(LCurPeak));
+  end;
+  CloseFile(GOut);
+  Writeln('=== R3 DONE ===');
+end;
+
 begin
   FormatSettings.DecimalSeparator := '.';
   GDir := 'data';
@@ -301,4 +742,5 @@ begin
   Adapt;
   Variations;
   Revision2;
+  Revision3;
 end.

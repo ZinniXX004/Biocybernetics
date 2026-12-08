@@ -150,6 +150,7 @@ type
     cbShowPlanes: TCheckBox;
     cbShowLabels: TCheckBox;
     cbTransparentBody: TCheckBox;
+    btnLiveApply: TPanel;
     lblLiveTime: TLabel;
     lblLiveInfo: TLabel;
     lblYaw: TLabel;
@@ -191,8 +192,10 @@ type
     edtCOM: TEdit;
     cardPasParam: TPanel;
     cardPasParamStrip: TPanel;
-    lblRelease: TLabel;
-    edtRelease: TEdit;
+    lblRelSag: TLabel;
+    edtRelSag: TEdit;
+    lblRelFro: TLabel;
+    edtRelFro: TEdit;
     lblC0: TLabel;
     edtC0: TEdit;
     lblK0: TLabel;
@@ -223,12 +226,17 @@ type
     edtCFro: TEdit;
     lblKFro: TLabel;
     edtKFro: TEdit;
+    lblRestit: TLabel;
+    edtRestit: TEdit;
     lblWn: TLabel;
     edtWn: TEdit;
     lblZeta: TLabel;
     edtZeta: TEdit;
     btnPasSag: TPanel;
     btnPasFro: TPanel;
+    btnPasLowDamp: TPanel;
+    btnPasLitDef: TPanel;
+    btnPasCodman: TPanel;
     gpPassive: TGridPanel;
     chtPassive: TChart;
     serPasSag: TFastLineSeries;
@@ -253,8 +261,14 @@ type
     edtAmpSag: TEdit;
     lblAmpFro: TLabel;
     edtAmpFro: TEdit;
-    lblFreq: TLabel;
-    edtFreq: TEdit;
+    lblFreqSag: TLabel;
+    edtFreqSag: TEdit;
+    lblFreqFro: TLabel;
+    edtFreqFro: TEdit;
+    lblStartSag: TLabel;
+    edtStartSag: TEdit;
+    lblStartFro: TLabel;
+    edtStartFro: TEdit;
     lblPeakVel: TLabel;
     cardGains: TPanel;
     cardGainsStrip: TPanel;
@@ -411,9 +425,14 @@ type
     procedure btnIdentFroClick(Sender: TObject);
     procedure btnPasSagClick(Sender: TObject);
     procedure btnPasFroClick(Sender: TObject);
+    procedure btnPasLowDampClick(Sender: TObject);
+    procedure btnPasLitDefClick(Sender: TObject);
+    procedure btnPasCodmanClick(Sender: TObject);
     procedure ChartDblClick(Sender: TObject);
     procedure ChartAfterDraw(Sender: TObject);
     procedure InputChanged(Sender: TObject);
+    procedure LiveParamExit(Sender: TObject);
+    procedure LiveParamKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure btnRunSagClick(Sender: TObject);
     procedure btnRunFroClick(Sender: TObject);
     procedure btnRunBothClick(Sender: TObject);
@@ -438,6 +457,7 @@ type
     procedure btnLiveStartClick(Sender: TObject);
     procedure btnLivePassiveClick(Sender: TObject);
     procedure btnLiveStopClick(Sender: TObject);
+    procedure btnLiveApplyClick(Sender: TObject);
     procedure tmrLiveTimer(Sender: TObject);
     procedure ViewOptionClick(Sender: TObject);
   private
@@ -478,6 +498,9 @@ type
     FLiveLast: array[TPlane] of TTrackSample;
     FLiveSetSum: array[TPlane] of Double;   { sum of e^2 since |e| last left the band }
     FLiveSetN: array[TPlane] of Int64;
+    FLiveStartGains: array[TPlane] of TPIDGains;  { pre-run gains restored after live adaptation }
+    FUpdatingLiveEdits: Boolean;
+    FLastLiveWarn: string;
     procedure AppException(Sender: TObject; E: Exception);
     procedure SetStatus(const AText: string);
     procedure Log(const ALevel, AText: string);
@@ -487,15 +510,23 @@ type
     procedure EndWork;
     function ReadNumber(AEdit: TEdit; const AName: string; AMin, AMax: Double;
       out AValue: Double): Boolean;
+    function ReadNumberSilent(AEdit: TEdit; const AName: string; AMin, AMax: Double;
+      out AValue: Double; out AErr: string): Boolean;
     function ReadKey(const AKey: string; AMin, AMax: Double; out AValue: Double): Boolean;
     function ReadModel: Boolean;
     function ReadSettings(out ASettings: TSimSettings): Boolean;
     function ReadPassive(APlane: TPlane; out APas: TPassiveParams): Boolean;
     function CheckRelease(APlane: TPlane; AReleaseDeg: Double): Boolean;
+    function ReadRelease(APlane: TPlane; out AReleaseDeg: Double): Boolean;
+    function ReadStartAngle(APlane: TPlane; out AStartDeg: Double): Boolean;
+    procedure WarnLargeAngle(APlane: TPlane; AAngleDeg: Double; const AContext: string;
+      AForIdent: Boolean);
     function ReadReference(APlane: TPlane; out ARef: TReference): Boolean;
     function ReadGains(APlane: TPlane; out AGains: TPIDGains): Boolean;
     function CheckRun(APlane: TPlane; const ASettings: TSimSettings; const APas: TPassiveParams;
       const ARef: TReference): Boolean;
+    procedure SetGainEditsLocked(ALocked: Boolean);
+    procedure ApplyLiveParams(ASender: TObject; AReportNoChange: Boolean = False);
     procedure ShowArm;
     procedure ShowGains(APlane: TPlane; const AGains: TPIDGains);
     procedure UpdatePeakSpeed;
@@ -564,6 +595,9 @@ const
   C_LIVE_POINT_DT = 0.01;     { s between two chart points of the real-time run }
   C_LIVE_MAX_LAG = 0.25;      { s the real-time run may fall behind before time is dropped }
   C_LIVE_MAX_CYCLES = 300;    { cycles kept on the cycle charts }
+  C_COLOR_EDIT = 15269119;    { editable green-tinted TEdit background }
+  C_COLOR_READONLY = 15855596;{ read-only TEdit background }
+  C_CODMAN_K = 2.0;           { N m/rad, low mid-range stiffness for Codman pendulum preset (ISS-170) }
 
 function Fmt(AValue: Double; const AFormat: string = '0.0000'): string;
 begin
@@ -1194,12 +1228,12 @@ end;
 { Any edit of an input: the shown results no longer belong to the inputs. }
 procedure TForm1.InputChanged(Sender: TObject);
 begin
-  if not FReady then
+  if (not FReady) or FUpdatingLiveEdits then
     Exit;
   UpdatePeakSpeed;
   if FLiveRunning then
   begin
-    SetStatus('Inputs changed: they apply at the next Start of the real-time run.');
+    SetStatus('Press Enter, leave the box, or click Apply live to update the running simulation.');
     Exit;
   end;
   if FHaveRun[plSagittal] or FHaveRun[plFrontal] then
@@ -1207,6 +1241,27 @@ begin
     lblCriterion.Caption := 'Inputs changed after the last run: press a Run button again.';
     lblCriterion.Font.Color := RGB(230, 81, 0);
   end;
+end;
+
+procedure TForm1.LiveParamExit(Sender: TObject);
+begin
+  if FReady and FLiveRunning and (not FUpdatingLiveEdits) then
+    ApplyLiveParams(Sender, False);
+end;
+
+procedure TForm1.LiveParamKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if (Key = VK_RETURN) and FReady and FLiveRunning and (not FUpdatingLiveEdits) then
+  begin
+    ApplyLiveParams(Sender, True);
+    Key := 0;
+  end;
+end;
+
+procedure TForm1.btnLiveApplyClick(Sender: TObject);
+begin
+  if FLiveRunning then
+    ApplyLiveParams(nil, True);
 end;
 
 { Every computation runs between BeginWork and EndWork. The action buttons
@@ -1245,7 +1300,7 @@ end;
 function TForm1.CheckRun(APlane: TPlane; const ASettings: TSimSettings; const APas: TPassiveParams;
   const ARef: TReference): Boolean;
 var
-  LStepsPerCycle, LNeed, LAmp, LMin, LMax: Double;
+  LStepsPerCycle, LNeed, LMin, LMax, LMaxRad, LCritRad: Double;
 begin
   Result := False;
   LStepsPerCycle := 1.0 / (ARef.FrequencyHz * ASettings.Dt);
@@ -1264,10 +1319,17 @@ begin
       'says little.');
   if ASettings.TauLimit > 0 then
   begin
-    { static torque to hold the largest target angle (gravity and spring) }
+    { Exact peak static holding torque |m g l/2 sin(theta) + k theta| over
+      the target range [LMin, LMax], without clamping k theta at 90 deg (ISS-172). }
     ReferenceRangeDeg(ARef, LMin, LMax);
-    LAmp := DegToRad(Min(Max(Abs(LMin), Abs(LMax)), 90.0));
-    LNeed := FArm.GravMoment * Sin(LAmp) + APas.K * LAmp;
+    LMaxRad := DegToRad(Max(Abs(LMin), Abs(LMax)));
+    LNeed := Abs(FArm.GravMoment * Sin(LMaxRad) + APas.K * LMaxRad);
+    if (FArm.GravMoment > 0) and (APas.K < FArm.GravMoment) then
+    begin
+      LCritRad := ArcCos(-APas.K / FArm.GravMoment);
+      if LCritRad < LMaxRad then
+        LNeed := Max(LNeed, Abs(FArm.GravMoment * Sin(LCritRad) + APas.K * LCritRad));
+    end;
     if ASettings.TauLimit < LNeed then
       Warn(C_PLANE_NAMES[APlane] + ': the torque limit ' + Fmt(ASettings.TauLimit, '0.#') +
         ' N m is below the ' + Fmt(LNeed, '0.#') + ' N m needed to hold the largest target angle. ' +
@@ -1333,24 +1395,37 @@ end;
 { Input reading. '.' and ',' are both accepted as decimal separator; a
   value outside [AMin, AMax] is refused with a message. }
 
-function TForm1.ReadNumber(AEdit: TEdit; const AName: string; AMin, AMax: Double;
-  out AValue: Double): Boolean;
+function TForm1.ReadNumberSilent(AEdit: TEdit; const AName: string; AMin, AMax: Double;
+  out AValue: Double; out AErr: string): Boolean;
 var
   LText: string;
 begin
+  AErr := '';
   LText := Trim(StringReplace(AEdit.Text, ',', '.', [rfReplaceAll]));
   Result := TryStrToFloat(LText, AValue, TFormatSettings.Invariant) and not IsNan(AValue) and
     not IsInfinite(AValue);
   if not Result then
-    Fail(AName + ': "' + AEdit.Text + '" is not a number.')
+    AErr := AName + ': "' + AEdit.Text + '" is not a number.'
   else if (AValue < AMin) or (AValue > AMax) then
   begin
     Result := False;
-    Fail(AName + ' must lie between ' + Fmt(AMin, '0.####') + ' and ' + Fmt(AMax, '0.####') +
-      ' (value ' + Fmt(AValue, '0.####') + ').');
+    AErr := AName + ' must lie between ' + Fmt(AMin, '0.####') + ' and ' + Fmt(AMax, '0.####') +
+      ' (value ' + Fmt(AValue, '0.####') + ').';
   end;
-  if (not Result) and AEdit.CanFocus then
-    AEdit.SetFocus;
+end;
+
+function TForm1.ReadNumber(AEdit: TEdit; const AName: string; AMin, AMax: Double;
+  out AValue: Double): Boolean;
+var
+  LErr: string;
+begin
+  Result := ReadNumberSilent(AEdit, AName, AMin, AMax, AValue, LErr);
+  if not Result then
+  begin
+    Fail(LErr);
+    if AEdit.CanFocus then
+      AEdit.SetFocus;
+  end;
 end;
 
 function TForm1.ReadKey(const AKey: string; AMin, AMax: Double; out AValue: Double): Boolean;
@@ -1423,18 +1498,26 @@ begin
 end;
 
 function TForm1.ReadPassive(APlane: TPlane; out APas: TPassiveParams): Boolean;
+var
+  LE: Double;
 begin
   APas.Theta0Deg := 0.0;
   { 0 deg abduction is the arm just clear of the trunk; the frontal plane
-    has a rigid body stop there, the sagittal plane has none (ISS-116) }
+    has a body stop there with restitution e in [0, 0.95] (ISS-116, ISS-170) }
   APas.HasStop := PlaneHasBodyStop(APlane);
   APas.StopDeg := 0.0;
+  APas.Restitution := 0.0;
   if APlane = plSagittal then
     Result := ReadNumber(edtCSag, 'C sagittal', 0, 1.0e4, APas.C) and
       ReadNumber(edtKSag, 'k sagittal', 0, 1.0e5, APas.K)
   else
+  begin
     Result := ReadNumber(edtCFro, 'C frontal', 0, 1.0e4, APas.C) and
-      ReadNumber(edtKFro, 'k frontal', 0, 1.0e5, APas.K);
+      ReadNumber(edtKFro, 'k frontal', 0, 1.0e5, APas.K) and
+      ReadNumber(edtRestit, 'Stop restitution e', 0, C_MAX_RESTITUTION, LE);
+    if Result then
+      APas.Restitution := LE;
+  end;
   if Result and (APas.C = 0) then
     Log('WARNING', 'C ' + C_PLANE_SHORT[APlane] + ' = 0: the passive arm is undamped.');
   if Result and (Abs(FArm.Mass - FPasMass[APlane]) > 1.0e-9 * Max(1.0, FArm.Mass)) and
@@ -1449,13 +1532,90 @@ begin
 end;
 
 function TForm1.CheckRelease(APlane: TPlane; AReleaseDeg: Double): Boolean;
+var
+  LMin, LMax: Double;
 begin
-  { negative abduction would start the arm inside the trunk (ISS-116) }
-  Result := not (PlaneHasBodyStop(APlane) and (AReleaseDeg < 0));
-  if not Result then
+  { Per-plane AAOS (1965) shoulder ROM limits (ISS-116, ISS-172). }
+  PlaneROMDeg(APlane, LMin, LMax);
+  if PlaneHasBodyStop(APlane) and (AReleaseDeg < LMin) then
+  begin
     Fail('A negative ' + C_PLANE_SHORT[APlane] + ' angle puts the arm inside the trunk: 0 deg is the arm ' +
-      'just clear of the body and the body stops it there. Use a release angle above 0 deg for the ' +
-      C_PLANE_SHORT[APlane] + ' plane.');
+      'just clear of the body (AAOS abduction ROM: 0 to 180 deg).');
+    Exit(False);
+  end;
+  if (AReleaseDeg < LMin) or (AReleaseDeg > LMax) then
+  begin
+    Fail(C_PLANE_NAMES[APlane] + ' angle ' + Fmt(AReleaseDeg, '0.##') + ' deg lies outside the normal ' +
+      'AAOS shoulder ROM (' + Fmt(LMin, '0') + ' to ' + Fmt(LMax, '0') + ' deg).');
+    Exit(False);
+  end;
+  Result := True;
+end;
+
+procedure TForm1.WarnLargeAngle(APlane: TPlane; AAngleDeg: Double; const AContext: string;
+  AForIdent: Boolean);
+begin
+  if Abs(AAngleDeg) <= 90.0 then
+    Exit;
+  if AForIdent then
+    Log('WARNING', C_PLANE_NAMES[APlane] + ' ' + AContext + ' (' + Fmt(AAngleDeg, '0.#') + ' deg) passes ' +
+      'horizontal (90 deg): the gravity torque m g (l/2) sin(theta) decreases towards 180 deg. The ' +
+      'nonlinear pendulum model remains valid, while the first swing exceeds the small-angle linearisation ' +
+      'used to define wn and zeta.')
+  else
+    Log('INFO', C_PLANE_NAMES[APlane] + ' ' + AContext + ' (' + Fmt(AAngleDeg, '0.#') + ' deg) passes ' +
+      'horizontal (90 deg): gravity torque peaks at 90 deg and decreases towards 180 deg. The nonlinear ' +
+      'pendulum equation stays valid; anatomically, elevation above 90 deg also involves scapular rotation.');
+end;
+
+function TForm1.ReadRelease(APlane: TPlane; out AReleaseDeg: Double): Boolean;
+var
+  LEdit: TEdit;
+  LMin, LMax: Double;
+begin
+  PlaneROMDeg(APlane, LMin, LMax);
+  if APlane = plSagittal then
+    LEdit := edtRelSag
+  else
+    LEdit := edtRelFro;
+  Result := ReadNumber(LEdit, 'Release ' + C_PLANE_SHORT[APlane] + ' (deg)', -360, 360, AReleaseDeg);
+  if not Result then
+    Exit;
+  if not CheckRelease(APlane, AReleaseDeg) then
+  begin
+    if LEdit.CanFocus then
+      LEdit.SetFocus;
+    Exit(False);
+  end;
+  if AReleaseDeg = 0 then
+  begin
+    Fail('Release ' + C_PLANE_SHORT[APlane] + ' = 0 deg gives no movement (the arm already rests at 0 deg).');
+    if LEdit.CanFocus then
+      LEdit.SetFocus;
+    Exit(False);
+  end;
+  if (APlane = plFrontal) and (AReleaseDeg = LMax) then
+    Log('INFO', 'Frontal release at 180 deg: sin(180 deg) = 0, so the passive elastic torque k theta starts the swing.');
+end;
+
+function TForm1.ReadStartAngle(APlane: TPlane; out AStartDeg: Double): Boolean;
+var
+  LEdit: TEdit;
+begin
+  if APlane = plSagittal then
+    LEdit := edtStartSag
+  else
+    LEdit := edtStartFro;
+  Result := ReadNumber(LEdit, 'Start angle ' + C_PLANE_SHORT[APlane] + ' (deg)', -360, 360, AStartDeg);
+  if not Result then
+    Exit;
+  if not CheckRelease(APlane, AStartDeg) then
+  begin
+    if LEdit.CanFocus then
+      LEdit.SetFocus;
+    Exit(False);
+  end;
+  WarnLargeAngle(APlane, AStartDeg, 'start angle', False);
 end;
 
 function TForm1.ReadReference(APlane: TPlane; out ARef: TReference): Boolean;
@@ -1464,10 +1624,11 @@ var
 begin
   ARef := DefaultReference(APlane);
   if APlane = plSagittal then
-    Result := ReadNumber(edtAmpSag, 'Amplitude sagittal (deg)', -150, 150, LAmp)
+    Result := ReadNumber(edtAmpSag, 'Amplitude sagittal (deg)', -180, 180, LAmp) and
+      ReadNumber(edtFreqSag, 'Frequency sagittal f (Hz)', 0.01, 5, LFreq)
   else
-    Result := ReadNumber(edtAmpFro, 'Amplitude frontal (deg)', -150, 150, LAmp);
-  Result := Result and ReadNumber(edtFreq, 'Frequency f (Hz)', 0.01, 5, LFreq);
+    Result := ReadNumber(edtAmpFro, 'Amplitude frontal (deg)', -180, 180, LAmp) and
+      ReadNumber(edtFreqFro, 'Frequency frontal f (Hz)', 0.01, 5, LFreq);
   if not Result then
     Exit;
   if LAmp = 0 then
@@ -1482,15 +1643,21 @@ begin
       'trunk (negative abduction).');
     Exit(False);
   end;
+  if (ARef.Kind = rkOneMinusCos) and (LAmp > 0.5 * C_ROM_FRO_MAX) then
+  begin
+    Fail('Frontal amplitude must be at most 90 deg, because A (1 - cos 2 pi f t) reaches 2A = 180 deg ' +
+      '(AAOS abduction ROM limit).');
+    Exit(False);
+  end;
   ARef.AmplitudeDeg := LAmp;
   ARef.FrequencyHz := LFreq;
   ReferenceRangeDeg(ARef, LMin, LMax);
-  if Max(Abs(LMin), Abs(LMax)) > 90 then
-    Log('WARNING', 'The ' + C_PLANE_SHORT[APlane] + ' target reaches ' + Fmt(Max(Abs(LMin), Abs(LMax)), '0.#') +
-      ' deg, beyond 90 deg, where a single pendulum about a fixed shoulder is no longer a fair model ' +
-      '(scapula and trunk move as well).');
+  if (APlane = plSagittal) and (LMin < C_ROM_SAG_MIN) then
+    Log('WARNING', 'Sagittal target swings to ' + Fmt(LMin, '0.#') + ' deg extension, beyond the normal ' +
+      'AAOS extension ROM (-60 deg). The run continues with the symmetric sine reference.');
+  WarnLargeAngle(APlane, Max(Abs(LMin), Abs(LMax)), 'target peak', False);
   if LFreq > 2 then
-    Log('WARNING', 'f = ' + Fmt(LFreq, '0.##') + ' Hz is faster than a usual voluntary arm movement.');
+    Log('WARNING', C_PLANE_NAMES[APlane] + ' f = ' + Fmt(LFreq, '0.##') + ' Hz is faster than a usual voluntary arm movement.');
 end;
 
 function TForm1.ReadGains(APlane: TPlane; out AGains: TPIDGains): Boolean;
@@ -1525,13 +1692,340 @@ end;
 
 procedure TForm1.UpdatePeakSpeed;
 var
-  LAs, LAf, LF: Double;
+  LAs, LAf, LFs, LFf: Double;
 begin
   if TryStrToFloat(StringReplace(edtAmpSag.Text, ',', '.', [rfReplaceAll]), LAs, TFormatSettings.Invariant) and
     TryStrToFloat(StringReplace(edtAmpFro.Text, ',', '.', [rfReplaceAll]), LAf, TFormatSettings.Invariant) and
-    TryStrToFloat(StringReplace(edtFreq.Text, ',', '.', [rfReplaceAll]), LF, TFormatSettings.Invariant) then
-    lblPeakVel.Caption := 'Peak speed: sagittal ' + Fmt(2 * Pi * LF * Abs(LAs), '0.0') +
-      ' deg/s, frontal ' + Fmt(2 * Pi * LF * Abs(LAf), '0.0') + ' deg/s';
+    TryStrToFloat(StringReplace(edtFreqSag.Text, ',', '.', [rfReplaceAll]), LFs, TFormatSettings.Invariant) and
+    TryStrToFloat(StringReplace(edtFreqFro.Text, ',', '.', [rfReplaceAll]), LFf, TFormatSettings.Invariant) then
+    lblPeakVel.Caption := 'Peak speed: sagittal ' + Fmt(2 * Pi * LFs * Abs(LAs), '0.0') +
+      ' deg/s, frontal ' + Fmt(2 * Pi * LFf * Abs(LAf), '0.0') + ' deg/s';
+end;
+
+procedure TForm1.SetGainEditsLocked(ALocked: Boolean);
+var
+  LEdit: TEdit;
+  LCol: TColor;
+begin
+  if ALocked then
+    LCol := C_COLOR_READONLY
+  else
+    LCol := C_COLOR_EDIT;
+  for LEdit in TArray<TEdit>.Create(edtKpSag, edtKiSag, edtKdSag, edtKpFro, edtKiFro, edtKdFro) do
+  begin
+    LEdit.ReadOnly := ALocked;
+    LEdit.Color := LCol;
+  end;
+end;
+
+{ Push edited C, k, e, reference and PID gains into the running steppers
+  without interrupting the real-time loop (ISS-173). Invalid edits are ignored
+  and written as a WARNING with the current run time. }
+procedure TForm1.ApplyLiveParams(ASender: TObject; AReportNoChange: Boolean = False);
+var
+  LT, LVal, LStepsPerCycle, LMin, LMax: Double;
+  LErr, LStamp, LMsg: string;
+  LChanged, LAnyWarn: Boolean;
+  LPas: TPassiveParams;
+  LRef: TReference;
+  LGains: TPIDGains;
+  LPlane: TPlane;
+  LAll: Boolean;
+
+  procedure LiveWarn(const AText: string);
+  begin
+    LAnyWarn := True;
+    if AText <> FLastLiveWarn then
+    begin
+      FLastLiveWarn := AText;
+      Log('WARNING', LStamp + ' Live edit ignored: ' + AText);
+    end;
+  end;
+
+  function Wants(ACtrl: TObject): Boolean;
+  begin
+    Result := LAll or (ASender = ACtrl);
+  end;
+
+begin
+  if not FLiveRunning then
+    Exit;
+  LT := FLiveStep * FLiveDt;
+  LStamp := '[t = ' + Fmt(LT, '0.000') + ' s]';
+  LAll := ASender = nil;
+  LChanged := False;
+  LAnyWarn := False;
+
+  for LPlane := Low(TPlane) to High(TPlane) do
+  begin
+    if FLive[LPlane] = nil then
+      Continue;
+    LPas := FLive[LPlane].PassiveParams;
+    if LPlane = plSagittal then
+    begin
+      if Wants(edtCSag) then
+      begin
+        if ReadNumberSilent(edtCSag, 'C sagittal', 0, 1.0e4, LVal, LErr) then
+        begin
+          if not SameValue(LVal, LPas.C, 1.0e-9) then
+          begin
+            Log('INFO', LStamp + ' Live update (sagittal): C ' + Fmt(LPas.C) + ' -> ' + Fmt(LVal) + ' N m s/rad.');
+            LPas.C := LVal;
+            LChanged := True;
+          end;
+        end
+        else
+          LiveWarn(LErr);
+      end;
+      if Wants(edtKSag) then
+      begin
+        if ReadNumberSilent(edtKSag, 'k sagittal', 0, 1.0e5, LVal, LErr) then
+        begin
+          if not SameValue(LVal, LPas.K, 1.0e-9) then
+          begin
+            Log('INFO', LStamp + ' Live update (sagittal): k ' + Fmt(LPas.K) + ' -> ' + Fmt(LVal) + ' N m/rad.');
+            LPas.K := LVal;
+            LChanged := True;
+          end;
+        end
+        else
+          LiveWarn(LErr);
+      end;
+    end
+    else
+    begin
+      if Wants(edtCFro) then
+      begin
+        if ReadNumberSilent(edtCFro, 'C frontal', 0, 1.0e4, LVal, LErr) then
+        begin
+          if not SameValue(LVal, LPas.C, 1.0e-9) then
+          begin
+            Log('INFO', LStamp + ' Live update (frontal): C ' + Fmt(LPas.C) + ' -> ' + Fmt(LVal) + ' N m s/rad.');
+            LPas.C := LVal;
+            LChanged := True;
+          end;
+        end
+        else
+          LiveWarn(LErr);
+      end;
+      if Wants(edtKFro) then
+      begin
+        if ReadNumberSilent(edtKFro, 'k frontal', 0, 1.0e5, LVal, LErr) then
+        begin
+          if not SameValue(LVal, LPas.K, 1.0e-9) then
+          begin
+            Log('INFO', LStamp + ' Live update (frontal): k ' + Fmt(LPas.K) + ' -> ' + Fmt(LVal) + ' N m/rad.');
+            LPas.K := LVal;
+            LChanged := True;
+          end;
+        end
+        else
+          LiveWarn(LErr);
+      end;
+      if Wants(edtRestit) then
+      begin
+        if ReadNumberSilent(edtRestit, 'Stop restitution e', 0, C_MAX_RESTITUTION, LVal, LErr) then
+        begin
+          if not SameValue(LVal, LPas.Restitution, 1.0e-9) then
+          begin
+            Log('INFO', LStamp + ' Live update (frontal): stop restitution e ' +
+              Fmt(LPas.Restitution, '0.###') + ' -> ' + Fmt(LVal, '0.###') + '.');
+            LPas.Restitution := LVal;
+            LChanged := True;
+          end;
+        end
+        else
+          LiveWarn(LErr);
+      end;
+    end;
+    FLive[LPlane].UpdatePassive(LPas);
+
+    if FLivePassive then
+      Continue;
+
+    { Reference amplitude and frequency (phase continuous on f change) }
+    LRef := FLive[LPlane].Reference;
+    if LPlane = plSagittal then
+    begin
+      if Wants(edtAmpSag) then
+      begin
+        if not ReadNumberSilent(edtAmpSag, 'Amplitude sagittal (deg)', -180, 180, LVal, LErr) then
+          LiveWarn(LErr)
+        else if LVal = 0 then
+          LiveWarn('Amplitude sagittal must not be 0.')
+        else if not SameValue(LVal, LRef.AmplitudeDeg, 1.0e-9) then
+        begin
+          Log('INFO', LStamp + ' Live update (sagittal): A ' + Fmt(LRef.AmplitudeDeg, '0.###') + ' -> ' +
+            Fmt(LVal, '0.###') + ' deg.');
+          LRef.AmplitudeDeg := LVal;
+          ReferenceRangeDeg(LRef, LMin, LMax);
+          if LMin < C_ROM_SAG_MIN then
+            Log('WARNING', LStamp + ' Sagittal target reaches ' + Fmt(LMin, '0.#') +
+              ' deg extension (beyond AAOS -60 deg ROM).');
+          LChanged := True;
+        end;
+      end;
+      if Wants(edtFreqSag) then
+      begin
+        if not ReadNumberSilent(edtFreqSag, 'Frequency sagittal (Hz)', 0.01, 5, LVal, LErr) then
+          LiveWarn(LErr)
+        else
+        begin
+          LStepsPerCycle := 1.0 / (LVal * FLiveDt);
+          if LStepsPerCycle < C_MIN_STEPS_PER_CYCLE then
+            LiveWarn('Frequency sagittal ' + Fmt(LVal, '0.###') + ' Hz gives fewer than ' +
+              IntToStr(C_MIN_STEPS_PER_CYCLE) + ' steps per cycle.')
+          else if not SameValue(LVal, LRef.FrequencyHz, 1.0e-9) then
+          begin
+            Log('INFO', LStamp + ' Live update (sagittal): f ' + Fmt(LRef.FrequencyHz, '0.###') + ' -> ' +
+              Fmt(LVal, '0.###') + ' Hz (phase continuous).');
+            LRef.FrequencyHz := LVal;
+            LChanged := True;
+          end;
+        end;
+      end;
+    end
+    else
+    begin
+      if Wants(edtAmpFro) then
+      begin
+        if not ReadNumberSilent(edtAmpFro, 'Amplitude frontal (deg)', -180, 180, LVal, LErr) then
+          LiveWarn(LErr)
+        else if LVal <= 0 then
+          LiveWarn('Amplitude frontal must be positive (0 < A <= 90 deg).')
+        else if LVal > 0.5 * C_ROM_FRO_MAX then
+          LiveWarn('Amplitude frontal must be at most 90 deg (2A <= 180 deg AAOS ROM).')
+        else if not SameValue(LVal, LRef.AmplitudeDeg, 1.0e-9) then
+        begin
+          Log('INFO', LStamp + ' Live update (frontal): A ' + Fmt(LRef.AmplitudeDeg, '0.###') + ' -> ' +
+            Fmt(LVal, '0.###') + ' deg.');
+          LRef.AmplitudeDeg := LVal;
+          LChanged := True;
+        end;
+      end;
+      if Wants(edtFreqFro) then
+      begin
+        if not ReadNumberSilent(edtFreqFro, 'Frequency frontal (Hz)', 0.01, 5, LVal, LErr) then
+          LiveWarn(LErr)
+        else
+        begin
+          LStepsPerCycle := 1.0 / (LVal * FLiveDt);
+          if LStepsPerCycle < C_MIN_STEPS_PER_CYCLE then
+            LiveWarn('Frequency frontal ' + Fmt(LVal, '0.###') + ' Hz gives fewer than ' +
+              IntToStr(C_MIN_STEPS_PER_CYCLE) + ' steps per cycle.')
+          else if not SameValue(LVal, LRef.FrequencyHz, 1.0e-9) then
+          begin
+            Log('INFO', LStamp + ' Live update (frontal): f ' + Fmt(LRef.FrequencyHz, '0.###') + ' -> ' +
+              Fmt(LVal, '0.###') + ' Hz (phase continuous).');
+            LRef.FrequencyHz := LVal;
+            LChanged := True;
+          end;
+        end;
+      end;
+    end;
+    FLive[LPlane].UpdateReference(LRef);
+
+    { Manual PID gains are locked when gradient adaptation is running }
+    if not FLiveAdapt then
+    begin
+      LGains := FLive[LPlane].Gains;
+      if LPlane = plSagittal then
+      begin
+        if Wants(edtKpSag) then
+          if ReadNumberSilent(edtKpSag, 'Kp sagittal', 0, 1.0e5, LVal, LErr) then
+          begin
+            if not SameValue(LVal, LGains.Kp, 1.0e-9) then
+            begin
+              Log('INFO', LStamp + ' Live update (sagittal): Kp ' + Fmt(LGains.Kp, '0.####') + ' -> ' + Fmt(LVal, '0.####') + '.');
+              LGains.Kp := LVal;
+              LChanged := True;
+            end;
+          end
+          else
+            LiveWarn(LErr);
+        if Wants(edtKiSag) then
+          if ReadNumberSilent(edtKiSag, 'Ki sagittal', 0, 1.0e5, LVal, LErr) then
+          begin
+            if not SameValue(LVal, LGains.Ki, 1.0e-9) then
+            begin
+              Log('INFO', LStamp + ' Live update (sagittal): Ki ' + Fmt(LGains.Ki, '0.####') + ' -> ' + Fmt(LVal, '0.####') + '.');
+              LGains.Ki := LVal;
+              LChanged := True;
+            end;
+          end
+          else
+            LiveWarn(LErr);
+        if Wants(edtKdSag) then
+          if ReadNumberSilent(edtKdSag, 'Kd sagittal', 0, 1.0e4, LVal, LErr) then
+          begin
+            if not SameValue(LVal, LGains.Kd, 1.0e-9) then
+            begin
+              Log('INFO', LStamp + ' Live update (sagittal): Kd ' + Fmt(LGains.Kd, '0.####') + ' -> ' + Fmt(LVal, '0.####') + '.');
+              LGains.Kd := LVal;
+              LChanged := True;
+            end;
+          end
+          else
+            LiveWarn(LErr);
+      end
+      else
+      begin
+        if Wants(edtKpFro) then
+          if ReadNumberSilent(edtKpFro, 'Kp frontal', 0, 1.0e5, LVal, LErr) then
+          begin
+            if not SameValue(LVal, LGains.Kp, 1.0e-9) then
+            begin
+              Log('INFO', LStamp + ' Live update (frontal): Kp ' + Fmt(LGains.Kp, '0.####') + ' -> ' + Fmt(LVal, '0.####') + '.');
+              LGains.Kp := LVal;
+              LChanged := True;
+            end;
+          end
+          else
+            LiveWarn(LErr);
+        if Wants(edtKiFro) then
+          if ReadNumberSilent(edtKiFro, 'Ki frontal', 0, 1.0e5, LVal, LErr) then
+          begin
+            if not SameValue(LVal, LGains.Ki, 1.0e-9) then
+            begin
+              Log('INFO', LStamp + ' Live update (frontal): Ki ' + Fmt(LGains.Ki, '0.####') + ' -> ' + Fmt(LVal, '0.####') + '.');
+              LGains.Ki := LVal;
+              LChanged := True;
+            end;
+          end
+          else
+            LiveWarn(LErr);
+        if Wants(edtKdFro) then
+          if ReadNumberSilent(edtKdFro, 'Kd frontal', 0, 1.0e4, LVal, LErr) then
+          begin
+            if not SameValue(LVal, LGains.Kd, 1.0e-9) then
+            begin
+              Log('INFO', LStamp + ' Live update (frontal): Kd ' + Fmt(LGains.Kd, '0.####') + ' -> ' + Fmt(LVal, '0.####') + '.');
+              LGains.Kd := LVal;
+              LChanged := True;
+            end;
+          end
+          else
+            LiveWarn(LErr);
+      end;
+      FLive[LPlane].UpdateGains(LGains);
+    end
+    else if AReportNoChange and (ASender <> nil) and
+      ((ASender = edtKpSag) or (ASender = edtKiSag) or (ASender = edtKdSag) or
+       (ASender = edtKpFro) or (ASender = edtKiFro) or (ASender = edtKdFro)) then
+    begin
+      LMsg := LStamp + ' Manual PID gain edits are locked while adaptation is active.';
+      SetStatus(LMsg);
+      Exit;
+    end;
+  end;
+
+  if LChanged then
+  begin
+    FLastLiveWarn := '';
+    UpdatePeakSpeed;
+  end
+  else if AReportNoChange and (not LAnyWarn) then
+    SetStatus(LStamp + ' Live parameters already match the current boxes.');
 end;
 
 { Header buttons }
@@ -1755,17 +2249,9 @@ var
   LI: Integer;
 begin
   if not (ReadModel and ReadSettings(LSet) and ReadPassive(APlane, LPas) and
-    ReadNumber(edtRelease, 'Release angle (deg)', -170, 170, LRelease)) then
+    ReadRelease(APlane, LRelease)) then
     Exit;
-  if LRelease = 0 then
-  begin
-    Fail('A release angle of 0 deg gives no movement (the arm already rests).');
-    Exit;
-  end;
-  if not CheckRelease(APlane, LRelease) then
-    Exit;
-  if Abs(LRelease) > 90 then
-    Log('WARNING', 'A release above 90 deg is far outside the linear range used for wn and zeta.');
+  WarnLargeAngle(APlane, LRelease, 'release angle', True);
   LSet.TEnd := Max(LSet.TEnd, 6.0);
   SimulatePassive(FArm, LPas, LRelease, 0.0, LSet, LResp);
   { wn and zeta belong to the free pendulum. The body stop ends the frontal
@@ -1794,9 +2280,16 @@ begin
   end;
   ResetChart(chtPassive);
   if LResp.Contacts > 0 then
-    Log('INFO', 'Passive test ' + C_PLANE_SHORT[APlane] + ': the arm reached the body at 0 deg and stays ' +
-      'there (' + IntToStr(LResp.Contacts) + ' step(s) on the body stop). wn and zeta below are measured on ' +
-      'the same release without the body.');
+  begin
+    if LPas.Restitution > 0.0 then
+      Log('INFO', 'Passive test ' + C_PLANE_SHORT[APlane] + ': the arm hit the body stop at 0 deg and ' +
+        'rebounded with e = ' + Fmt(LPas.Restitution, '0.##') + ' (' + IntToStr(LResp.Contacts) +
+        ' contact step(s)). wn and zeta below are measured on the free swing without the stop.')
+    else
+      Log('INFO', 'Passive test ' + C_PLANE_SHORT[APlane] + ': the arm reached the body at 0 deg and stays ' +
+        'there (' + IntToStr(LResp.Contacts) + ' step(s) on the body stop). wn and zeta below are measured on ' +
+        'the same release without the body.');
+  end;
   if MeasureFreeResponse(LRespFree, LWn, LZeta) then
   begin
     edtWn.Text := Fmt(LWn);
@@ -1834,6 +2327,102 @@ begin
   end;
 end;
 
+{ Demo preset for visible damped oscillations in both planes (ISS-170):
+  sets C from Equation 1.9 for zeta = 0.15 using the current k and arm, and
+  frontal stop restitution e = 0.50. Literature targets remain unchanged. }
+procedure TForm1.btnPasLowDampClick(Sender: TObject);
+var
+  LKSag, LKFro, LCSag, LCFro: Double;
+  LErr: string;
+begin
+  if (not FLiveRunning) and (not ReadModel) then
+    Exit;
+  if not ReadNumberSilent(edtKSag, 'k sagittal', 0, 1.0e5, LKSag, LErr) then
+    LKSag := LiteratureTargets(plSagittal, FArm).KLit;
+  if not ReadNumberSilent(edtKFro, 'k frontal', 0, 1.0e5, LKFro, LErr) then
+    LKFro := LiteratureTargets(plFrontal, FArm).KLit;
+  LCSag := DampingForZeta(FArm, LKSag, C_LOW_DAMP_ZETA);
+  LCFro := DampingForZeta(FArm, LKFro, C_LOW_DAMP_ZETA);
+  FUpdatingLiveEdits := True;
+  try
+    edtCSag.Text := Fmt(LCSag);
+    edtCFro.Text := Fmt(LCFro);
+    edtRestit.Text := Fmt(C_LOW_DAMP_RESTIT, '0.##');
+  finally
+    FUpdatingLiveEdits := False;
+  end;
+  if FLiveRunning then
+    ApplyLiveParams(nil, False)
+  else
+    Log('INFO', 'Low damping demo preset applied: zeta = ' + Fmt(C_LOW_DAMP_ZETA, '0.##') +
+      ' (C sag. = ' + Fmt(LCSag) + ', C front. = ' + Fmt(LCFro) + ' N m s/rad), frontal stop e = ' +
+      Fmt(C_LOW_DAMP_RESTIT, '0.##') + '. Literature targets were not changed.');
+end;
+
+{ Restore literature passive C and k (zeta = 0.76) and inelastic stop (e = 0)
+  for the current arm (ISS-170). }
+procedure TForm1.btnPasLitDefClick(Sender: TObject);
+var
+  LTSag, LTFro: TPassiveTargets;
+  LCSag, LCFro: Double;
+begin
+  if (not FLiveRunning) and (not ReadModel) then
+    Exit;
+  LTSag := LiteratureTargets(plSagittal, FArm);
+  LTFro := LiteratureTargets(plFrontal, FArm);
+  LCSag := DampingForZeta(FArm, LTSag.KLit, LTSag.ZetaLit);
+  LCFro := DampingForZeta(FArm, LTFro.KLit, LTFro.ZetaLit);
+  FUpdatingLiveEdits := True;
+  try
+    edtCSag.Text := Fmt(LCSag);
+    edtKSag.Text := Fmt(LTSag.KLit);
+    edtCFro.Text := Fmt(LCFro);
+    edtKFro.Text := Fmt(LTFro.KLit);
+    edtRestit.Text := '0';
+  finally
+    FUpdatingLiveEdits := False;
+  end;
+  FPasMass[plSagittal] := FArm.Mass;
+  FPasMass[plFrontal] := FArm.Mass;
+  FPasWarned[plSagittal] := False;
+  FPasWarned[plFrontal] := False;
+  if FLiveRunning then
+    ApplyLiveParams(nil, False)
+  else
+    Log('INFO', 'Literature passive defaults restored (zeta = 0.76, e = 0): sagittal C = ' + Fmt(LCSag) +
+      ', k = ' + Fmt(LTSag.KLit) + '; frontal C = ' + Fmt(LCFro) + ', k = ' + Fmt(LTFro.KLit) + '.');
+end;
+
+{ Relaxed Codman pendulum demo preset (ISS-170): low mid-range stiffness
+  k = 2.0 N m/rad, zeta = 0.15 and frontal stop restitution e = 0.50, giving
+  a slower, longer free oscillation (~4.5 s sagittal, ~2.0 s frontal).
+  Literature targets stay unchanged. }
+procedure TForm1.btnPasCodmanClick(Sender: TObject);
+var
+  LC: Double;
+begin
+  if (not FLiveRunning) and (not ReadModel) then
+    Exit;
+  LC := DampingForZeta(FArm, C_CODMAN_K, C_LOW_DAMP_ZETA);
+  FUpdatingLiveEdits := True;
+  try
+    edtCSag.Text := Fmt(LC);
+    edtKSag.Text := Fmt(C_CODMAN_K);
+    edtCFro.Text := Fmt(LC);
+    edtKFro.Text := Fmt(C_CODMAN_K);
+    edtRestit.Text := Fmt(C_LOW_DAMP_RESTIT, '0.##');
+  finally
+    FUpdatingLiveEdits := False;
+  end;
+  if FLiveRunning then
+    ApplyLiveParams(nil, False)
+  else
+    Log('INFO', 'Codman pendulum preset applied: k = ' + Fmt(C_CODMAN_K, '0.#') +
+      ' N m/rad, zeta = ' + Fmt(C_LOW_DAMP_ZETA, '0.##') + ' (C = ' + Fmt(LC) +
+      ' N m s/rad), frontal stop e = ' + Fmt(C_LOW_DAMP_RESTIT, '0.##') +
+      '. Literature targets were not changed.');
+end;
+
 procedure TForm1.RunIdentify(APlane: TPlane);
 var
   LSet: TSimSettings;
@@ -1845,7 +2434,7 @@ var
   LSeries: TChartSeries;
 begin
   if not (ReadModel and ReadSettings(LSet) and
-    ReadNumber(edtRelease, 'Release angle (deg)', -170, 170, LRelease) and
+    ReadRelease(APlane, LRelease) and
     ReadNumber(edtC0, 'Start C', 0, 1.0e4, LC0) and ReadNumber(edtK0, 'Start k', 0, 1.0e5, LK0) and
     ReadNumber(edtTol, 'Tolerance', 1.0e-6, 0.2, LTol) and
     ReadNumber(edtMaxIter, 'Max. iterations', 1, 200, LMaxIter)) then
@@ -1859,20 +2448,12 @@ begin
   else if not (ReadNumber(edtKLitFro, 'k_lit frontal', 0, 1.0e4, LKLit) and
     ReadNumber(edtZetaFro, 'zeta frontal', 0.01, 0.99, LZeta)) then
     Exit;
-  if LRelease = 0 then
-  begin
-    Fail('A release angle of 0 deg gives no movement (the arm already rests).');
-    Exit;
-  end;
-  if not CheckRelease(APlane, LRelease) then
-    Exit;
   if Frac(LMaxIter) <> 0 then
   begin
     Fail('Max. iterations must be a whole number.');
     Exit;
   end;
-  if Abs(LRelease) > 90 then
-    Log('WARNING', 'A release above 90 deg is far outside the linear range used for wn and zeta.');
+  WarnLargeAngle(APlane, LRelease, 'release angle', True);
   if LZeta > 0.95 then
     Log('WARNING', 'zeta close to 1: the arm hardly swings through the rest angle, so the ' +
       'measurement of wn and zeta may fail.');
@@ -1959,13 +2540,14 @@ var
   LPas: TPassiveParams;
   LRef: TReference;
   LGains: TPIDGains;
+  LStart: Double;
 begin
   Result := False;
   if not (ReadModel and ReadSettings(LSet) and ReadPassive(APlane, LPas) and
-    ReadReference(APlane, LRef) and ReadGains(APlane, LGains) and
-    CheckRun(APlane, LSet, LPas, LRef)) then
+    ReadReference(APlane, LRef) and ReadStartAngle(APlane, LStart) and
+    ReadGains(APlane, LGains) and CheckRun(APlane, LSet, LPas, LRef)) then
     Exit;
-  SimulateTracking(FArm, LPas, LRef, LGains, LSet, DefaultAdaptSettings, FRun[APlane]);
+  SimulateTracking(FArm, LPas, LRef, LGains, LSet, DefaultAdaptSettings, FRun[APlane], LStart);
   FHaveRun[APlane] := not FRun[APlane].Metrics.Diverged;
   if FRun[APlane].Metrics.Diverged then
   begin
@@ -1973,6 +2555,8 @@ begin
       'the time step.');
     Exit;
   end;
+  if LStart <> 0.0 then
+    Log('INFO', C_PLANE_NAMES[APlane] + ' batch tracking started from ' + Fmt(LStart, '0.##') + ' deg.');
   ShowTracking(APlane);
   Result := True;
 end;
@@ -2460,9 +3044,12 @@ begin
     Exit;
   end;
   ShowGains(FAdaptPlane, FAdaptGains);
-  edtFreq.Text := edtAdFreq.Text;
+  if FAdaptPlane = plSagittal then
+    edtFreqSag.Text := edtAdFreq.Text
+  else
+    edtFreqFro.Text := edtAdFreq.Text;
   UpdatePeakSpeed;
-  Log('INFO', 'Adapted ' + C_PLANE_SHORT[FAdaptPlane] + ' gains and the test frequency copied to the ' +
+  Log('INFO', 'Adapted ' + C_PLANE_SHORT[FAdaptPlane] + ' gains and frequency copied to the ' +
     'PID tab.');
 end;
 
@@ -2678,10 +3265,12 @@ begin
       else if FBusyDepth > 0 then
         LOn := False
       else if FLiveRunning then
-        LOn := (LBtn = btnLiveStop) or (LBtn = btnCamReset) or (LBtn = btnEquations) or
-          (LBtn = btnRefFigures) or (LBtn = btnExportCSV) or (LBtn = btnExportPNG)
+        LOn := (LBtn = btnLiveStop) or (LBtn = btnLiveApply) or (LBtn = btnPasLowDamp) or
+          (LBtn = btnPasLitDef) or (LBtn = btnPasCodman) or (LBtn = btnCamReset) or
+          (LBtn = btnEquations) or (LBtn = btnRefFigures) or (LBtn = btnExportCSV) or
+          (LBtn = btnExportPNG)
       else
-        LOn := LBtn <> btnLiveStop;
+        LOn := (LBtn <> btnLiveStop) and (LBtn <> btnLiveApply);
       if LBtn.Enabled <> LOn then
         LBtn.Enabled := LOn;
     end;
@@ -2765,7 +3354,8 @@ var
   LAd: TAdaptSettings;
   LPlane: TPlane;
   LPlanes: set of TPlane;
-  LRelease: Double;
+  LInitDeg: array[TPlane] of Double;
+  LInitInfo: string;
 begin
   if FLiveRunning or (FBusyDepth > 0) then
     Exit;
@@ -2782,22 +3372,16 @@ begin
     Exit;
   { the run lasts until Stop; the simulation time only enters the checks }
   LSet.TEnd := 1.0e6;
-  LRelease := 0.0;
+  LInitDeg[plSagittal] := 0.0;
+  LInitDeg[plFrontal] := 0.0;
   LAd := DefaultAdaptSettings;
   if APassive then
   begin
-    if not ReadNumber(edtRelease, 'Release angle (deg)', -170, 170, LRelease) then
-      Exit;
-    if LRelease = 0 then
-    begin
-      Fail('A release angle of 0 deg gives no movement (the arm already rests). Set the release angle ' +
-        'on tab 1.');
-      Exit;
-    end;
     for LPlane in LPlanes do
     begin
-      if not (CheckRelease(LPlane, LRelease) and ReadPassive(LPlane, LPas[LPlane])) then
+      if not (ReadRelease(LPlane, LInitDeg[LPlane]) and ReadPassive(LPlane, LPas[LPlane])) then
         Exit;
+      WarnLargeAngle(LPlane, LInitDeg[LPlane], 'release angle', False);
       { reference and gains are not used in the passive mode }
       LRef[LPlane] := DefaultReference(LPlane);
       LGains[LPlane] := DefaultGains(LPlane);
@@ -2808,7 +3392,8 @@ begin
   begin
     for LPlane in LPlanes do
       if not (ReadPassive(LPlane, LPas[LPlane]) and ReadReference(LPlane, LRef[LPlane]) and
-        ReadGains(LPlane, LGains[LPlane]) and CheckRun(LPlane, LSet, LPas[LPlane], LRef[LPlane])) then
+        ReadStartAngle(LPlane, LInitDeg[LPlane]) and ReadGains(LPlane, LGains[LPlane]) and
+        CheckRun(LPlane, LSet, LPas[LPlane], LRef[LPlane])) then
         Exit;
     if cbLiveAdapt.Checked and not ReadAdapt(LAd) then
       Exit;
@@ -2816,6 +3401,7 @@ begin
   FLivePassive := APassive;
   FLivePlanes := LPlanes;
   FLiveAdapt := (not APassive) and cbLiveAdapt.Checked;
+  FLastLiveWarn := '';
   if LSet.Dt < 2.0e-4 then
     Log('WARNING', 'dt = ' + Fmt(LSet.Dt, '0.#####') + ' s: the computer may not keep up with the ' +
       'clock; the run then slows down instead of skipping time.');
@@ -2829,19 +3415,24 @@ begin
     FLiveSetN[LPlane] := 0;
     if not (LPlane in LPlanes) then
       Continue;
-    FLive[LPlane] := TTrackStepper.Create(FArm, LPas[LPlane], LRef[LPlane], LGains[LPlane], LSet, LAd);
+    FLiveStartGains[LPlane] := LGains[LPlane];
+    FLive[LPlane] := TTrackStepper.Create(FArm, LPas[LPlane], LRef[LPlane], LGains[LPlane], LSet, LAd,
+      LInitDeg[LPlane]);
     if APassive then
     begin
-      FLive[LPlane].SetPassive(LRelease);
-      FLiveLast[LPlane].ThetaDeg := LRelease;
+      FLive[LPlane].SetPassive(LInitDeg[LPlane]);
+      FLiveLast[LPlane].ThetaDeg := LInitDeg[LPlane];
       FLiveLast[LPlane].RefDeg := LPas[LPlane].Theta0Deg;
     end
     else
     begin
+      FLiveLast[LPlane].ThetaDeg := LInitDeg[LPlane];
       FLiveLast[LPlane].RefDeg := ReferenceDeg(LRef[LPlane], 0.0);
       FLiveLast[LPlane].Gains := LGains[LPlane];
     end;
   end;
+  if FLiveAdapt then
+    SetGainEditsLocked(True);
   FLiveDt := LSet.Dt;
   FLiveBand := LSet.SettleBandDeg;
   FLiveStride := Max(1, Round(C_LIVE_POINT_DT / LSet.Dt));
@@ -2853,16 +3444,23 @@ begin
   FLiveWatch := TStopwatch.StartNew;
   UpdateButtons;
   tmrLive.Enabled := True;
+  LInitInfo := '';
+  for LPlane in LPlanes do
+  begin
+    if LInitInfo <> '' then
+      LInitInfo := LInitInfo + ', ';
+    LInitInfo := LInitInfo + C_PLANE_SHORT[LPlane] + ' ' + Fmt(LInitDeg[LPlane], '0.##') + ' deg';
+  end;
   if APassive then
-    Log('INFO', 'Passive real-time run started (' + LivePlaneText + '): released from ' + Fmt(LRelease, '0.###') +
-      ' deg with no torque (C and k of tab 1). The error chart shows the deviation from rest and its ' +
-      'running RMSE. Press Stop to end it.')
+    Log('INFO', 'Passive real-time run started (' + LivePlaneText + ', release ' + LInitInfo +
+      '). C, k and e can be edited live (Enter, leave box, Apply live, or presets). Press Stop to end it.')
   else if FLiveAdapt then
-    Log('INFO', 'Active real-time run started (' + LivePlaneText + ') with the gains of tab 2, adapted with ' +
-      'the settings of tab 3 (' + rgAdaptMode.Items[rgAdaptMode.ItemIndex] + '). Press Stop to end it.')
+    Log('INFO', 'Active real-time run started (' + LivePlaneText + ', start ' + LInitInfo +
+      ') with adaptation (' + rgAdaptMode.Items[rgAdaptMode.ItemIndex] +
+      '). PID gain boxes are locked and show live adapted gains; C, k, e, A and f are live editable.')
   else
-    Log('INFO', 'Active real-time run started (' + LivePlaneText + ') with the fixed gains of tab 2. The ' +
-      'charts of tabs 2, 3 and 4 show the last ' + Fmt(C_LIVE_WINDOW, '0') + ' s. Press Stop to end it.');
+    Log('INFO', 'Active real-time run started (' + LivePlaneText + ', start ' + LInitInfo +
+      '). C, k, e, A, f and PID gains can be edited live (Enter, leave box, or Apply live). Press Stop to end it.');
 end;
 
 function TForm1.LivePlaneText: string;
@@ -2924,6 +3522,17 @@ begin
     LMode := 'Active real-time run (' + LivePlaneText + ')';
   Log('INFO', LMode + ' stopped (' + AReason + ') at t = ' + Fmt(FLiveLast[plSagittal].T, '0.000') +
     ' s.' + LText);
+  if FLiveAdapt then
+  begin
+    SetGainEditsLocked(False);
+    FUpdatingLiveEdits := True;
+    try
+      for LPlane in FLivePlanes do
+        ShowGains(LPlane, FLiveStartGains[LPlane]);
+    finally
+      FUpdatingLiveEdits := False;
+    end;
+  end;
   for LPlane := Low(TPlane) to High(TPlane) do
     FreeAndNil(FLive[LPlane]);
   lblLiveTime.Caption := LMode + ': stopped at t = ' + Fmt(FLiveLast[plSagittal].T, '0.000') + ' s';
@@ -3109,6 +3718,15 @@ begin
       LTs.Text := 'none';
     LTauMax.Text := Fmt(FLive[LPlane].MaxAbsTau, '0.00');
     LTauRms.Text := Fmt(FLive[LPlane].RunningRMSTau, '0.00');
+    if FLiveAdapt then
+    begin
+      FUpdatingLiveEdits := True;
+      try
+        ShowGains(LPlane, FLive[LPlane].Gains);
+      finally
+        FUpdatingLiveEdits := False;
+      end;
+    end;
     LPass := LPass and (FLive[LPlane].RunningRMSE < C_RMSE_CRITERION);
   end;
   LInfo := '';

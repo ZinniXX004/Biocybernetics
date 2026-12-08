@@ -78,6 +78,7 @@ type
     Theta0Deg: Double;   { rest angle of the passive spring (deg) }
     HasStop: Boolean;    { body contact: theta may not go below StopDeg (ISS-116) }
     StopDeg: Double;     { angle at which the arm meets the body (deg) }
+    Restitution: Double; { coefficient of restitution e in [0, 1) at the body stop (ISS-170) }
   end;
 
   TPIDGains = record
@@ -186,6 +187,8 @@ type
     FGains: TPIDGains;
     FIndex: Int64;
     FTheta, FOmega, FIe, FErrOld: Double;
+    FPhaseBase, FPhaseT0: Double;  { phase anchor for continuous live frequency changes (ISS-173) }
+    FResetDeriv: Boolean;          { suppress one-step derivative spike after live amplitude jump }
     FCycleSteps, FInCycle: Integer;
     FGradKp, FGradKi, FGradKd, FCycE2: Double;
     FFrozen: Boolean;
@@ -198,15 +201,23 @@ type
     FMaxAbsTau: Double;
     FContacts: Integer;
     procedure CloseCycle(out ARec: TCycleRecord);
+    function GetSimTime: Double;
   public
     constructor Create(const AArm: TArmParams; const APas: TPassiveParams; const ARef: TReference;
-      const AGains: TPIDGains; const ASettings: TSimSettings; const AAdapt: TAdaptSettings);
+      const AGains: TPIDGains; const ASettings: TSimSettings; const AAdapt: TAdaptSettings;
+      AStartDeg: Double = 0.0);
     procedure SetPassive(AReleaseDeg: Double);
+    procedure UpdatePassive(const APas: TPassiveParams);
+    procedure UpdateReference(const ARef: TReference);
+    procedure UpdateGains(const AGains: TPIDGains);
     function Step(AIntegrate: Boolean; out ASample: TTrackSample): Boolean;
     function ClosePartialCycle(out ARec: TCycleRecord): Boolean;
     function RunningRMSE: Double;
     function RunningRMSTau: Double;
     property Gains: TPIDGains read FGains;
+    property PassiveParams: TPassiveParams read FPas;
+    property Reference: TReference read FRef;
+    property SimTime: Double read GetSimTime;
     property Diverged: Boolean read FDiverged;
     property SampleCount: Int64 read FCount;
     property LastOutsideBand: Double read FLastOutT;   { -1 if |e| never left the band }
@@ -226,6 +237,13 @@ type
 const
   C_GRAVITY = 9.81;
   C_RMSE_CRITERION = 0.75;   { deg, handout Problem 4 }
+  C_ROM_SAG_MIN = -60.0;     { deg, AAOS (1965) shoulder extension limit (ISS-172) }
+  C_ROM_SAG_MAX = 180.0;     { deg, AAOS (1965) shoulder flexion limit (ISS-172) }
+  C_ROM_FRO_MIN = 0.0;       { deg, arm just clear of the trunk (ISS-116, ISS-172) }
+  C_ROM_FRO_MAX = 180.0;     { deg, AAOS (1965) shoulder abduction limit (ISS-172) }
+  C_MAX_RESTITUTION = 0.95;  { upper UI limit for body-stop restitution e (ISS-170) }
+  C_LOW_DAMP_ZETA = 0.15;    { low-damping demo preset damping ratio (ISS-170) }
+  C_LOW_DAMP_RESTIT = 0.50;  { low-damping demo preset frontal restitution e (ISS-170) }
   C_LENGTH_PERCENT: TSegmentPercent = (UpperArm: 17.20; LowerArm: 15.70; Hand: 5.75);
   C_INVESTIGATOR_NAMES: array[TInvestigator] of string =
     ('Harless', 'Braune and Fischer', 'Dempster', 'Clauser et al.', 'Hall');
@@ -242,14 +260,18 @@ function DefaultGains(APlane: TPlane): TPIDGains;
 function DefaultAdaptSettings: TAdaptSettings;
 function LiteratureTargets(APlane: TPlane; const AArm: TArmParams): TPassiveTargets;
 function MakeGains(AKp, AKi, AKd: Double): TPIDGains;
-function MakePassive(AC, AK, ATheta0Deg: Double; AHasStop: Boolean; AStopDeg: Double): TPassiveParams;
+function MakePassive(AC, AK, ATheta0Deg: Double; AHasStop: Boolean; AStopDeg: Double;
+  ARestitution: Double = 0.0): TPassiveParams;
 function PlaneHasBodyStop(APlane: TPlane): Boolean;
+procedure PlaneROMDeg(APlane: TPlane; out AMinDeg, AMaxDeg: Double);
+function DampingForZeta(const AArm: TArmParams; AK, AZeta: Double): Double;
 
 function JointAccel(const AArm: TArmParams; const APas: TPassiveParams;
   ATheta, AOmega, ATau: Double): Double;
 procedure RKNStep(const AArm: TArmParams; const APas: TPassiveParams;
   var ATheta, AOmega: Double; ATau, ADt: Double);
 function ApplyBodyStop(const APas: TPassiveParams; var ATheta, AOmega: Double): Boolean;
+function ReferenceDegAtPhase(const ARef: TReference; APhaseRad: Double): Double;
 function ReferenceDeg(const ARef: TReference; AT: Double): Double;
 function ReferencePeakVelocity(const ARef: TReference): Double;
 procedure ReferenceRangeDeg(const ARef: TReference; out AMinDeg, AMaxDeg: Double);
@@ -265,7 +287,7 @@ procedure IdentifyPassive(const AArm: TArmParams; const ATargets: TPassiveTarget
 
 procedure SimulateTracking(const AArm: TArmParams; const APas: TPassiveParams;
   const ARef: TReference; const AGains: TPIDGains; const ASettings: TSimSettings;
-  const AAdapt: TAdaptSettings; out AResult: TTrackResult);
+  const AAdapt: TAdaptSettings; out AResult: TTrackResult; AStartDeg: Double = 0.0);
 procedure GridSearchGains(const AArm: TArmParams; const APas: TPassiveParams;
   const ARef: TReference; const ASettings: TSimSettings;
   const AKp, AKi, AKd: array of Double; out AResult: TGridResult);
@@ -285,13 +307,15 @@ begin
   Result.Kd := AKd;
 end;
 
-function MakePassive(AC, AK, ATheta0Deg: Double; AHasStop: Boolean; AStopDeg: Double): TPassiveParams;
+function MakePassive(AC, AK, ATheta0Deg: Double; AHasStop: Boolean; AStopDeg: Double;
+  ARestitution: Double = 0.0): TPassiveParams;
 begin
   Result.C := AC;
   Result.K := AK;
   Result.Theta0Deg := ATheta0Deg;
   Result.HasStop := AHasStop;
   Result.StopDeg := AStopDeg;
+  Result.Restitution := EnsureRange(ARestitution, 0.0, 0.99);
 end;
 
 function PlaneHasBodyStop(APlane: TPlane): Boolean;
@@ -301,6 +325,30 @@ begin
     0 deg is blocked by the trunk; in the sagittal plane a negative angle is
     extension behind the trunk, which the body does not block. }
   Result := APlane = plFrontal;
+end;
+
+procedure PlaneROMDeg(APlane: TPlane; out AMinDeg, AMaxDeg: Double);
+begin
+  { Normative shoulder complex ROM limits (AAOS, 1965; ISS-172):
+    sagittal -60 deg (extension) to 180 deg (flexion),
+    frontal 0 deg (clear of trunk) to 180 deg (abduction). }
+  if APlane = plSagittal then
+  begin
+    AMinDeg := C_ROM_SAG_MIN;
+    AMaxDeg := C_ROM_SAG_MAX;
+  end
+  else
+  begin
+    AMinDeg := C_ROM_FRO_MIN;
+    AMaxDeg := C_ROM_FRO_MAX;
+  end;
+end;
+
+function DampingForZeta(const AArm: TArmParams; AK, AZeta: Double): Double;
+begin
+  { Viscous damping C = 2 zeta sqrt((k + m g l/2) Io) from the linearised
+    relation of Equation 1.9 (ISS-170). }
+  Result := 2.0 * Max(0.0, AZeta) * Sqrt(Max(0.0, (Max(0.0, AK) + AArm.GravMoment) * AArm.Io));
 end;
 
 function SegmentWeightPercent(AInv: TInvestigator): TSegmentPercent;
@@ -468,36 +516,47 @@ begin
 end;
 
 function ApplyBodyStop(const APas: TPassiveParams; var ATheta, AOmega: Double): Boolean;
+var
+  LE: Double;
 begin
-  { Body contact (report Equation 1.8, ISS-116): the trunk is a rigid,
-    non-bouncing stop. A step that ends below StopDeg is put back on the
-    stop and a velocity into the body is removed (inelastic contact).
-    Returns True when the step ended on the stop. }
+  { Body contact (report Equation 1.8, ISS-116, ISS-170): a step that ends
+    below StopDeg is put back on the stop. An inward velocity (omega < 0)
+    is scaled and reversed by the coefficient of restitution e in [0, 1):
+    e = 0 gives rigid inelastic contact (default), e > 0 gives a damped
+    rebound off the trunk. Returns True when the step hit the stop. }
   Result := False;
   if APas.HasStop and (ATheta < DegToRad(APas.StopDeg)) then
   begin
     ATheta := DegToRad(APas.StopDeg);
     if AOmega < 0.0 then
-      AOmega := 0.0;
+    begin
+      LE := EnsureRange(APas.Restitution, 0.0, 0.99);
+      if LE > 0.0 then
+        AOmega := -LE * AOmega
+      else
+        AOmega := 0.0;
+    end;
     Result := True;
   end;
 end;
 
-function ReferenceDeg(const ARef: TReference; AT: Double): Double;
-var
-  LArg: Double;
+function ReferenceDegAtPhase(const ARef: TReference; APhaseRad: Double): Double;
 begin
-  LArg := 2.0 * Pi * ARef.FrequencyHz * AT;
   case ARef.Kind of
     rkSine:
-      Result := ARef.OffsetDeg + ARef.AmplitudeDeg * Sin(LArg);
+      Result := ARef.OffsetDeg + ARef.AmplitudeDeg * Sin(APhaseRad);
     rkCosine:
-      Result := ARef.OffsetDeg + ARef.AmplitudeDeg * Cos(LArg);
+      Result := ARef.OffsetDeg + ARef.AmplitudeDeg * Cos(APhaseRad);
   else
     { rkOneMinusCos (report Equation 1.13): starts at the offset with zero
       velocity and swings between the offset and offset + 2 A }
-    Result := ARef.OffsetDeg + ARef.AmplitudeDeg * (1.0 - Cos(LArg));
+    Result := ARef.OffsetDeg + ARef.AmplitudeDeg * (1.0 - Cos(APhaseRad));
   end;
+end;
+
+function ReferenceDeg(const ARef: TReference; AT: Double): Double;
+begin
+  Result := ReferenceDegAtPhase(ARef, 2.0 * Pi * ARef.FrequencyHz * AT);
 end;
 
 function ReferencePeakVelocity(const ARef: TReference): Double;
@@ -779,7 +838,7 @@ end;
 
 constructor TTrackStepper.Create(const AArm: TArmParams; const APas: TPassiveParams;
   const ARef: TReference; const AGains: TPIDGains; const ASettings: TSimSettings;
-  const AAdapt: TAdaptSettings);
+  const AAdapt: TAdaptSettings; AStartDeg: Double = 0.0);
 begin
   inherited Create;
   FArm := AArm;
@@ -788,6 +847,13 @@ begin
   FSettings := ASettings;
   FAdapt := AAdapt;
   FGains := AGains;
+  FTheta := DegToRad(AStartDeg);
+  if FPas.HasStop and (FTheta < DegToRad(FPas.StopDeg)) then
+    FTheta := DegToRad(FPas.StopDeg);
+  FOmega := 0.0;
+  FPhaseBase := 0.0;
+  FPhaseT0 := 0.0;
+  FResetDeriv := False;
   if ARef.FrequencyHz > 0 then
     FCycleSteps := Max(1, Round(1.0 / (ARef.FrequencyHz * ASettings.Dt)))
   else
@@ -796,6 +862,11 @@ begin
   FCycle.TStart := 0.0;
   FCycle.Gains := FGains;
   FLastOutT := -1.0;
+end;
+
+function TTrackStepper.GetSimTime: Double;
+begin
+  Result := FIndex * FSettings.Dt;
 end;
 
 { End of a reference cycle: its RMSE is recorded and, in the per-cycle
@@ -829,9 +900,48 @@ procedure TTrackStepper.SetPassive(AReleaseDeg: Double);
 begin
   FPassive := True;
   FTheta := DegToRad(AReleaseDeg);
+  if FPas.HasStop and (FTheta < DegToRad(FPas.StopDeg)) then
+    FTheta := DegToRad(FPas.StopDeg);
   FOmega := 0.0;
   FAdapt.Mode := amNone;
   FCycleSteps := High(Integer);   { no reference cycles }
+end;
+
+{ Live parameter updates during a real-time run (ISS-173). }
+procedure TTrackStepper.UpdatePassive(const APas: TPassiveParams);
+begin
+  FPas := APas;
+  FPas.Restitution := EnsureRange(FPas.Restitution, 0.0, 0.99);
+end;
+
+procedure TTrackStepper.UpdateReference(const ARef: TReference);
+var
+  LTNow, LTwoPi: Double;
+begin
+  { Anchor the phase at the current simulation time when f changes so the
+    reference stays C0 continuous without a phase jump or derivative spike. }
+  LTNow := FIndex * FSettings.Dt;
+  if not SameValue(ARef.FrequencyHz, FRef.FrequencyHz, 1.0e-12) then
+  begin
+    LTwoPi := 2.0 * Pi;
+    FPhaseBase := FPhaseBase + LTwoPi * FRef.FrequencyHz * (LTNow - FPhaseT0);
+    FPhaseBase := FPhaseBase - LTwoPi * Floor(FPhaseBase / LTwoPi);
+    FPhaseT0 := LTNow;
+    if ARef.FrequencyHz > 0 then
+      FCycleSteps := Max(1, Round(1.0 / (ARef.FrequencyHz * FSettings.Dt)))
+    else
+      FCycleSteps := High(Integer);
+  end;
+  if (not SameValue(ARef.AmplitudeDeg, FRef.AmplitudeDeg, 1.0e-12)) or
+    (not SameValue(ARef.OffsetDeg, FRef.OffsetDeg, 1.0e-12)) or (ARef.Kind <> FRef.Kind) then
+    FResetDeriv := True;
+  FRef := ARef;
+end;
+
+procedure TTrackStepper.UpdateGains(const AGains: TPIDGains);
+begin
+  FGains := AGains;
+  FCycle.Gains := FGains;
 end;
 
 { One sample at t = n dt: reference, error, PID torque (report Equation
@@ -858,10 +968,16 @@ begin
   end
   else
   begin
-    LRef := ReferenceDeg(FRef, LT);
+    if FPhaseT0 = 0.0 then
+      LRef := ReferenceDeg(FRef, LT)
+    else
+      LRef := ReferenceDegAtPhase(FRef, FPhaseBase + 2.0 * Pi * FRef.FrequencyHz * (LT - FPhaseT0));
     LErr := LRef - RadToDeg(FTheta);
-    if FIndex = 0 then
-      FErrOld := LErr;   { no derivative kick at t = 0 (ISS-056) }
+    if (FIndex = 0) or FResetDeriv then
+    begin
+      FErrOld := LErr;   { no derivative kick at t = 0 (ISS-056) or on live amplitude step (ISS-173) }
+      FResetDeriv := False;
+    end;
     LDe := (LErr - FErrOld) / FSettings.Dt;
     FErrOld := LErr;
     LIeTrial := FIe + LErr * FSettings.Dt;
@@ -957,7 +1073,7 @@ end;
 
 procedure SimulateTracking(const AArm: TArmParams; const APas: TPassiveParams;
   const ARef: TReference; const AGains: TPIDGains; const ASettings: TSimSettings;
-  const AAdapt: TAdaptSettings; out AResult: TTrackResult);
+  const AAdapt: TAdaptSettings; out AResult: TTrackResult; AStartDeg: Double = 0.0);
 var
   LSteps, LStride, LI, LLastOut: Integer;
   LSumE2, LSumTau2, LSumE2Settled: Double;
@@ -984,7 +1100,7 @@ begin
   FillChar(AResult.Metrics, SizeOf(AResult.Metrics), 0);
   LSumE2 := 0.0;
   LSumTau2 := 0.0;
-  LStepper := TTrackStepper.Create(AArm, APas, ARef, AGains, ASettings, AAdapt);
+  LStepper := TTrackStepper.Create(AArm, APas, ARef, AGains, ASettings, AAdapt, AStartDeg);
   try
     for LI := 0 to LSteps do
     begin

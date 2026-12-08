@@ -119,13 +119,17 @@ def track(
     eta=(5.0, 5.0, 0.05),
     gmin=(0.0, 0.0, 0.0),
     gmax=(60.0, 80.0, 3.0),
+    start_deg=0.0,
 ):
     func, amp = REFERENCES[plane]
     stop_deg = BODY_STOP_DEG[plane]
     stop = None if stop_deg is None else math.radians(stop_deg)
     contacts = 0
     kp, ki, kd = gains
-    theta = omega = ie = 0.0
+    theta = math.radians(start_deg)
+    if stop is not None and theta < stop:
+        theta = stop
+    omega = ie = 0.0
     steps = round(t_end / dt)
     cycle_steps = max(1, round(1.0 / (freq * dt)))
     sum_e2 = 0.0
@@ -178,6 +182,33 @@ def passive_lowest(arm, c, k, stop_deg, release_deg=30.0, dt=1.0e-3, t_end=6.0):
             contacts += 1
         lowest = min(lowest, theta)
     return math.degrees(lowest), contacts
+
+
+def passive_rebound_peak(arm, c, k, stop_deg, e, release_deg=30.0, dt=1.0e-3, t_end=6.0):
+    """Passive release with restitution e at stop_deg; returns first bounce peak (deg)
+    and lowest angle (deg)."""
+    theta = math.radians(release_deg)
+    omega = 0.0
+    lowest = theta
+    stop = math.radians(stop_deg)
+    waiting = False
+    first_peak = 0.0
+    for _ in range(round(t_end / dt)):
+        theta, omega = arm.rk4(theta, omega, 0.0, c, k, dt)
+        if theta < stop:
+            theta = stop
+            if omega < 0.0:
+                omega = -e * omega
+                if not waiting and first_peak == 0.0 and omega > 0.0:
+                    waiting = True
+        elif waiting:
+            deg = math.degrees(theta)
+            if deg > first_peak:
+                first_peak = deg
+            if omega <= 0.0:
+                waiting = False
+        lowest = min(lowest, theta)
+    return first_peak, math.degrees(lowest)
 
 
 def static_angle(arm, k, tau):
@@ -278,6 +309,37 @@ def main():
         "Frontal release with the body stop never goes below 0 deg",
         stop_low == 0.0 and stop_hits > 0,
         f"lowest {stop_low:.6f} deg, {stop_hits} steps on the stop",
+    )
+    # Round 2 cross-checks (C14, ISS-170..175)
+    c_low = 2.0 * 0.15 * math.sqrt((k + arm.gm) * arm.io)
+    peak_py, low_py = passive_rebound_peak(arm, c_low, k, 0.0, 0.50)
+    ref_peak = number(r"first bounce peak = ([\d.]+)", out)
+    check(
+        "Frontal rebound peak (zeta=0.15, e=0.50)",
+        low_py >= 0.0 and abs(peak_py - ref_peak) < 5e-3,
+        f"{peak_py:.6f} vs {ref_peak:.6f} deg",
+    )
+    cs, ks = params["Sagittal"]
+    rmse_s_st, _, _ = track(arm, cs, ks, "Sagittal", defaults["Sagittal"], start_deg=-30.0)
+    ref_s_st = number(r"C14 start angle sagittal -30 deg: RMSE = ([\d.]+)", out)
+    check(
+        "Sagittal tracking RMSE from start -30 deg",
+        abs(rmse_s_st - ref_s_st) < 5e-4,
+        f"{rmse_s_st:.6f} vs {ref_s_st:.6f} deg",
+    )
+    rmse_f_st, _, _ = track(arm, c, k, "Frontal", defaults["Frontal"], start_deg=45.0)
+    ref_f_st = number(r"C14 start angle frontal 45 deg: RMSE = ([\d.]+)", out)
+    check(
+        "Frontal tracking RMSE from start 45 deg",
+        abs(rmse_f_st - ref_f_st) < 5e-4,
+        f"{rmse_f_st:.6f} vs {ref_f_st:.6f} deg",
+    )
+    rmse_f_05, _, _ = track(arm, c, k, "Frontal", defaults["Frontal"], freq=0.50)
+    ref_f_05 = number(r"C14 unequal freq frontal f = 0.50 Hz RMSE = ([\d.]+)", out)
+    check(
+        "Frontal independent frequency 0.50 Hz RMSE",
+        abs(rmse_f_05 - ref_f_05) < 1e-4,
+        f"{rmse_f_05:.6f} vs {ref_f_05:.6f} deg",
     )
     print(f"Failures: {len(FAILURES)}")
     return len(FAILURES)
