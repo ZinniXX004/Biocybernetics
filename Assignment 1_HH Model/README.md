@@ -39,7 +39,7 @@
 | **Course**   | Biocybernetics (EB234701), Class Q, Department of Biomedical Engineering, ITS |
 | **Student**  | Jeremia Christ Immanuel Manalu (5023231017)                                   |
 | **Lecturer** | Course lecturer                                                               |
-| **Program**  | `HHSimulator`, UI v4.4: six tabs, six derivation windows, 15 source figures   |
+| **Program**  | `HHSimulator`, UI v4.5: six tabs, six derivation windows, 15 source figures   |
 | **Model**    | Hodgkin and Huxley (1952), squid giant axon, original sign convention         |
 | **Status**   | Submitted on MyITS Classroom; the program and the report are maintained here  |
 
@@ -275,11 +275,14 @@ Absolute refractory period up to about 4 ms, relative refractory period up to ab
 | Same, h = 0.5 mm, k = 10 µs (r = 1.345)                  | FTCS refused; Crank-Nicolson 12.12 m/s                                    |
 | Squid axon, 18.5 °C                                      | 18.2 m/s (HH 1952: 18.8 m/s calculated, 21.2 m/s measured)                |
 | Train of three current pulses, 15 ms apart               | three propagating APs at 12.04 m/s                                        |
-| Lecturer preset: passive, APG drive, FTCS (r = 0.044)    | peaks 35.3, -9.5, -32.7, -45.0, -50.4, -51.9 mV at 0 to 2 mm; λ = 1.02 mm |
-| Same with Crank-Nicolson                                 | same peaks within 0.1 mV                                                  |
-| Active 2 mm cable, APG drive, h = 0.1 mm, Crank-Nicolson | every wave regenerated, 1.95 m/s                                          |
+| Lecturer preset: passive, APG drive, FTCS (r = 0.044)    | peaks 35.3, -9.5, -32.7, -45.0, -50.4, -51.9 mV (17.2 % retained), λ = 1.02 mm, v_peak = 1.24 m/s interior (3.60 m/s terminal jump) |
+| Same with Crank-Nicolson                                 | same peaks within 0.1 mV, same 3.58 m/s terminal jump at h = 0.1 mm       |
+| Long passive cable, L = 6 mm, APG drive, FTCS            | no reflection on 0 to 2 mm: peaks to -60.9 mV, v_seg 1.26 to 1.50 m/s     |
+| Active 2 mm cable, APG drive, h = 0.1 mm, Crank-Nicolson | every wave regenerated (32.5 to 37.0 mV), 1.95 m/s interior               |
+| Active radius and Ri scaling sweeps (CN)                 | exact v / sqrt(a) = 0.7895 m/(s·µm^0.5) over a = 1 to 238 µm              |
+| Active 3-pulse train interval sweep (5 to 30 ms)         | 2:1 block at 5 to 8 ms, slowing to 9.78 m/s, supernormal 12.23 m/s at 20 ms |
 
-The APG waveform fires at 2.91, 17.84, 32.49 and 47.12 ms, so the space-time views show four ridges: successive action potentials in time on one axon, not four axons.
+The APG waveform crosses 0 mV upward at 2.91, 17.84, 32.49 and 47.12 ms (peaks at 3.14, 18.07, 32.72 and 47.36 ms), so the space-time views show four ridges: successive action potentials in time on one axon, not four axons. In UI v4.5, `SimulateCable` computes three-point parabolic first-wave peak times (`TPeak`), interior peak-arrival velocity (`PeakVelocityMs`) and local segment velocities (`SegmentPeakVelocityMs`), fixing `NaN` velocity on passive cables and high-temperature sub-zero spikes (`ISS-120` to `ISS-123`).
 
 </details>
 
@@ -314,7 +317,7 @@ The VCL front end needs Windows and RAD Studio, so it is built locally only.
 
 ```mermaid
 flowchart TB
-    UI["Unit1.pas / Unit1.dfm<br/>main form: 6 tabs, 14 charts and 48 series<br/>designed in the form, presets, export"]
+    UI["Unit1.pas / Unit1.dfm<br/>main form: 6 tabs, 14 charts and 49 series<br/>designed in the form, presets, export"]
     CORE["HHModel.pas<br/>rates, RK4, cable solvers (no UI)"]
     EV["EquationViewer.pas<br/>derivation windows"]
     FV["FigureViewer.pas / .dfm<br/>15 reference figures with sources<br/>(PNG in the form)"]
@@ -369,7 +372,7 @@ python crosscheck.py actual.txt
 | 2. Gating Phase Plots         | m, h, n against Vm over x∞(Vm); τx(Vm)                                     | Gate loops explained by the lag behind x∞                                       |
 | 3. Refractory Period          | Test-pulse threshold against interval                                      | Absolute and relative refractory period, supernormal phase                      |
 | 4. C-F Converter (Jin vs ISI) | Steady ISI and frequency against \|Jin\|                                   | How the input level programs the inter-pulse interval                           |
-| 5. APP (Cable)                | Vm(t) at sites, Vm(x) snapshots, heat map, 3D waterfall, 3D mesh, velocity | Active or passive cable; current pulses or APG waveform; FTCS or Crank-Nicolson |
+| 5. APP (Cable)                | Vm(t) at sites, Vm(x) + peak envelope Vpeak(x), heat map, 3D views, v_seg  | Active or passive cable, current pulses or APG waveform, FTCS or Crank-Nicolson |
 | 6. Model and Equations        | Constants, rendered equations, the six sheets, the reference figures       | Parameter variation; derivations                                                |
 
 <details>
@@ -400,7 +403,7 @@ Colours follow the Okabe-Ito palette (colour-blind safe): sodium vermillion, pot
 
 ## Known limitations
 
-Open points and design decisions are tracked in the repository [issue log](../ISSUES.md), in particular ISS-012 (FTCS step limit), ISS-013 (sealed-end peak), ISS-022 (UI limitations), ISS-029 (lecturer cable parameters) and ISS-031 (ABE and C-F tabs of the lecturer's simulator). Every change is recorded in the [changelog](../CHANGELOG.md).
+Open points and design decisions are tracked in the repository [issue log](../ISSUES.md), in particular ISS-012 (FTCS step limit), ISS-013 (sealed-end peak and terminal apparent velocity jump), ISS-022 (UI limitations), ISS-029 (lecturer cable parameters), ISS-031 (ABE and C-F tabs of the lecturer's simulator) and ISS-120 to ISS-124 (round-2 parabolic peak velocity, `serPeakEnv`, flush-right equations, propagation trial suite and authentic Delphi 13 CE GUI screenshots in Section R.1). Every change is recorded in the [changelog](../CHANGELOG.md).
 
 ## References
 

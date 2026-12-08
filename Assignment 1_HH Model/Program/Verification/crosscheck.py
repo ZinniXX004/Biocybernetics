@@ -117,5 +117,70 @@ for scheme_id, scheme in ((0, "ftcs"), (1, "cn")):
         f"FPC {peaks_fpc}, Python {[float(p) for p in peaks_py]} (max diff {diff:.2f} mV, tol 0.15)",
     )
 
+# Round 2 (ISS-120): passive and active peak-arrival velocities (v = dx / dt_peak)
+r2_squid = [l for l in lines if l.startswith("r2 squid active ")][0]
+pvel_squid = number(r"peakVel=([\d.]+)", r2_squid)
+check(
+    "APP squid peak velocity matches crossing velocity",
+    abs(pvel_squid - vel_fpc) <= 0.05,
+    f"peakVel {pvel_squid:.3f} m/s, crossVel {vel_fpc:.3f} m/s (tol 0.05)",
+)
+
+r2_train = [l for l in lines if l.startswith("r2 squid pulse x3 ")][0]
+pvel_train = number(r"peakVel=([\d.]+)", r2_train)
+check(
+    "APP squid pulse x3 first-wave lock",
+    abs(pvel_train - pvel_squid) <= 0.02,
+    f"train {pvel_train:.3f} m/s, single {pvel_squid:.3f} m/s (tol 0.02)",
+)
+
+# Independent FTCS peak times on lecturer passive preset (wave 1, t <= 14 ms)
+def passive_wave1_tpeaks(drive_v, length_cm=0.2, dx_cm=0.04, dt=0.01, a_um=5.0, gm=0.6773):
+    a = a_um * 1e-4
+    ri = 35.4 / (np.pi * a * a)
+    cml = 2.0 * np.pi * a
+    D = 1000.0 / (ri * cml)
+    r = D * dt / (dx_cm ** 2)
+    N = int(round(length_cm / dx_cm)) + 1
+    nsteps = int(round(14.0 / dt))
+    v = np.zeros(N)
+    hist = np.empty((nsteps + 1, N))
+    v[0] = drive_v[0]
+    hist[0] = -(v + 70.0)
+    for k in range(nsteps):
+        vg = np.concatenate(([v[1]], v, [v[-2]]))
+        lap = vg[:-2] - 2.0 * v + vg[2:]
+        v = v + r * lap - dt * gm * v
+        v[0] = drive_v[k + 1]
+        hist[k + 1] = -(v + 70.0)
+    tps = []
+    for j in range(N):
+        y = hist[:, j]
+        i = int(np.argmax(y))
+        if 0 < i < nsteps:
+            den = y[i - 1] - 2.0 * y[i] + y[i + 1]
+            delta = 0.5 * (y[i - 1] - y[i + 1]) / den if den < -1e-15 else 0.0
+            tps.append((i + delta) * dt)
+        else:
+            tps.append(i * dt)
+    return tps
+
+r2_lec = [l for l in lines if l.startswith("r2 lecturer passive peakVel=")][0]
+tp_fpc = [float(x) for x in r2_lec.split("tpeaks")[1].split("vsegs")[0].split()]
+tp_py = passive_wave1_tpeaks(drive, 0.2)
+tp_diff = max(abs(a - b) for a, b in zip(tp_fpc, tp_py))
+check(
+    "APP lecturer passive wave-1 parabolic t_peak",
+    tp_diff <= 0.005,
+    f"max diff {tp_diff:.5f} ms (tol 0.005)",
+)
+pvel_lec_fpc = number(r"peakVel=([\d.]+)", r2_lec)
+pvel_lec_py = 10.0 * (0.16 - 0.04) / (tp_py[4] - tp_py[1])
+check(
+    "APP lecturer passive peakVel (25%-75%)",
+    abs(pvel_lec_fpc - pvel_lec_py) <= 0.02,
+    f"FPC {pvel_lec_fpc:.3f} m/s, Python {pvel_lec_py:.3f} m/s (tol 0.02)",
+)
+
 print(f"\n{len(FAILURES)} failure(s)")
 sys.exit(len(FAILURES))

@@ -49,3 +49,7 @@ pulse train x3: frames=2251 vel=12.037 last frame Vm(mid)=-73.19
 lecturer passive APG drive scheme 0: r=0.0441 lambda(mm)=1.021 peaks 35.3 -9.5 -32.7 -45.0 -50.4 -51.9
 lecturer passive APG drive scheme 1: r=0.0441 lambda(mm)=1.021 peaks 35.3 -9.6 -32.8 -45.0 -50.5 -51.9
 lecturer active APG drive CN dx=0.1mm (r>0.5): vel=1.947 peakEnd=37.03
+r2 squid active peakVel=12.037 tp15=2.0545 tp45=4.5469
+r2 squid pulse x3 peakVel=12.037 tp15=2.0545 tp45=4.5469 firstPk15=33.03 maxPk15=33.40
+r2 lecturer passive peakVel=1.236 tpeaks 3.1358 3.4548 3.7616 4.1199 4.4253 4.5363 vsegs 1.254 1.303 1.117 1.310 3.605
+r2 lecturer passive L6mm peakVel=1.536 vsegs0_4 1.264 1.422 1.472 1.490 1.502

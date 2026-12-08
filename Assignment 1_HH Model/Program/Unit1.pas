@@ -1,7 +1,7 @@
 unit Unit1;
 
 {
-  Unit1.pas - Main form of the Hodgkin-Huxley neuron simulator (UI v4.4).
+  Unit1.pas - Main form of the Hodgkin-Huxley neuron simulator (UI v4.5).
 
   Course : Biocybernetics (EB234701), Class Q - Assignment 1
   Author : Jeremia Christ Immanuel Manalu (5023231017)
@@ -224,6 +224,7 @@ type
     serSnap7: TFastLineSeries;
     serSnap8: TFastLineSeries;
     serLiveProfile: TFastLineSeries;
+    serPeakEnv: TFastLineSeries;
     pnlAPPView: TPanel;
     pnlAPPViewTools: TPanel;
     rgAPPView: TRadioGroup;
@@ -2219,6 +2220,11 @@ begin
     for LK := 0 to FCable.NNodes - 1 do
       LSeries.AddXY(FCable.X[LK] * C_MM_PER_CM, FCable.Vm[LFrame][LK]);
   end;
+  // peak amplitude envelope Vpeak(x) across all nodes (mV vs x, ISS-120)
+  serPeakEnv.Title := 'peak envelope Vpeak(x)';
+  serPeakEnv.LinePen.Style := psDash;
+  for LK := 0 to FCable.NNodes - 1 do
+    serPeakEnv.AddXY(FCable.X[LK] * C_MM_PER_CM, FCable.PeakVm[LK]);
   FinishChart(chtAPPSpace);
 end;
 
@@ -2226,6 +2232,8 @@ procedure TForm1.ReportCable(const AParams: TCableParams);
 var
   LLines: TStrings;
   LIdx, LNode, LPrev: Integer;
+  LAmp0, LAmpEnd, LAmpNode, LVSeg: Double;
+  LVSegText: string;
 begin
   LLines := memAPP.Lines;
   LLines.BeginUpdate;
@@ -2257,10 +2265,19 @@ begin
         [FloatText(FCable.R, 4)]));
     LLines.Add(Format('Passive length constant lambda = %s mm',
       [FloatText(FCable.LambdaCm * C_MM_PER_CM, 4)]));
-    LLines.Add(Format('Conduction velocity (25%%-75%% of length) = %s m/s',
+    LLines.Add(Format('Velocity (0 mV crossing, 25%%-75%%) = %s m/s',
       [FloatText(FCable.VelocityMs, 3)]));
+    LLines.Add(Format('Velocity (dx/dt_peak, 25%%-75%%)    = %s m/s',
+      [FloatText(FCable.PeakVelocityMs, 3)]));
+    LAmp0 := FCable.FirstPeakVm[0] - V_REST_ABS;
+    LAmpEnd := FCable.FirstPeakVm[FCable.NNodes - 1] - V_REST_ABS;
+    if LAmp0 > 1.0E-6 then
+      LLines.Add(Format('First-wave peak: %s -> %s mV (amp %s%% of x=0)',
+        [FloatText(FCable.FirstPeakVm[0], 2),
+        FloatText(FCable.FirstPeakVm[FCable.NNodes - 1], 2),
+        FloatText(100.0 * LAmpEnd / LAmp0, 1)]));
     LLines.Add('');
-    LLines.Add('   x(mm)   peak Vm(mV)   t(Vm=0 mV)(ms)');
+    LLines.Add('  x(mm)  peakVm(mV)  amp(mV)  t_peak(ms)  v_seg(m/s)   t0(ms)');
     { Up to 11 evenly spaced nodes; a short cable (for example the 6 nodes
       of the lecturer preset) has fewer, so a node already listed is skipped }
     LPrev := -1;
@@ -2269,10 +2286,22 @@ begin
       LNode := Round(LIdx * (FCable.NNodes - 1) / 10);
       if LNode = LPrev then
         Continue;
+      LAmpNode := FCable.FirstPeakVm[LNode] - V_REST_ABS;
+      if LPrev < 0 then
+        LVSegText := '-'
+      else
+      begin
+        LVSeg := SegmentPeakVelocityMs(FCable, LPrev, LNode);
+        LVSegText := FloatText(LVSeg, 3);
+      end;
       LPrev := LNode;
-      LLines.Add(Format('%7s   %10s   %12s',
+      LLines.Add(Format('%7s  %10s  %7s  %10s  %10s  %7s',
         [FloatText(FCable.X[LNode] * C_MM_PER_CM, 2),
-        FloatText(FCable.PeakVm[LNode], 2), FloatText(FCable.TCross[LNode], 3)]));
+        FloatText(FCable.FirstPeakVm[LNode], 2),
+        FloatText(LAmpNode, 2),
+        FloatText(FCable.TPeak[LNode], 3),
+        LVSegText,
+        FloatText(FCable.TCross[LNode], 3)]));
     end;
   finally
     LLines.EndUpdate;

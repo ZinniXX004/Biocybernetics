@@ -160,13 +160,16 @@ type
     T: TDoubleArray;           // saved frame times (ms)
     Vm: array of TDoubleArray; // Vm[frame][node] (mV, absolute)
     PeakVm: TDoubleArray;      // maximum Vm reached at each node (mV)
+    FirstPeakVm: TDoubleArray; // peak Vm of the first wave per node (mV)
+    TPeak: TDoubleArray;       // parabolic peak time of the first wave (ms)
     TCross: TDoubleArray;      // first upward 0 mV crossing per node (ms)
     RiPerLen: Double;          // ri (ohm/cm)
     CmPerLen: Double;          // cm (uF/cm)
     D: Double;                 // 1/((ri+ro).cm) (cm2/ms)
     R: Double;                 // diffusion number D.k/h^2 (-)
     LambdaCm: Double;          // passive length constant for GmPassive (cm)
-    VelocityMs: Double;        // conduction velocity (m/s), NaN if none
+    VelocityMs: Double;        // crossing velocity (m/s, 0 mV), NaN if none
+    PeakVelocityMs: Double;    // peak-arrival velocity (m/s, 25%-75%), NaN if none
   end;
 
 { Membrane model }
@@ -213,6 +216,8 @@ procedure SteadyFiring(const P: THHParams; const J, Dt, TEnd,
 
 { Action potential propagation }
 function DefaultCableParams: TCableParams;
+function SegmentPeakVelocityMs(const R: TCableResult;
+  const J1, J2: Integer): Double;
 procedure SimulateCable(const HP: THHParams; const CP: TCableParams;
   out R: TCableResult);
 
@@ -780,13 +785,36 @@ begin
   SetLength(Result.DriveV, 0);
 end;
 
+function SegmentPeakVelocityMs(const R: TCableResult;
+  const J1, J2: Integer): Double;
+var
+  Dx, Dt: Double;
+begin
+  // Local propagation speed v = dx / dt_peak in m/s (1 cm/ms = 10 m/s)
+  Result := NaN;
+  if (J1 < 0) or (J2 <= J1) or (J2 >= R.NNodes) then
+    Exit;
+  if (Length(R.X) <= J2) or (Length(R.TPeak) <= J2) then
+    Exit;
+  if IsNan(R.TPeak[J1]) or IsNan(R.TPeak[J2]) then
+    Exit;
+  Dx := R.X[J2] - R.X[J1];
+  Dt := R.TPeak[J2] - R.TPeak[J1];
+  if (Dx > 0.0) and (Dt > 0.0) then
+    Result := 10.0 * Dx / Dt;
+end;
+
 procedure SimulateCable(const HP: THHParams; const CP: TCableParams;
   out R: TCableResult);
+const
+  PEAK_MIN_DEPOL = 0.05;  // minimum depolarization above rest (mV) to track TPeak
 var
   A, Phi, T, Lap, Jin, JNa, JK, JL, Jion, VmNow, InvH2, Src: Double;
-  V, VNew, Mg, Hg, Ng, VmPrev: TDoubleArray;
+  PeakDen, PeakDelta: Double;
+  V, VNew, Mg, Hg, Ng, VmPrev, PeakPrev, PeakNext: TDoubleArray;
   TriA, TriB, TriC, TriD, TriCp, TriDp: TDoubleArray;
-  Stimulated: array of Boolean;
+  PeakStep: array of Integer;
+  Stimulated, PeakLocked: array of Boolean;
   J, K, NSteps, NFrames, Frame, I1, I2: Integer;
   S: THHState;
   Rt: THHRates;
@@ -873,6 +901,7 @@ begin
   else
     R.LambdaCm := NaN;
   R.VelocityMs := NaN;
+  R.PeakVelocityMs := NaN;
   R.NNodes := Round(CP.LengthCm / CP.DxCm) + 1;
   // the explicit scheme needs r <= 1/2 (von Neumann); Crank-Nicolson is
   // unconditionally stable for the diffusion term
@@ -893,8 +922,14 @@ begin
   SetLength(Hg, R.NNodes);
   SetLength(Ng, R.NNodes);
   SetLength(VmPrev, R.NNodes);
+  SetLength(PeakPrev, R.NNodes);
+  SetLength(PeakNext, R.NNodes);
+  SetLength(PeakStep, R.NNodes);
   SetLength(Stimulated, R.NNodes);
+  SetLength(PeakLocked, R.NNodes);
   SetLength(R.PeakVm, R.NNodes);
+  SetLength(R.FirstPeakVm, R.NNodes);
+  SetLength(R.TPeak, R.NNodes);
   SetLength(TriA, R.NNodes);
   SetLength(TriB, R.NNodes);
   SetLength(TriC, R.NNodes);
@@ -909,7 +944,13 @@ begin
     Hg[J] := S.H;
     Ng[J] := S.N;
     VmPrev[J] := AbsoluteVm(0.0);
+    PeakPrev[J] := VmPrev[J];
+    PeakNext[J] := NaN;
+    PeakStep[J] := -1;
+    PeakLocked[J] := False;
     R.PeakVm[J] := VmPrev[J];
+    R.FirstPeakVm[J] := VmPrev[J];
+    R.TPeak[J] := NaN;
     R.TCross[J] := NaN;
     Stimulated[J] := R.X[J] <= CP.StimLengthCm + 1.0E-9;
   end;
@@ -918,6 +959,9 @@ begin
     V[0] := CP.DriveV[0];
     VmPrev[0] := AbsoluteVm(V[0]);
     R.PeakVm[0] := VmPrev[0];
+    R.FirstPeakVm[0] := VmPrev[0];
+    if VmPrev[0] > V_REST_ABS + PEAK_MIN_DEPOL then
+      PeakStep[0] := 0;
   end;
 
   // Crank-Nicolson matrix (constant): (1 + r) on the diagonal, -r/2 beside
@@ -1010,6 +1054,26 @@ begin
       VmNow := AbsoluteVm(V[J]);
       if VmNow > R.PeakVm[J] then
         R.PeakVm[J] := VmNow;
+      if not PeakLocked[J] then
+      begin
+        if VmNow > R.FirstPeakVm[J] then
+        begin
+          R.FirstPeakVm[J] := VmNow;
+          PeakStep[J] := K + 1;
+          PeakPrev[J] := VmPrev[J];
+          PeakNext[J] := NaN;
+        end
+        else
+        begin
+          if (PeakStep[J] >= 0) and (K = PeakStep[J]) then
+            PeakNext[J] := VmNow;
+          // lock the first wave after it drops halfway back toward rest so a
+          // taller second wave (supernormal phase) cannot alias TPeak
+          if (R.FirstPeakVm[J] > V_REST_ABS + PEAK_MIN_DEPOL) and
+             (VmNow < V_REST_ABS + 0.5 * (R.FirstPeakVm[J] - V_REST_ABS)) then
+            PeakLocked[J] := True;
+        end;
+      end;
       if IsNan(R.TCross[J]) and (VmPrev[J] < SPIKE_LEVEL) and
          (VmNow >= SPIKE_LEVEL) then
         // linear interpolation of the crossing instant
@@ -1032,6 +1096,29 @@ begin
   end;
   R.NSaved := Frame;
 
+  // three-point parabolic refinement of the first-wave peak time per node
+  for J := 0 to R.NNodes - 1 do
+  begin
+    if (PeakStep[J] < 0) or (R.FirstPeakVm[J] <= V_REST_ABS + PEAK_MIN_DEPOL) then
+      R.TPeak[J] := NaN
+    else if (PeakStep[J] >= 1) and (PeakStep[J] < NSteps) and
+            (not IsNan(PeakNext[J])) then
+    begin
+      PeakDen := PeakPrev[J] - 2.0 * R.FirstPeakVm[J] + PeakNext[J];
+      if PeakDen < -1.0E-15 then
+      begin
+        PeakDelta := 0.5 * (PeakPrev[J] - PeakNext[J]) / PeakDen;
+        if PeakDelta < -0.5 then PeakDelta := -0.5
+        else if PeakDelta > 0.5 then PeakDelta := 0.5;
+        R.TPeak[J] := (PeakStep[J] + PeakDelta) * CP.Dt;
+      end
+      else
+        R.TPeak[J] := PeakStep[J] * CP.Dt;
+    end
+    else
+      R.TPeak[J] := PeakStep[J] * CP.Dt;
+  end;
+
   // conduction velocity between 25 % and 75 % of the axon length
   I1 := Round(0.25 * (R.NNodes - 1));
   I2 := Round(0.75 * (R.NNodes - 1));
@@ -1039,6 +1126,7 @@ begin
      (R.TCross[I2] > R.TCross[I1]) then
     // 1 cm/ms = 10 m/s
     R.VelocityMs := 10.0 * (R.X[I2] - R.X[I1]) / (R.TCross[I2] - R.TCross[I1]);
+  R.PeakVelocityMs := SegmentPeakVelocityMs(R, I1, I2);
 end;
 
 end.

@@ -2598,7 +2598,7 @@ object Form1: TForm1
             Title.Font.Name = 'Segoe UI'
             Title.Font.Style = [fsBold]
             Title.Text.Strings = (
-              'Vm(x) spatial profile')
+              'Vm(x) spatial profile and peak envelope')
             OnScroll = ChartZoomed
             OnUndoZoom = ChartUnzoomed
             OnZoom = ChartZoomed
@@ -2716,6 +2716,17 @@ object Form1: TForm1
               Tag = 1
               SeriesColor = clBlack
               Title = 'time slider'
+              LinePen.Width = 3
+              XValues.Name = 'X'
+              XValues.Order = loAscending
+              YValues.Name = 'Y'
+              YValues.Order = loNone
+            end
+            object serPeakEnv: TFastLineSeries
+              Tag = 1
+              SeriesColor = 24277
+              Title = 'peak envelope Vpeak(x)'
+              LinePen.Color = 24277
               LinePen.Width = 3
               XValues.Name = 'X'
               XValues.Order = loAscending

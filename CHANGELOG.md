@@ -6,6 +6,60 @@ assignment. Issue identifiers (`ISS-xxx`) refer to [ISSUES.md](ISSUES.md).
 
 ## [Unreleased]
 
+### 2026-12-09 - Assignment 1: authentic Delphi 13 CE screenshots, Section R.1, and Demo Handout PDF (ISS-124)
+
+#### Added
+
+- `Assignment 1_HH Model/Report/source/fig/`: twelve authentic live Delphi 13 CE
+  (`UI v4.5`) GUI screenshots (`fig2_r2_gui_tab1_v45.png`,
+  `fig2_r2_gui_figviewer.png`, `fig2_r2_gui_tab5_squid.png`,
+  `fig2_r2_gui_tab5_lecturer.png`, `fig2_r2_gui_passive_6mm.png`,
+  `fig2_r2_gui_active_2mm_cn.png`, `fig2_r2_gui_pulse_block_8ms.png`,
+  `fig2_r2_gui_pulse_10ms.png`, `fig2_r2_gui_ri_141.png`,
+  `fig2_r2_gui_temp_18_5.png`, `fig2_r2_gui_ftcs_refused.png`, and
+  `fig2_r2_gui_cn_h05.png`) captured directly from rebuilt
+  `Program/Win32/Debug/Project1.exe` (`2026-12-09 00:18:35`, `21,390,665 B`)
+  via Win32 `PrintWindow` (`PW_RENDERFULLCONTENT = 2`, per-monitor DPI-aware,
+  non-focus-stealing, `PostMessageW`, clean `WM_CLOSE` exit `rc = 0` on every
+  instance, `0` remaining processes), all visually inspected (ISS-124).
+- `Assignment 1_HH Model/Report/source/revisions/round2/rev2b_patch_gui_screenshots.py`:
+  in-place OOXML patcher reading from `Claude outputs/a1_r2b_backup/`,
+  replacing the four Python matplotlib plots (`Figures 2.11` to `2.14`) and two
+  older v4.3 Tab 5 captures (`Figures 2.7` and `2.10`) with authentic framed
+  Delphi 13 CE captures, asserting SHA-256 identity of all 285 untouched
+  pre-`REVISION` body nodes, purging the six obsolete `word/media/image*.png`
+  payloads, appending the `ISS-124` row to `Table R.1`, and adding `Section R.1`
+  with explicit `11 pt` Times New Roman `Table R.2` and `Figures R.1` and `R.2`
+  (ISS-124).
+
+#### Changed
+
+- `Assignment 1_HH Model/Report/5023231017_Jeremia Christ Immanuel Manalu_Assignment 1_HH Model.docx`
+  (`3,467,341 B`, MD5 `DD7B004514B0955794DED99D8542C282`, patched in place from
+  backed-up manual Word save `5A4A9CECC1B2C2E30484AABE9C4C3441`): preserved all
+  manual edits and the blank top-right cover attendance box (`word/header1.xml`),
+  kept the `REVISION` heading, documented the design-time TeeChart legend-string
+  behaviour on Tab 5 transparently in `Section R.1`, and passed all OOXML checks
+  (`0` duplicate `[Content_Types].xml`, `0` em/en dashes, unique `wp:docPr` IDs).
+  Validated and exported `Report/*.pdf` (`4,194,295 B`, MD5
+  `52057AC12AAA79F58BD8937E27D1612A`) via Microsoft Word 16.0 COM
+  `OpenNoRepairDialog` (`74` pages, `67` tables, `26` inline shapes, `546`
+  `OMath` objects, zero repair warnings, zero leaked `WINWORD.EXE` processes).
+  Visually inspected cover page 1, pages 52, 55, 57, 60, 63, 66, and 71 to 74
+  with `pdftoppm` (ISS-124).
+- Rebuilt local gitignored root `A1 HH Model Demo Handout.pdf` (`229,942 B`,
+  MD5 `BF61CBBF3590EC1A2765C226B1A136AD`, `5` balanced pages exported via Word
+  COM, old 7-page v4.3 PDF backed up in `Claude outputs/a1_r2b_backup/`):
+  pre-demo checklist, core and round-2 equations, 12-step live demo script,
+  37-routine code map with live-verified `.pas` line numbers, verified numerical
+  tables, anticipated Q and A, and `Section R.1` screenshot index (`0` literal
+  backticks, `0` em/en dashes, all 5 pages visually inspected) (ISS-124).
+- Marked `ISS-121` and `ISS-123` fully `Resolved` in `ISSUES.md`, added
+  `ISS-124`, and updated `Assignment 1_HH Model/README.md`,
+  `Report/source/revisions/round2/README.md`, and
+  `.agents/handover/status/A1_status.md`. `Program/HHModel.pas`, `Unit1.pas`,
+  and `Unit1.dfm` were not modified after the `2026-12-09 00:18:35` build.
+
 ### 2026-12-08 - Assignment 4: blank cover attendance box, Delphi 13 CE screenshots, and Demo Handout PDF (ISS-157, ISS-158)
 
 #### Added

@@ -63,4 +63,24 @@ begin
   end;
   CP.Mode := cmActiveHH; CP.Scheme := csCrankNicolson; CP.DxCm := 0.01; SimulateCable(P, CP, CR);
   Writeln('lecturer active APG drive CN dx=0.1mm (r>0.5): vel=', CR.VelocityMs:0:3, ' peakEnd=', CR.PeakVm[CR.NNodes - 1]:0:2);
+  { round 2 (ISS-120): first-wave parabolic peak time and peak-arrival velocity }
+  P := DefaultHHParams;
+  CP := DefaultCableParams; SimulateCable(P, CP, CR);
+  Writeln('r2 squid active peakVel=', CR.PeakVelocityMs:0:3, ' tp15=', CR.TPeak[15]:0:4, ' tp45=', CR.TPeak[45]:0:4);
+  CP.PulseCount := 3; CP.PulseInterval := 15; CP.TEnd := 45; SimulateCable(P, CP, CR);
+  Writeln('r2 squid pulse x3 peakVel=', CR.PeakVelocityMs:0:3, ' tp15=', CR.TPeak[15]:0:4, ' tp45=', CR.TPeak[45]:0:4, ' firstPk15=', CR.FirstPeakVm[15]:0:2, ' maxPk15=', CR.PeakVm[15]:0:2);
+  St := DefaultStimulus; St.Kind := skStep; St.JLevel := -10; St.TOn := 1; St.TOff := 61;
+  SimulateAPG(P, St, 0.01, 60, imCoupledRK4, R);
+  CP := DefaultCableParams; CP.RadiusUm := 5; CP.LengthCm := 0.2; CP.DxCm := 0.04; CP.Dt := 0.01; CP.TEnd := 60;
+  CP.Mode := cmPassive; CP.Drive := cdVoltageTrace; CP.DriveV := Copy(R.V); CP.Scheme := csExplicitFTCS;
+  SimulateCable(P, CP, CR);
+  Write('r2 lecturer passive peakVel=', CR.PeakVelocityMs:0:3, ' tpeaks');
+  for I := 0 to CR.NNodes - 1 do Write(' ', CR.TPeak[I]:0:4);
+  Write(' vsegs');
+  for I := 0 to CR.NNodes - 2 do Write(' ', SegmentPeakVelocityMs(CR, I, I + 1):0:3);
+  Writeln;
+  CP.LengthCm := 0.6; CP.TEnd := 20; SimulateCable(P, CP, CR);
+  Write('r2 lecturer passive L6mm peakVel=', CR.PeakVelocityMs:0:3, ' vsegs0_4');
+  for I := 0 to 4 do Write(' ', SegmentPeakVelocityMs(CR, I, I + 1):0:3);
+  Writeln;
 end.
