@@ -1,7 +1,7 @@
 unit Unit1;
 
 {
-  Unit1.pas - Main form of the Hodgkin-Huxley neuron simulator (UI v4.5).
+  Unit1.pas - Main form of the Hodgkin-Huxley neuron simulator (UI v4.6).
 
   Course : Biocybernetics (EB234701), Class Q - Assignment 1
   Author : Jeremia Christ Immanuel Manalu (5023231017)
@@ -14,7 +14,10 @@ unit Unit1;
     5. APP (Cable)          : action potential propagation, Problem 3; the
                               axon is excited by current pulses or by the
                               APG waveform of tab 1 imposed at x = 0
-    6. Model and Equations  : HH constants shared by all tabs and the six
+    6. APP Delay / dx       : multi-dx inter-node delay dt(x), cumulative delay
+                              dt(dx), segment velocity v_seg(x), and dx
+                              sensitivity table (auto-populated by tab 5)
+    7. Model and Equations  : HH constants shared by all tabs and the six
                               mathematical sheets (Problem 2 = sheet 5)
 
   Mathematical sheets
@@ -70,6 +73,8 @@ uses
 const
   { recording sites (and Vm(x) snapshots) designed on the form in tab 5 }
   C_MAX_SITES = 8;
+  { maximum simultaneous dx comparison curves designed in tab 6 }
+  C_MAX_DX_SWEEP = 6;
 
 type
   { Visual role of a flat (TPanel-based) button }
@@ -79,6 +84,20 @@ type
   { Layers of a 3D space-time view: the surface is cached, the overlay
     (time-slider profile and caption) is redrawn on every frame }
   TSpaceLayer = (slSurface, slOverlay);
+
+  { Cached result of one spatial step dx inside the Tab 6 multi-dx sweep }
+  TDxSweepItem = record
+    DxMm: Double;
+    Stable: Boolean;
+    R: Double;
+    NNodes: Integer;
+    PeakVelMs: Double;
+    VEndMs: Double;
+    DtEndMs: Double;
+    DtTotMs: Double;
+    IsActive: Boolean;
+    Curves: TCableDelayCurves;
+  end;
 
   TForm1 = class(TForm)
     pnlChartTools: TPanel;
@@ -98,6 +117,7 @@ type
     tsRefractory: TTabSheet;
     tsISI: TTabSheet;
     tsAPP: TTabSheet;
+    tsAPPDelay: TTabSheet;
     tsModel: TTabSheet;
     pnlAPGLeft: TPanel;
     rgProtocol: TRadioGroup;
@@ -188,6 +208,8 @@ type
     pnlAPPPresets: TPanel;
     btnPresetSquid: TPanel;
     btnPresetLecturer: TPanel;
+    pnlAPPOptions: TPanel;
+    chkAutoDxSweep: TCheckBox;
     vleAPP: TValueListEditor;
     pnlAPPButtons: TPanel;
     btnRunAPP: TPanel;
@@ -233,6 +255,37 @@ type
     lblPitch: TLabel;
     tbPitch: TTrackBar;
     pbSpaceTime: TPaintBox;
+    pnlDelayTop: TPanel;
+    btnRunDelay: TPanel;
+    btnExportDelay: TPanel;
+    btnClearDelay: TPanel;
+    btnTheoryDelay: TPanel;
+    lblDelayInfo: TLabel;
+    gpDelay: TGridPanel;
+    chtDelaySeg: TChart;
+    serDelaySeg1: TLineSeries;
+    serDelaySeg2: TLineSeries;
+    serDelaySeg3: TLineSeries;
+    serDelaySeg4: TLineSeries;
+    serDelaySeg5: TLineSeries;
+    serDelaySeg6: TLineSeries;
+    chtDelayCum: TChart;
+    serDelayCum1: TLineSeries;
+    serDelayCum2: TLineSeries;
+    serDelayCum3: TLineSeries;
+    serDelayCum4: TLineSeries;
+    serDelayCum5: TLineSeries;
+    serDelayCum6: TLineSeries;
+    chtDelayVel: TChart;
+    serDelayVel1: TLineSeries;
+    serDelayVel2: TLineSeries;
+    serDelayVel3: TLineSeries;
+    serDelayVel4: TLineSeries;
+    serDelayVel5: TLineSeries;
+    serDelayVel6: TLineSeries;
+    pnlDelaySummary: TPanel;
+    lblDelaySummary: TLabel;
+    memDelaySummary: TMemo;
     pnlModelLeft: TPanel;
     vleModel: TValueListEditor;
     pnlModelButtons: TPanel;
@@ -291,6 +344,8 @@ type
     procedure btnClearRefClick(Sender: TObject);
     procedure btnClearISIClick(Sender: TObject);
     procedure btnClearAPPClick(Sender: TObject);
+    procedure btnExportDelayClick(Sender: TObject);
+    procedure btnClearDelayClick(Sender: TObject);
     { chart events, assigned to every chart in Unit1.dfm }
     procedure ChartMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     procedure ChartDblClick(Sender: TObject);
@@ -323,6 +378,10 @@ type
     FTraceSeries: array[0..2] of TFastLineSeries;
     FSiteSeries: array[0..C_MAX_SITES - 1] of TFastLineSeries;
     FSnapSeries: array[0..C_MAX_SITES - 1] of TFastLineSeries;
+    FDelaySegSeries: array[0..C_MAX_DX_SWEEP - 1] of TLineSeries;
+    FDelayCumSeries: array[0..C_MAX_DX_SWEEP - 1] of TLineSeries;
+    FDelayVelSeries: array[0..C_MAX_DX_SWEEP - 1] of TLineSeries;
+    FDelaySweep: array of TDxSweepItem;
     FLogFile: string;
     FLastErrorText: string;
     FLastErrorTick: Cardinal;
@@ -365,6 +424,8 @@ type
     procedure RegisterChart(AChart: TChart; AGroup: Integer);
     procedure FinishChart(AChart: TChart);
     procedure ClearChart(AChart: TChart);
+    procedure ChartGetLegendText(Sender: TCustomAxisPanel;
+      LegendStyle: TLegendStyle; Index: Integer; var LegendText: string);
     { chart interaction }
     procedure SpaceTimeMouseMove(Sender: TObject; Shift: TShiftState;
       X, Y: Integer);
@@ -382,6 +443,9 @@ type
     function RefExampleInterval: Double;
     procedure PlotCable(ASites: Integer);
     procedure ReportCable(const AParams: TCableParams);
+    procedure RunAndPlotDelaySweep(const AParams: THHParams;
+      const ABaseCable: TCableParams);
+    procedure ClearDelayAnalysis;
     procedure UpdateAPPFrame;
     procedure StopPlay;
     procedure BuildHeatMap;
@@ -582,6 +646,8 @@ end;
 { Form life cycle }
 
 procedure TForm1.FormCreate(Sender: TObject);
+var
+  LIdx: Integer;
 begin
   FFmt := TFormatSettings.Create('en-US');
   FFmt.DecimalSeparator := '.';
@@ -630,6 +696,9 @@ begin
   RegisterChart(chtISITraces, C_GROUP_NONE);
   RegisterChart(chtAPPTime, C_GROUP_NONE);
   RegisterChart(chtAPPSpace, C_GROUP_NONE);
+  RegisterChart(chtDelaySeg, C_GROUP_NONE);
+  RegisterChart(chtDelayCum, C_GROUP_NONE);
+  RegisterChart(chtDelayVel, C_GROUP_NONE);
   // gaps (no AP at an interval or Jin level) are not bridged by a line
   serRefThr.TreatNulls := tnDontPaint;
   serRefPeak.TreatNulls := tnDontPaint;
@@ -660,6 +729,31 @@ begin
   FSnapSeries[5] := serSnap6;
   FSnapSeries[6] := serSnap7;
   FSnapSeries[7] := serSnap8;
+  FDelaySegSeries[0] := serDelaySeg1;
+  FDelaySegSeries[1] := serDelaySeg2;
+  FDelaySegSeries[2] := serDelaySeg3;
+  FDelaySegSeries[3] := serDelaySeg4;
+  FDelaySegSeries[4] := serDelaySeg5;
+  FDelaySegSeries[5] := serDelaySeg6;
+  FDelayCumSeries[0] := serDelayCum1;
+  FDelayCumSeries[1] := serDelayCum2;
+  FDelayCumSeries[2] := serDelayCum3;
+  FDelayCumSeries[3] := serDelayCum4;
+  FDelayCumSeries[4] := serDelayCum5;
+  FDelayCumSeries[5] := serDelayCum6;
+  FDelayVelSeries[0] := serDelayVel1;
+  FDelayVelSeries[1] := serDelayVel2;
+  FDelayVelSeries[2] := serDelayVel3;
+  FDelayVelSeries[3] := serDelayVel4;
+  FDelayVelSeries[4] := serDelayVel5;
+  FDelayVelSeries[5] := serDelayVel6;
+  SetLength(FDelaySweep, 0);
+  for LIdx := 0 to C_MAX_DX_SWEEP - 1 do
+  begin
+    FDelaySegSeries[LIdx].TreatNulls := tnDontPaint;
+    FDelayCumSeries[LIdx].TreatNulls := tnDontPaint;
+    FDelayVelSeries[LIdx].TreatNulls := tnDontPaint;
+  end;
 
   pbSpaceTime.OnMouseMove := SpaceTimeMouseMove;
   rgAPPViewClick(nil);
@@ -716,7 +810,8 @@ begin
       btnRunRefClick(nil)
     else if PageControl1.ActivePage = tsISI then
       btnRunISIClick(nil)
-    else if PageControl1.ActivePage = tsAPP then
+    else if (PageControl1.ActivePage = tsAPP) or
+            (PageControl1.ActivePage = tsAPPDelay) then
       btnRunAPPClick(nil);
     Key := 0;
   end
@@ -764,6 +859,10 @@ begin
   StyleFlatButton(btnRunAPP, bkPrimary);
   StyleFlatButton(btnExportAPP, bkSecondary);
   StyleFlatButton(btnPlay, bkSuccess);
+  StyleFlatButton(btnRunDelay, bkPrimary);
+  StyleFlatButton(btnExportDelay, bkSecondary);
+  StyleFlatButton(btnClearDelay, bkSecondary);
+  StyleFlatButton(btnTheoryDelay, bkInfo);
   StyleFlatButton(btnResetModel, bkSecondary);
   StyleFlatButton(btnPresetSquid, bkSecondary);
   StyleFlatButton(btnClearAPG, bkSecondary);
@@ -1064,6 +1163,7 @@ begin
   FCharts[LCount] := AChart;
   AChart.Tag := AGroup;
   AChart.Zoom.Pen.Color := C_BLUE;
+  AChart.OnGetLegendText := ChartGetLegendText;
 end;
 
 procedure TForm1.FinishChart(AChart: TChart);
@@ -1071,7 +1171,10 @@ var
   LIdx, LShown, LWidth: Integer;
   LSeries: TChartSeries;
   LTitle: string;
+  LIsDelayChart: Boolean;
 begin
+  LIsDelayChart := (AChart = chtDelaySeg) or (AChart = chtDelayCum) or
+    (AChart = chtDelayVel);
   // adaptive line width: thicker for few series, thinner for many
   LShown := 0;
   for LIdx := 0 to AChart.SeriesCount - 1 do
@@ -1082,7 +1185,7 @@ begin
     LSeries := AChart.Series[LIdx];
     if LSeries.Tag = C_TAG_EMPH then
       LWidth := C_WIDTH_EMPH
-    else if LShown <= C_FEW_SERIES then
+    else if LIsDelayChart or (LShown <= C_FEW_SERIES) then
       LWidth := C_WIDTH_FEW
     else
       LWidth := C_WIDTH_MANY;
@@ -1091,18 +1194,21 @@ begin
     else if LSeries is TLineSeries then
       TLineSeries(LSeries).LinePen.Width := LWidth;
   end;
-  // Re-assign every title. TeeChart refreshes the legend text of a series
-  // when its title changes (the time-slider entry always updated), while
-  // series created by a new run could keep the legend text of the run
-  // before (ISS-028).
+  // Refresh Title and LegendTitle so ChartGetLegendText supplies current labels
+  // without clearing Legend.Items (clearing Legend.Items after first paint
+  // suppresses subsequent legend rendering in TeeChart Standard, ISS-028, ISS-125).
   for LIdx := 0 to AChart.SeriesCount - 1 do
   begin
     LTitle := AChart.Series[LIdx].Title;
+    AChart.Series[LIdx].LegendTitle := LTitle;
     AChart.Series[LIdx].Title := LTitle + ' ';
     AChart.Series[LIdx].Title := LTitle;
   end;
   AChart.Legend.Visible := False;
-  AChart.Legend.Visible := LShown > 1;
+  if LIsDelayChart then
+    AChart.Legend.Visible := LShown >= 1
+  else
+    AChart.Legend.Visible := LShown > 1;
   ResetChart(AChart);
   AChart.Invalidate;
 end;
@@ -1115,6 +1221,32 @@ begin
   // program; clearing removes their points only (see also ISS-020)
   for LIdx := 0 to AChart.SeriesCount - 1 do
     AChart.Series[LIdx].Clear;
+end;
+
+procedure TForm1.ChartGetLegendText(Sender: TCustomAxisPanel;
+  LegendStyle: TLegendStyle; Index: Integer; var LegendText: string);
+var
+  LChart: TChart;
+  LIdx, LPos: Integer;
+begin
+  // Guard against TeeChart Standard retaining design-time legend strings when
+  // series titles change dynamically across cable presets (ISS-028, ISS-125).
+  if not (Sender is TChart) then
+    Exit;
+  LChart := TChart(Sender);
+  if not (LegendStyle in [lsAuto, lsSeries]) then
+    Exit;
+  LPos := 0;
+  for LIdx := 0 to LChart.SeriesCount - 1 do
+    if LChart.Series[LIdx].ShowInLegend and LChart.Series[LIdx].Legend.Visible then
+    begin
+      if LPos = Index then
+      begin
+        LegendText := LChart.Series[LIdx].Title;
+        Exit;
+      end;
+      Inc(LPos);
+    end;
 end;
 
 { Chart interaction: active target, read-out, zoom, synchronisation, export }
@@ -2168,11 +2300,21 @@ begin
     PlotCable(LSites);
     BuildHeatMap;
     ReportCable(LCable);
+    Screen.Cursor := crHourGlass;
+    try
+      RunAndPlotDelaySweep(LParams, LCable);
+    finally
+      Screen.Cursor := crDefault;
+    end;
     tbAPPTime.Max := Max(1, FCable.NSaved - 1);
     tbAPPTime.Position := 0;
     UpdateAPPFrame;
-    SetStatus(Format('APP finished: %d nodes, %d frames. Press Play or move ' +
-      'the time slider.', [FCable.NNodes, FCable.NSaved]));
+    if chkAutoDxSweep.Checked then
+      SetStatus(Format('APP finished: %d nodes, %d frames; Tab 6 updated with ' +
+        '%d dx curves.', [FCable.NNodes, FCable.NSaved, Length(FDelaySweep)]))
+    else
+      SetStatus(Format('APP finished: %d nodes, %d frames; Tab 6 updated ' +
+        '(active dx only).', [FCable.NNodes, FCable.NSaved]));
   except
     on E: Exception do
       ShowError(E.Message);
@@ -2193,8 +2335,10 @@ begin
   begin
     FSiteSeries[LIdx].Active := LIdx < ASites;
     FSiteSeries[LIdx].ShowInLegend := LIdx < ASites;
+    FSiteSeries[LIdx].Legend.Visible := LIdx < ASites;
     FSnapSeries[LIdx].Active := LIdx < ASites;
     FSnapSeries[LIdx].ShowInLegend := LIdx < ASites;
+    FSnapSeries[LIdx].Legend.Visible := LIdx < ASites;
   end;
   // Vm(t) at evenly spaced recording sites, coloured by position
   for LIdx := 0 to ASites - 1 do
@@ -2308,6 +2452,245 @@ begin
   end;
 end;
 
+procedure TForm1.ClearDelayAnalysis;
+var
+  LIdx: Integer;
+begin
+  SetLength(FDelaySweep, 0);
+  ClearChart(chtDelaySeg);
+  ClearChart(chtDelayCum);
+  ClearChart(chtDelayVel);
+  for LIdx := 0 to C_MAX_DX_SWEEP - 1 do
+  begin
+    FDelaySegSeries[LIdx].Active := False;
+    FDelaySegSeries[LIdx].ShowInLegend := False;
+    FDelaySegSeries[LIdx].Legend.Visible := False;
+    FDelayCumSeries[LIdx].Active := False;
+    FDelayCumSeries[LIdx].ShowInLegend := False;
+    FDelayCumSeries[LIdx].Legend.Visible := False;
+    FDelayVelSeries[LIdx].Active := False;
+    FDelayVelSeries[LIdx].ShowInLegend := False;
+    FDelayVelSeries[LIdx].Legend.Visible := False;
+  end;
+  memDelaySummary.Clear;
+  lblDelayInfo.Caption :=
+    'Multi-dx delay and conduction velocity overlay (auto-updated by Tab 5 ' +
+    'Run APP simulation or F5).';
+end;
+
+procedure TForm1.RunAndPlotDelaySweep(const AParams: THHParams;
+  const ABaseCable: TCableParams);
+const
+  C_DX_COLORS: array[0..C_MAX_DX_SWEEP - 1] of TColor = (
+    TColor(11694592), TColor(24277), TColor(7577088),
+    TColor(10975692), TColor(40934), TColor(3615007));
+var
+  LDxList: TDoubleArray;
+  LCp: TCableParams;
+  LRes: TCableResult;
+  LLenMm, LActiveDxMm, LKMaxActive: Double;
+  LIdx, LSlot, LJ, LPlotted: Integer;
+  LTitle, LModeStr, LSchemeStr, LStatusStr, LActiveMark: string;
+  LLines: TStrings;
+  LSep: string;
+begin
+  LLenMm := ABaseCable.LengthCm * C_MM_PER_CM;
+  LActiveDxMm := ABaseCable.DxCm * C_MM_PER_CM;
+  if chkAutoDxSweep.Checked then
+    LDxList := ChooseCableDxSweepMm(LLenMm, LActiveDxMm, ABaseCable.Scheme)
+  else
+  begin
+    SetLength(LDxList, 1);
+    LDxList[0] := LActiveDxMm;
+  end;
+  if Length(LDxList) = 0 then
+  begin
+    SetLength(LDxList, 1);
+    LDxList[0] := LActiveDxMm;
+  end;
+  if Length(LDxList) > C_MAX_DX_SWEEP then
+    SetLength(LDxList, C_MAX_DX_SWEEP);
+
+  SetLength(FDelaySweep, Length(LDxList));
+  for LIdx := 0 to High(LDxList) do
+  begin
+    FDelaySweep[LIdx].DxMm := LDxList[LIdx];
+    FDelaySweep[LIdx].IsActive := Abs(LDxList[LIdx] - LActiveDxMm) < 1.0E-4;
+    FDelaySweep[LIdx].PeakVelMs := NaN;
+    FDelaySweep[LIdx].VEndMs := NaN;
+    FDelaySweep[LIdx].DtEndMs := NaN;
+    FDelaySweep[LIdx].DtTotMs := NaN;
+
+    if FDelaySweep[LIdx].IsActive then
+      LRes := FCable
+    else
+    begin
+      LCp := ABaseCable;
+      LCp.DxCm := LDxList[LIdx] / C_MM_PER_CM;
+      // Only first-wave peak times and peaks are needed for comparison runs
+      LCp.SaveEvery := Max(1, Round(LCp.TEnd / LCp.Dt));
+      SimulateCable(AParams, LCp, LRes);
+    end;
+
+    FDelaySweep[LIdx].Stable := LRes.Stable;
+    FDelaySweep[LIdx].R := LRes.R;
+    FDelaySweep[LIdx].NNodes := LRes.NNodes;
+    if LRes.Stable then
+    begin
+      BuildCableDelayCurves(LRes, FDelaySweep[LIdx].Curves);
+      FDelaySweep[LIdx].PeakVelMs := LRes.PeakVelocityMs;
+      if FDelaySweep[LIdx].Curves.NSegments > 0 then
+      begin
+        LJ := FDelaySweep[LIdx].Curves.NSegments - 1;
+        FDelaySweep[LIdx].VEndMs := FDelaySweep[LIdx].Curves.VSegMs[LJ];
+        FDelaySweep[LIdx].DtEndMs := FDelaySweep[LIdx].Curves.DtSegMs[LJ];
+      end;
+      if FDelaySweep[LIdx].Curves.NNodes > 0 then
+        FDelaySweep[LIdx].DtTotMs :=
+          FDelaySweep[LIdx].Curves.DtCumMs[FDelaySweep[LIdx].Curves.NNodes - 1];
+    end;
+  end;
+
+  ClearChart(chtDelaySeg);
+  ClearChart(chtDelayCum);
+  ClearChart(chtDelayVel);
+  for LSlot := 0 to C_MAX_DX_SWEEP - 1 do
+  begin
+    FDelaySegSeries[LSlot].Active := False;
+    FDelaySegSeries[LSlot].ShowInLegend := False;
+    FDelaySegSeries[LSlot].Legend.Visible := False;
+    FDelayCumSeries[LSlot].Active := False;
+    FDelayCumSeries[LSlot].ShowInLegend := False;
+    FDelayCumSeries[LSlot].Legend.Visible := False;
+    FDelayVelSeries[LSlot].Active := False;
+    FDelayVelSeries[LSlot].ShowInLegend := False;
+    FDelayVelSeries[LSlot].Legend.Visible := False;
+  end;
+
+  LPlotted := 0;
+  for LIdx := 0 to High(FDelaySweep) do
+  begin
+    if (not FDelaySweep[LIdx].Stable) or (LPlotted >= C_MAX_DX_SWEEP) then
+      Continue;
+    LSlot := LPlotted;
+    Inc(LPlotted);
+    if FDelaySweep[LIdx].IsActive then
+      LTitle := Format('dx=%s mm*', [FloatText(FDelaySweep[LIdx].DxMm, 2)])
+    else
+      LTitle := Format('dx=%s mm', [FloatText(FDelaySweep[LIdx].DxMm, 2)]);
+
+    FDelaySegSeries[LSlot].SeriesColor := C_DX_COLORS[LSlot];
+    FDelaySegSeries[LSlot].LinePen.Color := C_DX_COLORS[LSlot];
+    FDelaySegSeries[LSlot].Title := LTitle;
+    FDelaySegSeries[LSlot].Tag := IfThen(FDelaySweep[LIdx].IsActive, C_TAG_EMPH, 0);
+    FDelaySegSeries[LSlot].Active := True;
+    FDelaySegSeries[LSlot].ShowInLegend := True;
+    FDelaySegSeries[LSlot].Legend.Visible := True;
+
+    FDelayCumSeries[LSlot].SeriesColor := C_DX_COLORS[LSlot];
+    FDelayCumSeries[LSlot].LinePen.Color := C_DX_COLORS[LSlot];
+    FDelayCumSeries[LSlot].Title := LTitle;
+    FDelayCumSeries[LSlot].Tag := IfThen(FDelaySweep[LIdx].IsActive, C_TAG_EMPH, 0);
+    FDelayCumSeries[LSlot].Active := True;
+    FDelayCumSeries[LSlot].ShowInLegend := True;
+    FDelayCumSeries[LSlot].Legend.Visible := True;
+
+    FDelayVelSeries[LSlot].SeriesColor := C_DX_COLORS[LSlot];
+    FDelayVelSeries[LSlot].LinePen.Color := C_DX_COLORS[LSlot];
+    FDelayVelSeries[LSlot].Title := LTitle;
+    FDelayVelSeries[LSlot].Tag := IfThen(FDelaySweep[LIdx].IsActive, C_TAG_EMPH, 0);
+    FDelayVelSeries[LSlot].Active := True;
+    FDelayVelSeries[LSlot].ShowInLegend := True;
+    FDelayVelSeries[LSlot].Legend.Visible := True;
+
+    for LJ := 0 to FDelaySweep[LIdx].Curves.NSegments - 1 do
+    begin
+      if not IsNan(FDelaySweep[LIdx].Curves.DtSegMs[LJ]) then
+        FDelaySegSeries[LSlot].AddXY(FDelaySweep[LIdx].Curves.XSegMm[LJ],
+          FDelaySweep[LIdx].Curves.DtSegMs[LJ]);
+      if not IsNan(FDelaySweep[LIdx].Curves.VSegMs[LJ]) then
+        FDelayVelSeries[LSlot].AddXY(FDelaySweep[LIdx].Curves.XSegMm[LJ],
+          FDelaySweep[LIdx].Curves.VSegMs[LJ]);
+    end;
+    for LJ := 0 to FDelaySweep[LIdx].Curves.NNodes - 1 do
+      if not IsNan(FDelaySweep[LIdx].Curves.DtCumMs[LJ]) then
+        FDelayCumSeries[LSlot].AddXY(FDelaySweep[LIdx].Curves.XCumMm[LJ],
+          FDelaySweep[LIdx].Curves.DtCumMs[LJ]);
+  end;
+
+  FinishChart(chtDelaySeg);
+  FinishChart(chtDelayCum);
+  FinishChart(chtDelayVel);
+
+  if ABaseCable.Mode = cmActiveHH then
+    LModeStr := 'ACTIVE HH'
+  else
+    LModeStr := 'PASSIVE RC';
+  if ABaseCable.Scheme = csCrankNicolson then
+    LSchemeStr := 'Crank-Nicolson'
+  else
+    LSchemeStr := 'Explicit FTCS';
+  LKMaxActive := 0.5 * Sqr(ABaseCable.DxCm) / Max(1.0E-12, FCable.D);
+
+  lblDelayInfo.Caption := Format(
+    '%s | %s | L = %s mm, a = %s um, k = %s ms | %d curve(s) plotted',
+    [LModeStr, LSchemeStr, FloatText(LLenMm, 2), FloatText(ABaseCable.RadiusUm, 1),
+    FloatText(ABaseCable.Dt, 4), LPlotted]);
+
+  LLines := memDelaySummary.Lines;
+  LLines.BeginUpdate;
+  try
+    LLines.Clear;
+    LLines.Add(Format('Mode: %s | Scheme: %s | L = %s mm, a = %s um, k = %s ms',
+      [LModeStr, LSchemeStr, FloatText(LLenMm, 2),
+      FloatText(ABaseCable.RadiusUm, 1), FloatText(ABaseCable.Dt, 4)]));
+    LLines.Add(Format('D = %s cm2/ms, lambda = %s mm | FTCS k_max(active dx) = %s ms',
+      [FloatText(FCable.D, 5), FloatText(FCable.LambdaCm * C_MM_PER_CM, 4),
+      FloatText(LKMaxActive, 5)]));
+    LSep := StringOfChar('-', 74);
+    LLines.Add(LSep);
+    LLines.Add('  dx(mm)   N   r=Dk/h2  status   v_peak   v_end  dt_end  dt_tot   A(L)%');
+    LLines.Add(LSep);
+    for LIdx := 0 to High(FDelaySweep) do
+    begin
+      if FDelaySweep[LIdx].IsActive then
+        LActiveMark := '*'
+      else
+        LActiveMark := ' ';
+      if FDelaySweep[LIdx].Stable then
+        LStatusStr := 'OK'
+      else
+        LStatusStr := 'r>0.5';
+      LLines.Add(Format('%s%7s %3d %9s  %-6s %8s %7s %7s %7s %7s',
+        [LActiveMark,
+        FloatText(FDelaySweep[LIdx].DxMm, 2),
+        FDelaySweep[LIdx].NNodes,
+        FloatText(FDelaySweep[LIdx].R, 4),
+        LStatusStr,
+        FloatText(FDelaySweep[LIdx].PeakVelMs, 3),
+        FloatText(FDelaySweep[LIdx].VEndMs, 3),
+        FloatText(FDelaySweep[LIdx].DtEndMs, 3),
+        FloatText(FDelaySweep[LIdx].DtTotMs, 3),
+        FloatText(FDelaySweep[LIdx].Curves.RetentionEndPct, 1)]));
+    end;
+    LLines.Add(LSep);
+    LLines.Add('* = active Tab 5 spatial step. Units: v in m/s, dt in ms, A(L) in %.');
+    if chkAutoDxSweep.Checked and (ABaseCable.Scheme = csExplicitFTCS) then
+    begin
+      if Abs(LLenMm - 2.0) < 0.05 then
+        LLines.Add('Note: dx = 0.10 mm skipped in FTCS (r = 0.706 > 0.5); switch to CN to include.')
+      else if Abs(LLenMm - 60.0) < 0.5 then
+        LLines.Add('Note: dx = 0.50 mm skipped in FTCS (r = 1.345 > 0.5); switch to CN to include.');
+    end;
+    if ABaseCable.Mode = cmPassive then
+      LLines.Add('Physics: passive RC cable drops dt at x -> L due to zero-flux reflection (dv/dx = 0).')
+    else
+      LLines.Add('Physics: active HH regenerates the wave at every node; dt and v_seg stay flat in interior.');
+  finally
+    LLines.EndUpdate;
+  end;
+end;
+
 procedure TForm1.UpdateAPPFrame;
 var
   LIdx: Integer;
@@ -2326,9 +2709,11 @@ begin
         FCable.Vm[FAPPFrame][LIdx]);
     serLiveProfile.Title := Format('time slider: t = %s ms',
       [FloatText(LTime, 2)]);
+    serLiveProfile.LegendTitle := serLiveProfile.Title;
   finally
     serLiveProfile.EndUpdate;
   end;
+  chtAPPSpace.Invalidate;
   serTimeCursor.Clear;
   serTimeCursor.AddXY(LTime, C_VM_LO - 10.0);
   serTimeCursor.AddXY(LTime, C_VM_HI + 10.0);
@@ -2949,7 +3334,57 @@ begin
   end;
 end;
 
-{ Tab 6: model parameters }
+procedure TForm1.btnExportDelayClick(Sender: TObject);
+var
+  LList: TStringList;
+  LIdx, LJ: Integer;
+  LDtSeg, LVSeg, LDtCum, LPeak: Double;
+begin
+  if Length(FDelaySweep) = 0 then
+  begin
+    ShowError('Run the APP simulation first to populate Tab 6.');
+    Exit;
+  end;
+  LList := TStringList.Create;
+  try
+    LList.Add('dx_mm,is_active,stable,r_diff,node,x_mm,dt_seg_ms,dt_cum_ms,v_seg_ms,retention_end_pct');
+    for LIdx := 0 to High(FDelaySweep) do
+    begin
+      if not FDelaySweep[LIdx].Stable then
+        Continue;
+      for LJ := 0 to FDelaySweep[LIdx].Curves.NNodes - 1 do
+      begin
+        if LJ = 0 then
+        begin
+          LDtSeg := NaN;
+          LVSeg := NaN;
+        end
+        else
+        begin
+          LDtSeg := FDelaySweep[LIdx].Curves.DtSegMs[LJ - 1];
+          LVSeg := FDelaySweep[LIdx].Curves.VSegMs[LJ - 1];
+        end;
+        LDtCum := FDelaySweep[LIdx].Curves.DtCumMs[LJ];
+        LPeak := FDelaySweep[LIdx].Curves.RetentionEndPct;
+        LList.Add(Format('%s,%d,1,%s,%d,%s,%s,%s,%s,%s',
+          [FloatText(FDelaySweep[LIdx].DxMm, 4),
+          Ord(FDelaySweep[LIdx].IsActive),
+          FloatText(FDelaySweep[LIdx].R, 5),
+          LJ,
+          FloatText(FDelaySweep[LIdx].Curves.XCumMm[LJ], 4),
+          FloatText(LDtSeg, 5),
+          FloatText(LDtCum, 5),
+          FloatText(LVSeg, 4),
+          FloatText(LPeak, 3)]));
+      end;
+    end;
+    SaveLines(LList, 'APP_delay_dx_sweep.csv');
+  finally
+    LList.Free;
+  end;
+end;
+
+{ Tab 7: model parameters }
 
 procedure TForm1.btnResetModelClick(Sender: TObject);
 begin
@@ -3020,9 +3455,17 @@ begin
   tbAPPTime.Position := 0;
   lblAPPTime.Caption := 't = 0.00 ms';
   memAPP.Clear;
+  ClearDelayAnalysis;
   RefreshSpaceTime;
   SetReadout('');
-  SetStatus('Tab 5 cleared.');
+  SetStatus('Tabs 5 and 6 cleared.');
+end;
+
+procedure TForm1.btnClearDelayClick(Sender: TObject);
+begin
+  ClearDelayAnalysis;
+  SetReadout('');
+  SetStatus('Tab 6 cleared. Press Run APP simulation or F5 to redraw.');
 end;
 
 { Mathematical sheets (separate windows, EquationViewer.pas) }
@@ -3037,7 +3480,8 @@ begin
     Result := C_SHEET_GATING
   else if (Sender = btnSheet3) or (Sender = btnTheoryAPG) then
     Result := C_SHEET_RK4
-  else if (Sender = btnSheet4) or (Sender = btnSheetCable) then
+  else if (Sender = btnSheet4) or (Sender = btnSheetCable) or
+          (Sender = btnTheoryDelay) then
     Result := C_SHEET_CABLE
   else if (Sender = btnSheet5) or (Sender = btnSheetFD) then
     Result := C_SHEET_FD
@@ -3055,7 +3499,8 @@ begin
   else if (PageControl1.ActivePage = tsRefractory) or
           (PageControl1.ActivePage = tsISI) then
     Result := C_SHEET_ANALYSIS
-  else if PageControl1.ActivePage = tsAPP then
+  else if (PageControl1.ActivePage = tsAPP) or
+          (PageControl1.ActivePage = tsAPPDelay) then
     Result := C_SHEET_FD
   else if PageControl1.ActivePage = tsModel then
     Result := C_SHEET_MEMBRANE
@@ -3096,7 +3541,8 @@ begin
     Result := FIG_REFRACTORY
   else if PageControl1.ActivePage = tsISI then
     Result := FIG_CF
-  else if PageControl1.ActivePage = tsAPP then
+  else if (PageControl1.ActivePage = tsAPP) or
+          (PageControl1.ActivePage = tsAPPDelay) then
     Result := FIG_APP
   else
     Result := FIG_OVERVIEW;

@@ -2166,11 +2166,32 @@ object Form1: TForm1
             OnClick = btnPresetLecturerClick
           end
         end
-        object vleAPP: TValueListEditor
+        object pnlAPPOptions: TPanel
           Left = 6
           Top = 178
           Width = 318
-          Height = 228
+          Height = 26
+          Align = alTop
+          BevelOuter = bvNone
+          TabOrder = 4
+          object chkAutoDxSweep: TCheckBox
+            Left = 2
+            Top = 4
+            Width = 310
+            Height = 18
+            Hint = 'Run exact-divisor dx comparison curves automatically on Tab 6'
+            Caption = 'Auto-compare dx sweep (Tab 6)'
+            Checked = True
+            ShowHint = True
+            State = cbChecked
+            TabOrder = 0
+          end
+        end
+        object vleAPP: TValueListEditor
+          Left = 6
+          Top = 204
+          Width = 318
+          Height = 202
           Align = alTop
           Strings.Strings = (
             'Axon radius a (um)=5'
@@ -2187,7 +2208,7 @@ object Form1: TForm1
             'Recording sites (2-8)=6'
             'Number of current pulses=4'
             'Pulse interval (ms)=15')
-          TabOrder = 4
+          TabOrder = 5
           TitleCaptions.Strings = (
             'Parameter'
             'Value')
@@ -2202,7 +2223,7 @@ object Form1: TForm1
           Height = 40
           Align = alTop
           BevelOuter = bvNone
-          TabOrder = 5
+          TabOrder = 6
           object btnRunAPP: TPanel
             Left = 0
             Top = 6
@@ -2271,7 +2292,7 @@ object Form1: TForm1
           Height = 40
           Align = alTop
           BevelOuter = bvNone
-          TabOrder = 6
+          TabOrder = 7
           object btnSheetCable: TPanel
             Left = 0
             Top = 6
@@ -2327,7 +2348,7 @@ object Form1: TForm1
           ParentFont = False
           ReadOnly = True
           ScrollBars = ssBoth
-          TabOrder = 7
+          TabOrder = 8
           WordWrap = False
         end
       end
@@ -2823,8 +2844,673 @@ object Form1: TForm1
         end
       end
     end
+    object tsAPPDelay: TTabSheet
+      Caption = '6. APP Delay / dx'
+      object pnlDelayTop: TPanel
+        Left = 0
+        Top = 0
+        Width = 1272
+        Height = 40
+        Align = alTop
+        BevelOuter = bvNone
+        TabOrder = 0
+        object btnRunDelay: TPanel
+          Left = 6
+          Top = 6
+          Width = 148
+          Height = 28
+          Cursor = crHandPoint
+          Hint = 'Run the active APP simulation and dx sweep (F5)'
+          BevelOuter = bvNone
+          Caption = 'Run APP simulation'
+          Color = 11694592
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWhite
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = [fsBold]
+          ParentBackground = False
+          ParentFont = False
+          ShowHint = True
+          TabOrder = 0
+          OnClick = btnRunAPPClick
+        end
+        object btnExportDelay: TPanel
+          Left = 160
+          Top = 6
+          Width = 112
+          Height = 28
+          Cursor = crHandPoint
+          Hint = 'Export all dx sweep delay and velocity curves to CSV'
+          BevelOuter = bvNone
+          Caption = 'Export CSV'
+          Color = 15263976
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = 3355443
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentBackground = False
+          ParentFont = False
+          ShowHint = True
+          TabOrder = 1
+          OnClick = btnExportDelayClick
+        end
+        object btnClearDelay: TPanel
+          Left = 278
+          Top = 6
+          Width = 68
+          Height = 28
+          Cursor = crHandPoint
+          Hint = 'Clear delay and dx sensitivity plots'
+          BevelOuter = bvNone
+          Caption = 'Clear'
+          Color = 15263976
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = 3355443
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentBackground = False
+          ParentFont = False
+          ShowHint = True
+          TabOrder = 2
+          OnClick = btnClearDelayClick
+        end
+        object btnTheoryDelay: TPanel
+          Left = 352
+          Top = 6
+          Width = 132
+          Height = 28
+          Cursor = crHandPoint
+          Hint = 'Open sheet 4: cable equation and length constant'
+          BevelOuter = bvNone
+          Caption = 'Cable equation'
+          Color = 7043328
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWhite
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = [fsBold]
+          ParentBackground = False
+          ParentFont = False
+          ShowHint = True
+          TabOrder = 3
+          OnClick = btnSheetClick
+        end
+        object lblDelayInfo: TLabel
+          Left = 496
+          Top = 12
+          Width = 760
+          Height = 16
+          Caption = 
+            'Multi-dx delay and conduction velocity overlay (auto-updated by ' +
+            'Tab 5 Run APP simulation or F5).'
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = 5592405
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentFont = False
+        end
+      end
+      object gpDelay: TGridPanel
+        Left = 0
+        Top = 40
+        Width = 1272
+        Height = 593
+        Align = alClient
+        BevelOuter = bvNone
+        ColumnCollection = <
+          item
+            Value = 50.000000000000000000
+          end
+          item
+            Value = 50.000000000000000000
+          end>
+        ControlCollection = <
+          item
+            Column = 0
+            Control = chtDelaySeg
+            Row = 0
+          end
+          item
+            Column = 1
+            Control = chtDelayCum
+            Row = 0
+          end
+          item
+            Column = 0
+            Control = chtDelayVel
+            Row = 1
+          end
+          item
+            Column = 1
+            Control = pnlDelaySummary
+            Row = 1
+          end>
+        RowCollection = <
+          item
+            Value = 52.000000000000000000
+          end
+          item
+            Value = 48.000000000000000000
+          end>
+        TabOrder = 1
+        object chtDelaySeg: TChart
+          Left = 0
+          Top = 0
+          Width = 636
+          Height = 308
+          Cursor = crCross
+          BackWall.Brush.Style = bsClear
+          Legend.Alignment = laBottom
+          Legend.CheckBoxes = True
+          Legend.Font.Color = 3355443
+          Legend.Font.Height = -12
+          Legend.Font.Name = 'Segoe UI'
+          Legend.Frame.Visible = False
+          Legend.LegendStyle = lsSeries
+          Title.Font.Color = 3355443
+          Title.Font.Name = 'Segoe UI'
+          Title.Font.Style = [fsBold]
+          Title.Text.Strings = (
+            'Delay between nodes dt vs distance x (segment j-1 -> j)')
+          OnScroll = ChartZoomed
+          OnUndoZoom = ChartUnzoomed
+          OnZoom = ChartZoomed
+          BottomAxis.Grid.Color = 15132390
+          BottomAxis.LabelsFormat.Font.Color = 5592405
+          BottomAxis.LabelsFormat.Font.Height = -11
+          BottomAxis.LabelsFormat.Font.Name = 'Segoe UI'
+          BottomAxis.Title.Caption = 'Node position x (mm)'
+          BottomAxis.Title.Font.Color = 3355443
+          BottomAxis.Title.Font.Height = -12
+          BottomAxis.Title.Font.Name = 'Segoe UI'
+          LeftAxis.Grid.Color = 15132390
+          LeftAxis.LabelsFormat.Font.Color = 5592405
+          LeftAxis.LabelsFormat.Font.Height = -11
+          LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
+          LeftAxis.Title.Caption = 'Inter-node delay dt (ms)'
+          LeftAxis.Title.Font.Color = 3355443
+          LeftAxis.Title.Font.Height = -12
+          LeftAxis.Title.Font.Name = 'Segoe UI'
+          RightAxis.Grid.Color = 15132390
+          RightAxis.LabelsFormat.Font.Color = 5592405
+          RightAxis.LabelsFormat.Font.Height = -11
+          RightAxis.LabelsFormat.Font.Name = 'Segoe UI'
+          RightAxis.Title.Font.Color = 3355443
+          RightAxis.Title.Font.Height = -12
+          RightAxis.Title.Font.Name = 'Segoe UI'
+          View3D = False
+          Align = alClient
+          BevelOuter = bvNone
+          Color = clWhite
+          TabOrder = 0
+          OnDblClick = ChartDblClick
+          OnMouseMove = ChartMouseMove
+          DefaultCanvas = 'TGDIPlusCanvas'
+          ColorPaletteIndex = 13
+          object serDelaySeg1: TLineSeries
+            SeriesColor = 11694592
+            Title = 'dx = 0.20 mm'
+            Brush.BackColor = clDefault
+            LinePen.Color = 11694592
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+          object serDelaySeg2: TLineSeries
+            SeriesColor = 24277
+            Title = 'dx = 0.25 mm'
+            Brush.BackColor = clDefault
+            LinePen.Color = 24277
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+          object serDelaySeg3: TLineSeries
+            SeriesColor = 7577088
+            Title = 'dx = 0.40 mm'
+            Brush.BackColor = clDefault
+            LinePen.Color = 7577088
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+          object serDelaySeg4: TLineSeries
+            SeriesColor = 10975692
+            Title = 'dx = 0.50 mm'
+            Brush.BackColor = clDefault
+            LinePen.Color = 10975692
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+          object serDelaySeg5: TLineSeries
+            SeriesColor = 40934
+            Title = 'dx = 1.00 mm'
+            Brush.BackColor = clDefault
+            LinePen.Color = 40934
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+          object serDelaySeg6: TLineSeries
+            Legend.Visible = False
+            Active = False
+            ShowInLegend = False
+            SeriesColor = 3615007
+            Title = 'dx = 0.10 mm (CN)'
+            Brush.BackColor = clDefault
+            LinePen.Color = 3615007
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+        end
+        object chtDelayCum: TChart
+          Left = 636
+          Top = 0
+          Width = 636
+          Height = 308
+          Cursor = crCross
+          BackWall.Brush.Style = bsClear
+          Legend.Alignment = laBottom
+          Legend.CheckBoxes = True
+          Legend.Font.Color = 3355443
+          Legend.Font.Height = -12
+          Legend.Font.Name = 'Segoe UI'
+          Legend.Frame.Visible = False
+          Legend.LegendStyle = lsSeries
+          Title.Font.Color = 3355443
+          Title.Font.Name = 'Segoe UI'
+          Title.Font.Style = [fsBold]
+          Title.Text.Strings = (
+            'Cumulative arrival delay dt vs distance travelled dx')
+          OnScroll = ChartZoomed
+          OnUndoZoom = ChartUnzoomed
+          OnZoom = ChartZoomed
+          BottomAxis.Grid.Color = 15132390
+          BottomAxis.LabelsFormat.Font.Color = 5592405
+          BottomAxis.LabelsFormat.Font.Height = -11
+          BottomAxis.LabelsFormat.Font.Name = 'Segoe UI'
+          BottomAxis.Title.Caption = 'Distance travelled dx (mm)'
+          BottomAxis.Title.Font.Color = 3355443
+          BottomAxis.Title.Font.Height = -12
+          BottomAxis.Title.Font.Name = 'Segoe UI'
+          LeftAxis.Grid.Color = 15132390
+          LeftAxis.LabelsFormat.Font.Color = 5592405
+          LeftAxis.LabelsFormat.Font.Height = -11
+          LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
+          LeftAxis.Title.Caption = 'Cumulative delay dt (ms)'
+          LeftAxis.Title.Font.Color = 3355443
+          LeftAxis.Title.Font.Height = -12
+          LeftAxis.Title.Font.Name = 'Segoe UI'
+          RightAxis.Grid.Color = 15132390
+          RightAxis.LabelsFormat.Font.Color = 5592405
+          RightAxis.LabelsFormat.Font.Height = -11
+          RightAxis.LabelsFormat.Font.Name = 'Segoe UI'
+          RightAxis.Title.Font.Color = 3355443
+          RightAxis.Title.Font.Height = -12
+          RightAxis.Title.Font.Name = 'Segoe UI'
+          View3D = False
+          Align = alClient
+          BevelOuter = bvNone
+          Color = clWhite
+          TabOrder = 1
+          OnDblClick = ChartDblClick
+          OnMouseMove = ChartMouseMove
+          DefaultCanvas = 'TGDIPlusCanvas'
+          ColorPaletteIndex = 13
+          object serDelayCum1: TLineSeries
+            SeriesColor = 11694592
+            Title = 'dx = 0.20 mm'
+            Brush.BackColor = clDefault
+            LinePen.Color = 11694592
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+          object serDelayCum2: TLineSeries
+            SeriesColor = 24277
+            Title = 'dx = 0.25 mm'
+            Brush.BackColor = clDefault
+            LinePen.Color = 24277
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+          object serDelayCum3: TLineSeries
+            SeriesColor = 7577088
+            Title = 'dx = 0.40 mm'
+            Brush.BackColor = clDefault
+            LinePen.Color = 7577088
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+          object serDelayCum4: TLineSeries
+            SeriesColor = 10975692
+            Title = 'dx = 0.50 mm'
+            Brush.BackColor = clDefault
+            LinePen.Color = 10975692
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+          object serDelayCum5: TLineSeries
+            SeriesColor = 40934
+            Title = 'dx = 1.00 mm'
+            Brush.BackColor = clDefault
+            LinePen.Color = 40934
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+          object serDelayCum6: TLineSeries
+            Legend.Visible = False
+            Active = False
+            ShowInLegend = False
+            SeriesColor = 3615007
+            Title = 'dx = 0.10 mm (CN)'
+            Brush.BackColor = clDefault
+            LinePen.Color = 3615007
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+        end
+        object chtDelayVel: TChart
+          Left = 0
+          Top = 308
+          Width = 636
+          Height = 285
+          Cursor = crCross
+          BackWall.Brush.Style = bsClear
+          Legend.Alignment = laBottom
+          Legend.CheckBoxes = True
+          Legend.Font.Color = 3355443
+          Legend.Font.Height = -12
+          Legend.Font.Name = 'Segoe UI'
+          Legend.Frame.Visible = False
+          Legend.LegendStyle = lsSeries
+          Title.Font.Color = 3355443
+          Title.Font.Name = 'Segoe UI'
+          Title.Font.Style = [fsBold]
+          Title.Text.Strings = (
+            'Segment conduction velocity v_seg = dx / dt vs position x')
+          OnScroll = ChartZoomed
+          OnUndoZoom = ChartUnzoomed
+          OnZoom = ChartZoomed
+          BottomAxis.Grid.Color = 15132390
+          BottomAxis.LabelsFormat.Font.Color = 5592405
+          BottomAxis.LabelsFormat.Font.Height = -11
+          BottomAxis.LabelsFormat.Font.Name = 'Segoe UI'
+          BottomAxis.Title.Caption = 'Node position x (mm)'
+          BottomAxis.Title.Font.Color = 3355443
+          BottomAxis.Title.Font.Height = -12
+          BottomAxis.Title.Font.Name = 'Segoe UI'
+          LeftAxis.Grid.Color = 15132390
+          LeftAxis.LabelsFormat.Font.Color = 5592405
+          LeftAxis.LabelsFormat.Font.Height = -11
+          LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
+          LeftAxis.Title.Caption = 'Segment velocity v_seg (m/s)'
+          LeftAxis.Title.Font.Color = 3355443
+          LeftAxis.Title.Font.Height = -12
+          LeftAxis.Title.Font.Name = 'Segoe UI'
+          RightAxis.Grid.Color = 15132390
+          RightAxis.LabelsFormat.Font.Color = 5592405
+          RightAxis.LabelsFormat.Font.Height = -11
+          RightAxis.LabelsFormat.Font.Name = 'Segoe UI'
+          RightAxis.Title.Font.Color = 3355443
+          RightAxis.Title.Font.Height = -12
+          RightAxis.Title.Font.Name = 'Segoe UI'
+          View3D = False
+          Align = alClient
+          BevelOuter = bvNone
+          Color = clWhite
+          TabOrder = 2
+          OnDblClick = ChartDblClick
+          OnMouseMove = ChartMouseMove
+          DefaultCanvas = 'TGDIPlusCanvas'
+          ColorPaletteIndex = 13
+          object serDelayVel1: TLineSeries
+            SeriesColor = 11694592
+            Title = 'dx = 0.20 mm'
+            Brush.BackColor = clDefault
+            LinePen.Color = 11694592
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+          object serDelayVel2: TLineSeries
+            SeriesColor = 24277
+            Title = 'dx = 0.25 mm'
+            Brush.BackColor = clDefault
+            LinePen.Color = 24277
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+          object serDelayVel3: TLineSeries
+            SeriesColor = 7577088
+            Title = 'dx = 0.40 mm'
+            Brush.BackColor = clDefault
+            LinePen.Color = 7577088
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+          object serDelayVel4: TLineSeries
+            SeriesColor = 10975692
+            Title = 'dx = 0.50 mm'
+            Brush.BackColor = clDefault
+            LinePen.Color = 10975692
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+          object serDelayVel5: TLineSeries
+            SeriesColor = 40934
+            Title = 'dx = 1.00 mm'
+            Brush.BackColor = clDefault
+            LinePen.Color = 40934
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+          object serDelayVel6: TLineSeries
+            Legend.Visible = False
+            Active = False
+            ShowInLegend = False
+            SeriesColor = 3615007
+            Title = 'dx = 0.10 mm (CN)'
+            Brush.BackColor = clDefault
+            LinePen.Color = 3615007
+            LinePen.Width = 2
+            Pointer.HorizSize = 3
+            Pointer.InflateMargins = True
+            Pointer.Style = psCircle
+            Pointer.VertSize = 3
+            Pointer.Visible = True
+            XValues.Name = 'X'
+            XValues.Order = loAscending
+            YValues.Name = 'Y'
+            YValues.Order = loNone
+          end
+        end
+        object pnlDelaySummary: TPanel
+          Left = 636
+          Top = 308
+          Width = 636
+          Height = 285
+          Align = alClient
+          BevelOuter = bvNone
+          Color = clWhite
+          Padding.Left = 8
+          Padding.Top = 6
+          Padding.Right = 8
+          Padding.Bottom = 6
+          ParentBackground = False
+          TabOrder = 3
+          object lblDelaySummary: TLabel
+            Left = 8
+            Top = 6
+            Width = 620
+            Height = 20
+            Align = alTop
+            Caption = 
+              'dx Sensitivity Summary (v_peak, distal retention A(L), stability' +
+              ' r = D k / h^2)'
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = 3355443
+            Font.Height = -13
+            Font.Name = 'Segoe UI'
+            Font.Style = [fsBold]
+            ParentFont = False
+          end
+          object memDelaySummary: TMemo
+            Left = 8
+            Top = 26
+            Width = 620
+            Height = 253
+            Align = alClient
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clWindowText
+            Font.Height = -12
+            Font.Name = 'Consolas'
+            Font.Style = []
+            ParentFont = False
+            ReadOnly = True
+            ScrollBars = ssBoth
+            TabOrder = 0
+            WordWrap = False
+          end
+        end
+      end
+    end
     object tsModel: TTabSheet
-      Caption = '6. Model and Equations'
+      Caption = '7. Model and Equations'
       object pnlModelLeft: TPanel
         Left = 0
         Top = 0

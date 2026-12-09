@@ -182,5 +182,50 @@ check(
     f"FPC {pvel_lec_fpc:.3f} m/s, Python {pvel_lec_py:.3f} m/s (tol 0.02)",
 )
 
+# Round 2c (ISS-125): exact-divisor dx sweeps and delay curve consistency
+expected_sweeps = {
+    "r2c sweep lec ftcs:": "0.20 0.25 0.40 0.50 1.00",
+    "r2c sweep lec cn:": "0.10 0.20 0.25 0.40 0.50 1.00",
+    "r2c sweep squid ftcs:": "1.00 1.50 2.00 3.00",
+    "r2c sweep squid cn:": "0.50 1.00 1.50 2.00 3.00",
+}
+for prefix, exp in expected_sweeps.items():
+    hit = [l for l in lines if l.startswith(prefix)]
+    got = hit[0].split(":", 1)[1].strip() if hit else ""
+    check(f"APP dx sweep list ({prefix[:-1]})", got == exp, f"got {got!r}, exp {exp!r}")
+
+# Verify sum(dt_seg) == dt_tot and independent Python check on dx=0.20 & 0.40 mm
+for dx_str, dx_cm in (("0.20", 0.02), ("0.40", 0.04)):
+    r2c_line = [l for l in lines if l.startswith(f"r2c lec dx={dx_str} ")][0]
+    dt_tot_fpc = number(r"dtTot=([\d.]+)", r2c_line)
+    sum_dt_fpc = number(r"sumDt=([\d.]+)", r2c_line)
+    dt_end_fpc = number(r"dtEnd=([\d.]+)", r2c_line)
+    check(
+        f"APP lecturer dx={dx_str} sum(dt_seg) == dt_tot",
+        abs(sum_dt_fpc - dt_tot_fpc) <= 0.0005,
+        f"sumDt {sum_dt_fpc:.4f} ms, dtTot {dt_tot_fpc:.4f} ms",
+    )
+    tp_dx_py = passive_wave1_tpeaks(drive, 0.2, dx_cm=dx_cm)
+    dt_tot_py = tp_dx_py[-1] - tp_dx_py[0]
+    dt_end_py = tp_dx_py[-1] - tp_dx_py[-2]
+    check(
+        f"APP lecturer dx={dx_str} dtTot & dtEnd vs Python",
+        abs(dt_tot_fpc - dt_tot_py) <= 0.006 and abs(dt_end_fpc - dt_end_py) <= 0.006,
+        f"FPC ({dt_tot_fpc:.4f}, {dt_end_fpc:.4f}), Py ({dt_tot_py:.4f}, {dt_end_py:.4f})",
+    )
+
+# Verify active squid dx sweep consistency (sum(dt_seg) == dt_tot and ret > 100%)
+for r2c_sq in [l for l in lines if l.startswith("r2c squid dx=")]:
+    dx_s = r2c_sq.split("dx=")[1].split()[0]
+    dt_tot_s = number(r"dtTot=([\d.]+)", r2c_sq)
+    sum_dt_s = number(r"sumDt=([\d.]+)", r2c_sq)
+    ret_s = number(r"ret=([\d.]+)", r2c_sq)
+    pvel_s = number(r"peakVel=([\d.]+)", r2c_sq)
+    check(
+        f"APP squid dx={dx_s} delay consistency & regeneration",
+        abs(sum_dt_s - dt_tot_s) <= 0.0005 and ret_s > 100.0 and 10.5 <= pvel_s <= 13.0,
+        f"sumDt={sum_dt_s:.4f}, dtTot={dt_tot_s:.4f}, ret={ret_s:.2f}%, v={pvel_s:.3f} m/s",
+    )
+
 print(f"\n{len(FAILURES)} failure(s)")
 sys.exit(len(FAILURES))

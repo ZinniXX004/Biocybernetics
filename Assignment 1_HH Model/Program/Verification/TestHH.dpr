@@ -4,8 +4,9 @@ program TestHH;
 uses SysUtils, Math, HHModel;
 var
   P: THHParams; St: TStimulus; R: TAPGResult; I, NS: Integer; ISI, Th, Th0: Double;
-  CP: TCableParams; CR: TCableResult; Js: array[0..7] of Double = (-2,-3,-5,-7,-10,-20,-40,-100);
-  Iv: array[0..8] of Double = (2,4,6,8,10,12,15,20,30); Pk: Double; M: TIntegrator; M2: TCableScheme;
+  CP: TCableParams; CR: TCableResult; DC: TCableDelayCurves; DxSw: TDoubleArray;
+  Js: array[0..7] of Double = (-2,-3,-5,-7,-10,-20,-40,-100);
+  Iv: array[0..8] of Double = (2,4,6,8,10,12,15,20,30); Pk, SumDt: Double; M: TIntegrator; M2: TCableScheme; K: Integer;
 begin
   FormatSettings.DecimalSeparator := '.';
   P := DefaultHHParams;
@@ -83,4 +84,56 @@ begin
   Write('r2 lecturer passive L6mm peakVel=', CR.PeakVelocityMs:0:3, ' vsegs0_4');
   for I := 0 to 4 do Write(' ', SegmentPeakVelocityMs(CR, I, I + 1):0:3);
   Writeln;
+  { round 2c (ISS-125): multi-dx sweep divisors and delay/velocity curve helpers }
+  DxSw := ChooseCableDxSweepMm(2.0, 0.4, csExplicitFTCS);
+  Write('r2c sweep lec ftcs:'); for I := 0 to High(DxSw) do Write(' ', DxSw[I]:0:2); Writeln;
+  DxSw := ChooseCableDxSweepMm(2.0, 0.4, csCrankNicolson);
+  Write('r2c sweep lec cn:'); for I := 0 to High(DxSw) do Write(' ', DxSw[I]:0:2); Writeln;
+  DxSw := ChooseCableDxSweepMm(60.0, 1.0, csExplicitFTCS);
+  Write('r2c sweep squid ftcs:'); for I := 0 to High(DxSw) do Write(' ', DxSw[I]:0:2); Writeln;
+  DxSw := ChooseCableDxSweepMm(60.0, 1.0, csCrankNicolson);
+  Write('r2c sweep squid cn:'); for I := 0 to High(DxSw) do Write(' ', DxSw[I]:0:2); Writeln;
+
+  { Lecturer passive 2 mm exact-divisor dx sweep (FTCS + CN 0.10 mm) }
+  P := DefaultHHParams;
+  St := DefaultStimulus; St.Kind := skStep; St.JLevel := -10; St.TOn := 1; St.TOff := 61;
+  SimulateAPG(P, St, 0.01, 20, imCoupledRK4, R);
+  DxSw := ChooseCableDxSweepMm(2.0, 0.4, csCrankNicolson);
+  for K := 0 to High(DxSw) do
+  begin
+    CP := DefaultCableParams; CP.RadiusUm := 5; CP.LengthCm := 0.2; CP.DxCm := DxSw[K] / 10.0;
+    CP.Dt := 0.01; CP.TEnd := 20; CP.Mode := cmPassive; CP.Drive := cdVoltageTrace;
+    CP.DriveV := Copy(R.V); CP.SaveEvery := 2000;
+    if DxSw[K] < 0.15 then CP.Scheme := csCrankNicolson else CP.Scheme := csExplicitFTCS;
+    SimulateCable(P, CP, CR);
+    BuildCableDelayCurves(CR, DC);
+    SumDt := 0.0;
+    for I := 0 to DC.NSegments - 1 do SumDt := SumDt + DC.DtSegMs[I];
+    Writeln('r2c lec dx=', DxSw[K]:0:2, ' scheme=', Ord(CP.Scheme), ' N=', CR.NNodes,
+      ' r=', CR.R:0:4, ' peakVel=', CR.PeakVelocityMs:0:3,
+      ' dtEnd=', DC.DtSegMs[DC.NSegments - 1]:0:4,
+      ' dtTot=', DC.DtCumMs[DC.NNodes - 1]:0:4,
+      ' sumDt=', SumDt:0:4,
+      ' vEnd=', DC.VSegMs[DC.NSegments - 1]:0:3,
+      ' ret=', DC.RetentionEndPct:0:2);
+  end;
+
+  { Squid active 60 mm exact-divisor dx sweep (FTCS + CN 0.50 mm) }
+  DxSw := ChooseCableDxSweepMm(60.0, 1.0, csCrankNicolson);
+  for K := 0 to High(DxSw) do
+  begin
+    CP := DefaultCableParams; CP.DxCm := DxSw[K] / 10.0; CP.SaveEvery := 1200;
+    if DxSw[K] < 0.75 then CP.Scheme := csCrankNicolson else CP.Scheme := csExplicitFTCS;
+    SimulateCable(P, CP, CR);
+    BuildCableDelayCurves(CR, DC);
+    SumDt := 0.0;
+    for I := 0 to DC.NSegments - 1 do SumDt := SumDt + DC.DtSegMs[I];
+    Writeln('r2c squid dx=', DxSw[K]:0:2, ' scheme=', Ord(CP.Scheme), ' N=', CR.NNodes,
+      ' r=', CR.R:0:4, ' peakVel=', CR.PeakVelocityMs:0:3,
+      ' dtEnd=', DC.DtSegMs[DC.NSegments - 1]:0:4,
+      ' dtTot=', DC.DtCumMs[DC.NNodes - 1]:0:4,
+      ' sumDt=', SumDt:0:4,
+      ' vEnd=', DC.VSegMs[DC.NSegments - 1]:0:3,
+      ' ret=', DC.RetentionEndPct:0:2);
+  end;
 end.

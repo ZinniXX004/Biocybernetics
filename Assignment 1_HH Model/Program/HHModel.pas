@@ -172,6 +172,18 @@ type
     PeakVelocityMs: Double;    // peak-arrival velocity (m/s, 25%-75%), NaN if none
   end;
 
+  { Per-segment and cumulative first-wave delay curves derived from TCableResult }
+  TCableDelayCurves = record
+    NNodes: Integer;
+    NSegments: Integer;
+    XSegMm: TDoubleArray;      // distal node position x_j of segment j-1 -> j (mm)
+    DtSegMs: TDoubleArray;     // inter-node delay t_peak[j] - t_peak[j-1] (ms)
+    VSegMs: TDoubleArray;      // local segment conduction speed dx / dt (m/s)
+    XCumMm: TDoubleArray;      // distance travelled x_j - x_0 from x = 0 (mm)
+    DtCumMs: TDoubleArray;     // cumulative arrival delay t_peak[j] - t_peak[0] (ms)
+    RetentionEndPct: Double;   // distal first-wave amplitude retention A(L) (%)
+  end;
+
 { Membrane model }
 function DefaultHHParams: THHParams;
 function TemperatureFactor(const P: THHParams): Double;
@@ -218,6 +230,10 @@ procedure SteadyFiring(const P: THHParams; const J, Dt, TEnd,
 function DefaultCableParams: TCableParams;
 function SegmentPeakVelocityMs(const R: TCableResult;
   const J1, J2: Integer): Double;
+procedure BuildCableDelayCurves(const R: TCableResult;
+  out C: TCableDelayCurves);
+function ChooseCableDxSweepMm(const LengthMm, ActiveDxMm: Double;
+  const Scheme: TCableScheme): TDoubleArray;
 procedure SimulateCable(const HP: THHParams; const CP: TCableParams;
   out R: TCableResult);
 
@@ -802,6 +818,151 @@ begin
   Dt := R.TPeak[J2] - R.TPeak[J1];
   if (Dx > 0.0) and (Dt > 0.0) then
     Result := 10.0 * Dx / Dt;
+end;
+
+procedure BuildCableDelayCurves(const R: TCableResult;
+  out C: TCableDelayCurves);
+var
+  J: Integer;
+  Amp0, AmpEnd: Double;
+begin
+  // Extract inter-node delay dt_seg(x), cumulative delay dt_cum(dx), and local
+  // segment velocity v_seg(x) from a completed TCableResult (ISS-125).
+  C.NNodes := R.NNodes;
+  C.NSegments := Max(0, R.NNodes - 1);
+  C.RetentionEndPct := NaN;
+  if (R.NNodes < 2) or (Length(R.X) < R.NNodes) or
+     (Length(R.TPeak) < R.NNodes) then
+  begin
+    SetLength(C.XSegMm, 0);
+    SetLength(C.DtSegMs, 0);
+    SetLength(C.VSegMs, 0);
+    SetLength(C.XCumMm, 0);
+    SetLength(C.DtCumMs, 0);
+    Exit;
+  end;
+
+  SetLength(C.XCumMm, R.NNodes);
+  SetLength(C.DtCumMs, R.NNodes);
+  for J := 0 to R.NNodes - 1 do
+  begin
+    C.XCumMm[J] := (R.X[J] - R.X[0]) * 10.0;
+    if IsNan(R.TPeak[0]) or IsNan(R.TPeak[J]) then
+      C.DtCumMs[J] := NaN
+    else if J = 0 then
+      C.DtCumMs[J] := 0.0
+    else
+      C.DtCumMs[J] := R.TPeak[J] - R.TPeak[0];
+  end;
+
+  SetLength(C.XSegMm, C.NSegments);
+  SetLength(C.DtSegMs, C.NSegments);
+  SetLength(C.VSegMs, C.NSegments);
+  for J := 1 to R.NNodes - 1 do
+  begin
+    C.XSegMm[J - 1] := R.X[J] * 10.0;
+    if IsNan(R.TPeak[J - 1]) or IsNan(R.TPeak[J]) then
+      C.DtSegMs[J - 1] := NaN
+    else
+      C.DtSegMs[J - 1] := R.TPeak[J] - R.TPeak[J - 1];
+    C.VSegMs[J - 1] := SegmentPeakVelocityMs(R, J - 1, J);
+  end;
+
+  if Length(R.FirstPeakVm) >= R.NNodes then
+  begin
+    Amp0 := R.FirstPeakVm[0] - V_REST_ABS;
+    AmpEnd := R.FirstPeakVm[R.NNodes - 1] - V_REST_ABS;
+    if (not IsNan(Amp0)) and (not IsNan(AmpEnd)) and (Amp0 > 1.0E-9) then
+      C.RetentionEndPct := 100.0 * AmpEnd / Amp0;
+  end;
+end;
+
+function ChooseCableDxSweepMm(const LengthMm, ActiveDxMm: Double;
+  const Scheme: TCableScheme): TDoubleArray;
+const
+  C_MAX_CURVES = 6;
+  C_LEC_FTCS: array[0..4] of Double = (0.20, 0.25, 0.40, 0.50, 1.00);
+  C_LEC_CN: array[0..5] of Double = (0.10, 0.20, 0.25, 0.40, 0.50, 1.00);
+  C_SQ_FTCS: array[0..3] of Double = (1.00, 1.50, 2.00, 3.00);
+  C_SQ_CN: array[0..4] of Double = (0.50, 1.00, 1.50, 2.00, 3.00);
+  C_GEN_FTCS: array[0..4] of Integer = (15, 12, 10, 6, 4);
+  C_GEN_CN: array[0..5] of Integer = (24, 16, 12, 10, 6, 4);
+var
+  I, J, NSeg: Integer;
+  Found: Boolean;
+  Tmp, Ratio: Double;
+
+  procedure AddVal(const V: Double);
+  var
+    K: Integer;
+  begin
+    if (V <= 0.0) or (Length(Result) >= C_MAX_CURVES) then
+      Exit;
+    for K := 0 to High(Result) do
+      if Abs(Result[K] - V) < 1.0E-6 then
+        Exit;
+    K := Length(Result);
+    SetLength(Result, K + 1);
+    Result[K] := V;
+  end;
+
+begin
+  // Exact integer divisors of cable length L (mm) so actual simulated length
+  // never shifts across curves (ISS-125).
+  SetLength(Result, 0);
+  if LengthMm <= 0.0 then
+    Exit;
+
+  if Abs(LengthMm - 2.0) < 0.05 then
+  begin
+    if Scheme = csCrankNicolson then
+      for I := 0 to High(C_LEC_CN) do AddVal(C_LEC_CN[I])
+    else
+      for I := 0 to High(C_LEC_FTCS) do AddVal(C_LEC_FTCS[I]);
+  end
+  else if Abs(LengthMm - 60.0) < 0.5 then
+  begin
+    if Scheme = csCrankNicolson then
+      for I := 0 to High(C_SQ_CN) do AddVal(C_SQ_CN[I])
+    else
+      for I := 0 to High(C_SQ_FTCS) do AddVal(C_SQ_FTCS[I]);
+  end
+  else
+  begin
+    if Scheme = csCrankNicolson then
+      for I := 0 to High(C_GEN_CN) do AddVal(LengthMm / C_GEN_CN[I])
+    else
+      for I := 0 to High(C_GEN_FTCS) do AddVal(LengthMm / C_GEN_FTCS[I]);
+  end;
+
+  // Include active dx if it is an exact integer divisor of LengthMm (>= 2 segs)
+  if ActiveDxMm > 0.0 then
+  begin
+    Ratio := LengthMm / ActiveDxMm;
+    NSeg := Round(Ratio);
+    if (NSeg >= 2) and (Abs(Ratio - NSeg) < 1.0E-4) then
+    begin
+      Found := False;
+      for I := 0 to High(Result) do
+        if Abs(Result[I] - ActiveDxMm) < 1.0E-6 then
+          Found := True;
+      if (not Found) and (Length(Result) < C_MAX_CURVES) then
+        AddVal(ActiveDxMm);
+    end;
+  end;
+
+  // Insertion sort ascending by dx (mm)
+  for I := 1 to High(Result) do
+  begin
+    Tmp := Result[I];
+    J := I - 1;
+    while (J >= 0) and (Result[J] > Tmp) do
+    begin
+      Result[J + 1] := Result[J];
+      Dec(J);
+    end;
+    Result[J + 1] := Tmp;
+  end;
 end;
 
 procedure SimulateCable(const HP: THHParams; const CP: TCableParams;

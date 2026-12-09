@@ -53,3 +53,18 @@ r2 squid active peakVel=12.037 tp15=2.0545 tp45=4.5469
 r2 squid pulse x3 peakVel=12.037 tp15=2.0545 tp45=4.5469 firstPk15=33.03 maxPk15=33.40
 r2 lecturer passive peakVel=1.236 tpeaks 3.1358 3.4548 3.7616 4.1199 4.4253 4.5363 vsegs 1.254 1.303 1.117 1.310 3.605
 r2 lecturer passive L6mm peakVel=1.536 vsegs0_4 1.264 1.422 1.472 1.490 1.502
+r2c sweep lec ftcs: 0.20 0.25 0.40 0.50 1.00
+r2c sweep lec cn: 0.10 0.20 0.25 0.40 0.50 1.00
+r2c sweep squid ftcs: 1.00 1.50 2.00 3.00
+r2c sweep squid cn: 0.50 1.00 1.50 2.00 3.00
+r2c lec dx=0.10 scheme=1 N=21 r=0.7062 peakVel=1.177 dtEnd=0.0071 dtTot=1.4174 sumDt=1.4174 vEnd=14.177 ret=17.08
+r2c lec dx=0.20 scheme=0 N=11 r=0.1766 peakVel=1.216 dtEnd=0.0281 dtTot=1.4167 sumDt=1.4167 vEnd=7.120 ret=17.14
+r2c lec dx=0.25 scheme=0 N=9 r=0.1130 peakVel=1.181 dtEnd=0.0438 dtTot=1.4137 sumDt=1.4137 vEnd=5.707 ret=17.15
+r2c lec dx=0.40 scheme=0 N=6 r=0.0441 peakVel=1.236 dtEnd=0.1110 dtTot=1.4005 sumDt=1.4005 vEnd=3.605 ret=17.20
+r2c lec dx=0.50 scheme=0 N=5 r=0.0282 peakVel=1.213 dtEnd=0.1709 dtTot=1.3878 sumDt=1.3878 vEnd=2.926 ret=17.24
+r2c lec dx=1.00 scheme=0 N=3 r=0.0071 peakVel=1.569 dtEnd=0.5358 dtTot=1.2747 sumDt=1.2747 vEnd=1.866 ret=17.80
+r2c squid dx=0.50 scheme=1 N=121 r=1.3446 peakVel=12.115 dtEnd=0.0012 dtTot=4.5089 sumDt=4.5089 vEnd=426.258 ret=103.21
+r2c squid dx=1.00 scheme=0 N=61 r=0.3362 peakVel=12.037 dtEnd=0.0050 dtTot=4.5430 sumDt=4.5430 vEnd=198.027 ret=103.13
+r2c squid dx=1.50 scheme=0 N=41 r=0.1494 peakVel=11.989 dtEnd=0.0114 dtTot=4.5646 sumDt=4.5646 vEnd=131.952 ret=103.51
+r2c squid dx=2.00 scheme=0 N=31 r=0.0840 peakVel=11.924 dtEnd=0.0205 dtTot=4.5939 sumDt=4.5939 vEnd=97.659 ret=102.75
+r2c squid dx=3.00 scheme=0 N=21 r=0.0374 peakVel=11.775 dtEnd=0.0497 dtTot=4.6593 sumDt=4.6593 vEnd=60.419 ret=105.62

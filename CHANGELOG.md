@@ -6,6 +6,71 @@ assignment. Issue identifiers (`ISS-xxx`) refer to [ISSUES.md](ISSUES.md).
 
 ## [Unreleased]
 
+### 2026-12-09 - Assignment 1: UI v4.6 multi-dx delay analysis tab, FPC regression, Section R.2, and Demo Handout PDF (ISS-125)
+
+#### Added
+
+- `Assignment 1_HH Model/Program/HHModel.pas` (`1,293` lines): added
+  `TCableDelayCurves`, `BuildCableDelayCurves` (line 823), and
+  `ChooseCableDxSweepMm` (line 880) to compute inter-node delay (`dt` vs `x`),
+  cumulative arrival delay (`dt` vs `dx` from `(0, 0)`), local segment velocity
+  (`v_seg = dx / dt`), and distal amplitude retention across exact integer
+  divisors of cable length `L` that satisfy the active scheme stability limit
+  (`0.20` to `1.00 mm` FTCS plus `0.10 mm` CN on `2 mm`, and `1.00` to `3.00 mm`
+  FTCS plus `0.50 mm` CN on `60 mm`) (ISS-125).
+- `Assignment 1_HH Model/Program/Unit1.dfm` (`15,681` lines) and `Unit1.pas`
+  (`3,573` lines, `UI v4.6`): added `chkAutoDxSweep` (default checked) on Tab 5
+  and dedicated Tab 6 (`6. APP Delay / dx`, shifting `Model and Equations` to
+  Tab 7, total 7 tabs, 17 TeeCharts, 67 series) with three coupled six-series
+  line charts (`chtDelaySeg`, `chtDelayCum`, `chtDelayVel`), `memDelaySummary`,
+  and CSV export populated automatically on a single click of Tab 5
+  `Run APP simulation` (`ClearDelayAnalysis`, `RunAndPlotDelaySweep`,
+  `btnExportDelayClick`, `btnClearDelayClick`). Verified `Unit1.dfm` with
+  `checkdfm2.py` (`208/208`), `checkdfm_strict.py` (`209` nodes, zero new
+  issues), and FPC RTL `ObjectTextToBinary` round-trip (ISS-125).
+- `Assignment 1_HH Model/Report/source/fig/`: four authentic Delphi 13 CE
+  (`UI v4.6`) Win32 `PrintWindow` captures (`fig2_r2c_gui_tab5_v46_lec.png`,
+  `fig2_r2c_gui_tab6_lec_ftcs.png`, `fig2_r2c_gui_tab6_lec_cn.png`, and
+  `fig2_r2c_gui_tab6_squid_cn.png`, `1906x1033`) taken from rebuilt
+  `Program/Win32/Debug/Project1.exe` (`2026-12-09 22:17:13`, `21,430,314 B`,
+  clean `WM_CLOSE` exit, zero remaining processes) (ISS-125).
+- `Assignment 1_HH Model/Report/source/revisions/round2/rev2c_patch_delay_dx.py`:
+  in-place OOXML patcher reading from `Claude outputs/a1_r2c_backup/`, remapping
+  all Section 2.2 Pascal code listings and regenerating `btnRunAPPClick`,
+  `PlotCable`, and `UpdateAPPFrame` (`1,491` code lines verified, zero
+  mismatches), asserting SHA-256 byte-for-byte identity of all `303` untouched
+  pre-`REVISION` blocks and all `8` `Section R.1` elements, adding the `ISS-125`
+  row to `Table R.1`, and appending `Section R.2` (`Table R.3` and `Table R.4`
+  at explicit `11 pt` Times New Roman plus framed `Figures R.3` to `R.6`)
+  (ISS-125).
+
+#### Changed
+
+- `Assignment 1_HH Model/Program/Unit1.pas`: fixed TeeChart Standard legend
+  vanishing on repainted charts by removing `Legend.Items.Clear` from
+  `FinishChart` and `UpdateAPPFrame`, synchronising `Legend.Visible` with
+  `ShowInLegend`, and extending `ChartGetLegendText` across dynamic series
+  titles (ISS-125).
+- `Assignment 1_HH Model/Program/Verification/`: extended `TestHH.dpr`,
+  regenerated the `70`-line CRLF `TestHH_output.txt` (`55/55` prior lines
+  unchanged, FPC 3.2.2 `-O2` x87 and `-CfSSE2` bit-identical MD5
+  `A8D04DA055D46E32522AF2015614B295`), and extended `crosscheck.py` (`39/39`
+  PASS) (ISS-125).
+- `Assignment 1_HH Model/Report/5023231017_Jeremia Christ Immanuel Manalu_Assignment 1_HH Model.docx`
+  (`4,045,378 B`, MD5 `DDE698B10B207A449EF5CB6F4FD2AF91`) and exported PDF
+  (`4,995,456 B`, MD5 `4B3203AFA7FC753D006DF5EE43B0911A`, `79` pages, `69`
+  tables, `30` inline shapes, `546` `OMath` objects): validated and exported
+  via Microsoft Word 16.0 COM `OpenNoRepairDialog` (zero repair warnings,
+  `WINWORD_NEW_LEAKED=0`, zero duplicate `[Content_Types].xml`, zero em or en
+  dashes, unique `wp:docPr` IDs) and visually checked via `pdftoppm` (ISS-125).
+- Rebuilt local gitignored root `A1 HH Model Demo Handout.pdf` (`236,660 B`,
+  MD5 `0462196E63A14F4AAB96E02D6ECD2583`, `5` balanced pages, `12` tables, `45`
+  live-verified `.pas` routine line numbers, zero literal backticks, zero em or
+  en dashes, all five pages visually inspected). Updated `ISSUES.md`
+  (`ISS-125`), `Assignment 1_HH Model/README.md`,
+  `Assignment 1_HH Model/Report/source/revisions/round2/README.md`, and
+  `.agents/handover/status/A1_status.md` (ISS-125).
+
 ### 2026-12-09 - Assignment 3: authentic Delphi 13 CE screenshots, Section R.1, and Demo Handout PDF (ISS-146)
 
 #### Added
