@@ -130,4 +130,22 @@ C14 live amplitude/gain/C edit at 2.5 s: |delta tau| = 197.4553 N m
 [PASS] C14 live passive update stored = 3
 C14 unequal freq frontal f = 0.50 Hz RMSE = 0.553808 deg
 [PASS] C14 frontal 0.50 Hz RMSE below criterion = 0.55380842
+[PASS] C15 CenteredFrontalReference 90 deg r(0) = 4 deg = 4
+[PASS] C15 CenteredFrontalReference 0 deg r(0) = 0 deg = 0
+[PASS] C15 FrontalStopDeg centered = -4.5 deg = -4.5
+[PASS] C15 FrontalStopDeg shifted 1-cos = 0 deg = 0
+[PASS] C15 ReferenceRangeDeg centered = -4..4 deg = -4
+[PASS] C15 PlaneROMDeg centered frontal = -4.5..180 deg = -4.5
+C15 centered frontal 90 deg (A=4, f=0.25 Hz, start=4, stop=-4.5): RMSE = 0.188950 deg, theta(0) = 4.0000 deg, tau(0) = 0.0000 N m, min = -3.769230 deg, contacts = 0
+[PASS] C15 centered 90 deg zero initial torque when start = r(0) = 6.7688043E-16
+[PASS] C15 centered 90 deg zero trunk contacts = 0
+[PASS] C15 centered 90 deg stays above -4.5 deg stop = -3.7692299
+[PASS] C15 centered 90 deg RMSE below criterion = 0.18894998
+[PASS] C15 centered 90 deg stepper equals SimulateTracking = 0
+C15 centered frontal 0 deg (A=4, f=0.25 Hz, start=0, stop=-4.5): RMSE = 0.186622 deg, min = -3.748261 deg, contacts = 0
+[PASS] C15 centered 0 deg zero trunk contacts = 0
+[PASS] C15 centered 0 deg stays above -4.5 deg stop = -3.7482605
+[PASS] C15 centered 0 deg RMSE below criterion = 0.18662191
+C15 live phase edit 90->0 deg at 1.5 s: |delta tau| = 56.7659 N m
+[PASS] C15 live phase edit suppresses derivative spike = 56.765885
 Failures: 0

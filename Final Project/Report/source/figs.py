@@ -627,6 +627,163 @@ def fig_r2_lissajous():
     save(fig, "fig2_r2_lissajous.png")
 
 
+def _load_r3c_summary():
+    rows = {}
+    with open(DATA / "r3c_lissajous_summary.csv", encoding="utf-8") as h:
+        hdr = h.readline().strip().split(",")
+        for line in h:
+            parts = line.strip().split(",")
+            if len(parts) == len(hdr):
+                r = dict(zip(hdr, parts))
+                rows[r["tag"]] = r
+    return rows
+
+
+def fig_r2c_lissajous_grid():
+    """Round 2c (ISS-179): 3x3 harmonic Lissajous grid in centered symmetric mode (maximally closed)."""
+    style()
+    meta = _load_r3c_summary()
+    specs = [
+        ("r3c_h_1_1", r"1:1 (0.25:0.25 Hz, $\phi=90^\circ$)"),
+        ("r3c_h_2_1", r"2:1 (0.50:0.25 Hz, $\phi=90^\circ$)"),
+        ("r3c_h_3_2", r"3:2 (0.30:0.20 Hz, $\phi=0^\circ$)"),
+        ("r3c_h_4_3", r"4:3 (0.20:0.15 Hz, $\phi=90^\circ$)"),
+        ("r3c_h_5_3", r"5:3 (0.25:0.15 Hz, $\phi=90^\circ$)"),
+        ("r3c_h_5_4", r"5:4 (0.25:0.20 Hz, $\phi=0^\circ$)"),
+        ("r3c_h_6_5", r"6:5 (0.30:0.25 Hz, $\phi=90^\circ$)"),
+        ("r3c_h_8_5", r"8:5 (0.40:0.25 Hz, $\phi=90^\circ$)"),
+        ("r3c_h_9_8", r"9:8 (0.45:0.40 Hz, $\phi=0^\circ$)"),
+    ]
+    fig, axes = plt.subplots(3, 3, figsize=(7.6, 6.9), sharex=True, sharey=True)
+    for ax, (tag, ttl) in zip(axes.flat, specs):
+        d = load(tag)
+        r = meta[tag]
+        ax.axhline(0.0, color=GREY, lw=0.65, zorder=1)
+        ax.axvline(0.0, color=GREY, lw=0.65, zorder=1)
+        ax.axvline(-4.5, color=ORANGE, ls=":", lw=0.85, zorder=1)
+        ax.plot(d["ref_fro"], d["ref_sag"], "--", color=RED, lw=0.85, alpha=0.82, label="target", zorder=2)
+        ax.plot(d["th_fro"], d["th_sag"], color=BLUE, lw=0.95, alpha=0.92, label="realized", zorder=3)
+        ax.set_xlim(-4.8, 4.8)
+        ax.set_ylim(-39, 34)
+        ax.set_title(ttl, fontsize=8.0)
+        rs = float(r["rmse_sag"])
+        rf = float(r["rmse_fro"])
+        ax.text(
+            0.50, 0.02, f"RMSE {rs:.2f} / {rf:.2f} deg",
+            transform=ax.transAxes, ha="center", va="bottom", fontsize=6.7,
+            color="#333333", bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.88),
+        )
+    axes[0, 0].legend(loc="upper right", fontsize=7.0, frameon=True, facecolor="white", framealpha=0.88, edgecolor="none")
+    for c in range(3):
+        axes[2, c].set_xlabel(r"abduction $\theta_{fro}$ (deg)")
+    for row in range(3):
+        axes[row, 0].set_ylabel(r"flexion $\theta_{sag}$ (deg)")
+    fig.suptitle(r"Centered symmetric harmonic Lissajous figures ($A_{sag}=30^\circ$, $A_{fro}=4^\circ$, stop $-4.5^\circ$)",
+                 fontsize=9.5, y=0.992)
+    fig.tight_layout(rect=[0, 0, 1, 0.972])
+    save(fig, "fig2_r2c_lissajous_grid.png")
+
+
+def fig_r2c_lissajous_sweep():
+    """Round 2c (ISS-179): 2x4 sagittal frequency sweep (0.25..1.00 Hz) at fixed f_fro=0.25 Hz, closed vs open."""
+    style()
+    meta = _load_r3c_summary()
+    freqs = [
+        (25, "0.25 Hz (1:1)", r"$\phi=90^\circ$", r"$\phi=0^\circ$"),
+        (50, "0.50 Hz (2:1)", r"$\phi=90^\circ$", r"$\phi=45^\circ$"),
+        (75, "0.75 Hz (3:1)", r"$\phi=90^\circ$", r"$\phi=0^\circ$"),
+        (100, "1.00 Hz (4:1)", r"$\phi=90^\circ$", r"$\phi=22.5^\circ$"),
+    ]
+    fig, axes = plt.subplots(2, 4, figsize=(7.8, 4.5), sharex=True, sharey=True)
+    for col, (ftag, flab, ph_c, ph_o) in enumerate(freqs):
+        for row, (ptag, plab, ph_txt) in enumerate([
+            ("sw90", "Closed loop", ph_c),
+            ("sw0", "Open curve", ph_o),
+        ]):
+            tag = f"r3c_{ptag}_{ftag}"
+            ax = axes[row, col]
+            d = load(tag)
+            r = meta[tag]
+            ax.axhline(0.0, color=GREY, lw=0.6, zorder=1)
+            ax.axvline(0.0, color=GREY, lw=0.6, zorder=1)
+            ax.axvline(-4.5, color=ORANGE, ls=":", lw=0.8, zorder=1)
+            ax.plot(d["ref_fro"], d["ref_sag"], "--", color=RED, lw=0.9, alpha=0.84, label="target", zorder=2)
+            ax.plot(d["th_fro"], d["th_sag"], color=BLUE, lw=1.05, alpha=0.93, label="realized", zorder=3)
+            ax.set_xlim(-4.8, 4.8)
+            ax.set_ylim(-39, 34)
+            if row == 0:
+                ax.set_title(f"$f_{{sag}}$ = {flab}", fontsize=8.2)
+            rs = float(r["rmse_sag"])
+            rf = float(r["rmse_fro"])
+            ax.text(
+                0.50, 0.02, f"{ph_txt} | {rs:.2f}/{rf:.2f}",
+                transform=ax.transAxes, ha="center", va="bottom", fontsize=6.5,
+                color="#333333", bbox=dict(boxstyle="round,pad=0.10", fc="white", ec="none", alpha=0.88),
+            )
+            if col == 0:
+                ax.set_ylabel(f"{plab}\n" + r"$\theta_{sag}$ (deg)", fontsize=8.0)
+            if row == 1:
+                ax.set_xlabel(r"$\theta_{fro}$ (deg)")
+    axes[0, 0].legend(loc="upper right", fontsize=6.8, frameon=True, facecolor="white", framealpha=0.88, edgecolor="none")
+    fig.suptitle(r"Sagittal frequency sweep ($f_{sag}=0.25, 0.50, 0.75, 1.00$ Hz, fixed $f_{fro}=0.25$ Hz): closed vs degenerate open phase",
+                 fontsize=9.2, y=0.992)
+    fig.tight_layout(rect=[0, 0, 1, 0.962])
+    save(fig, "fig2_r2c_lissajous_sweep.png")
+
+
+def fig_r2c_lissajous_modes():
+    """Round 2c (ISS-179): 2x3 comparison of Centered symmetric (-4..+4 deg) vs Shifted 1-cos (0..20 deg)."""
+    style()
+    meta = _load_r3c_summary()
+    cols = [("1_1", "1:1 (0.25 : 0.25 Hz)"), ("2_1", "2:1 (0.50 : 0.25 Hz)"), ("1_2", "1:2 (0.25 : 0.50 Hz)")]
+    fig, axes = plt.subplots(2, 3, figsize=(7.6, 4.6), sharey=True)
+    for c, (rtag, ttl) in enumerate(cols):
+        # Row 0: centered symmetric
+        ax = axes[0, c]
+        tag = f"r3c_sym_{rtag}"
+        d = load(tag)
+        r = meta[tag]
+        ax.axhline(0.0, color=GREY, lw=0.65, zorder=1)
+        ax.axvline(0.0, color=GREY, lw=0.65, zorder=1)
+        ax.axvline(-4.5, color=ORANGE, ls=":", lw=0.85, zorder=1)
+        ax.plot(d["ref_fro"], d["ref_sag"], "--", color=RED, lw=0.95, alpha=0.85, label="target", zorder=2)
+        ax.plot(d["th_fro"], d["th_sag"], color=BLUE, lw=1.1, alpha=0.92, label="realized", zorder=3)
+        ax.set_xlim(-4.8, 4.8)
+        ax.set_ylim(-35, 35)
+        ax.set_title(ttl, fontsize=8.4)
+        ax.text(
+            0.97, 0.04, f"RMSE {float(r['rmse_sag']):.2f}/{float(r['rmse_fro']):.2f} deg",
+            transform=ax.transAxes, ha="right", va="bottom", fontsize=6.8,
+            color="#333333", bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.82),
+        )
+        # Row 1: shifted 1-cos (ISS-116)
+        ax2 = axes[1, c]
+        tag2 = f"r3c_shf_{rtag}"
+        d2 = load(tag2)
+        r2 = meta[tag2]
+        ax2.axhline(0.0, color=GREY, lw=0.65, zorder=1)
+        ax2.axvline(0.0, color=ORANGE, ls=":", lw=0.85, zorder=1)
+        ax2.axvline(10.0, color=GREY, ls="--", lw=0.6, alpha=0.6, zorder=1)
+        ax2.plot(d2["ref_fro"], d2["ref_sag"], "--", color=RED, lw=0.95, alpha=0.85, label="target", zorder=2)
+        ax2.plot(d2["th_fro"], d2["th_sag"], color=GREEN, lw=1.1, alpha=0.92, label="realized", zorder=3)
+        ax2.set_xlim(-1.5, 21.5)
+        ax2.set_ylim(-35, 35)
+        ax2.set_xlabel(r"abduction $\theta_{fro}$ (deg)")
+        ax2.text(
+            0.97, 0.04, f"RMSE {float(r2['rmse_sag']):.2f}/{float(r2['rmse_fro']):.2f} deg",
+            transform=ax2.transAxes, ha="right", va="bottom", fontsize=6.8,
+            color="#333333", bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.82),
+        )
+    axes[0, 0].set_ylabel("Centered sym. [-4, +4]\n" + r"$\theta_{sag}$ (deg)", fontsize=8.0)
+    axes[1, 0].set_ylabel("Shifted 1-cos [0, 20]\n" + r"$\theta_{sag}$ (deg)", fontsize=8.0)
+    axes[0, 0].legend(loc="upper right", fontsize=6.9, frameon=True, facecolor="white", framealpha=0.88, edgecolor="none")
+    axes[1, 0].legend(loc="upper right", fontsize=6.9, frameon=True, facecolor="white", framealpha=0.88, edgecolor="none")
+    fig.suptitle("Centered symmetric mode (origin at 0, 0) vs shifted 1-cos mode (offset +10 deg, ISS-116)",
+                 fontsize=9.3, y=0.992)
+    fig.tight_layout(rect=[0, 0, 1, 0.962])
+    save(fig, "fig2_r2c_lissajous_modes.png")
+
+
 def placeholder(name, text):
     style()
     fig, ax = plt.subplots(figsize=(7.2, 3.6))
@@ -697,6 +854,10 @@ if __name__ == "__main__":
         fig_r2_rom()
         fig_r2_live_edits()
         fig_r2_lissajous()
+    if (DATA / "r3c_lissajous_summary.csv").exists():
+        fig_r2c_lissajous_grid()
+        fig_r2c_lissajous_sweep()
+        fig_r2c_lissajous_modes()
     for n, t in PLACEHOLDERS.items():
         placeholder(n, t)
     print("figures written to", FIG)

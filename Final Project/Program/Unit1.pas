@@ -257,10 +257,13 @@ type
     lblRunNote: TLabel;
     cardRef: TPanel;
     cardRefStrip: TPanel;
+    rgFroRefMode: TRadioGroup;
     lblAmpSag: TLabel;
     edtAmpSag: TEdit;
     lblAmpFro: TLabel;
     edtAmpFro: TEdit;
+    lblPhaseFro: TLabel;
+    edtPhaseFro: TEdit;
     lblFreqSag: TLabel;
     edtFreqSag: TEdit;
     lblFreqFro: TLabel;
@@ -398,7 +401,7 @@ type
     gpPhase: TGridPanel;
     chtPhase: TChart;
     serPhaseTarget: TLineSeries;
-    serPhaseReal: TPointSeries;
+    serPhaseReal: TLineSeries;
     chtPhasePlane: TChart;
     serPPSag: TLineSeries;
     serPPFro: TLineSeries;
@@ -431,6 +434,7 @@ type
     procedure ChartDblClick(Sender: TObject);
     procedure ChartAfterDraw(Sender: TObject);
     procedure InputChanged(Sender: TObject);
+    procedure rgFroRefModeClick(Sender: TObject);
     procedure LiveParamExit(Sender: TObject);
     procedure LiveParamKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure btnRunSagClick(Sender: TObject);
@@ -522,6 +526,10 @@ type
     procedure WarnLargeAngle(APlane: TPlane; AAngleDeg: Double; const AContext: string;
       AForIdent: Boolean);
     function ReadReference(APlane: TPlane; out ARef: TReference): Boolean;
+    function IsCenteredFrontal: Boolean;
+    function CurrentFrontalStopDeg: Double;
+    procedure SyncFrontalStartAngle;
+    procedure ApplyCenteredPhaseAxes(AChart: TChart);
     function ReadGains(APlane: TPlane; out AGains: TPIDGains): Boolean;
     function CheckRun(APlane: TPlane; const ASettings: TSimSettings; const APas: TPassiveParams;
       const ARef: TReference): Boolean;
@@ -1159,26 +1167,58 @@ end;
 procedure TForm1.ChartDblClick(Sender: TObject);
 begin
   if Sender is TChart then
+  begin
     ResetChart(TChart(Sender));
+    if ((Sender = chtPhase) or (Sender = chtPhasePlane)) and IsCenteredFrontal then
+      ApplyCenteredPhaseAxes(TChart(Sender));
+  end;
 end;
 
-{ Cross-hair and value box of the point marked by the TChart interposer. }
+{ Cross-hair and value box of the point marked by the TChart interposer,
+  plus zero reference axes on the transversal and phase-plane charts (ISS-178). }
 procedure TForm1.ChartAfterDraw(Sender: TObject);
 var
   LChart: TChart;
   LSer: TChartSeries;
-  LIdx, LX, LY, LW, LH, LBx, LBy, LLine: Integer;
+  LIdx, LX, LY, LX0, LY0, LW, LH, LBx, LBy, LLine: Integer;
   LT1, LT2: string;
   LR: TRect;
 begin
   if not (Sender is TChart) then
     Exit;
   LChart := TChart(Sender);
+  LR := LChart.ChartRect;
+  if (LChart = chtPhase) or (LChart = chtPhasePlane) then
+  begin
+    with LChart.Canvas do
+    begin
+      Pen.Width := 1;
+      Pen.Style := psSolid;
+      Pen.Color := RGB(176, 190, 197);
+      if (LChart.BottomAxis.Minimum < 0.0) and (LChart.BottomAxis.Maximum > 0.0) then
+      begin
+        LX0 := LChart.BottomAxis.CalcPosValue(0.0);
+        if (LX0 > LR.Left) and (LX0 < LR.Right) then
+        begin
+          MoveTo(LX0, LR.Top);
+          LineTo(LX0, LR.Bottom);
+        end;
+      end;
+      if (LChart.LeftAxis.Minimum < 0.0) and (LChart.LeftAxis.Maximum > 0.0) then
+      begin
+        LY0 := LChart.LeftAxis.CalcPosValue(0.0);
+        if (LY0 > LR.Top) and (LY0 < LR.Bottom) then
+        begin
+          MoveTo(LR.Left, LY0);
+          LineTo(LR.Right, LY0);
+        end;
+      end;
+    end;
+  end;
   LSer := LChart.FHoverSeries;
   LIdx := LChart.FHoverIndex;
   if (LSer = nil) or (LIdx < 0) or (LIdx >= LSer.Count) or not LSer.Active then
     Exit;
-  LR := LChart.ChartRect;
   LX := LSer.CalcXPos(LIdx);
   LY := LSer.CalcYPos(LIdx);
   if not PtInRect(LR, Point(LX, LY)) then
@@ -1230,6 +1270,8 @@ procedure TForm1.InputChanged(Sender: TObject);
 begin
   if (not FReady) or FUpdatingLiveEdits then
     Exit;
+  if ((Sender = edtAmpFro) or (Sender = edtPhaseFro)) and (not FLiveRunning) then
+    SyncFrontalStartAngle;
   UpdatePeakSpeed;
   if FLiveRunning then
   begin
@@ -1241,6 +1283,128 @@ begin
     lblCriterion.Caption := 'Inputs changed after the last run: press a Run button again.';
     lblCriterion.Font.Color := RGB(230, 81, 0);
   end;
+end;
+
+function TForm1.IsCenteredFrontal: Boolean;
+begin
+  Result := rgFroRefMode.ItemIndex <> 1;
+end;
+
+function TForm1.CurrentFrontalStopDeg: Double;
+begin
+  if IsCenteredFrontal then
+    Result := C_FRO_STOP_CENTERED
+  else
+    Result := 0.0;
+end;
+
+{ Auto-sync Start front. to r_fro(0) when the frontal mode, amplitude or
+  phase changes so default pure PID starts with e(0) = 0, tau(0) = 0
+  (ISS-178). Manual edits to edtStartFro remain untouched. }
+procedure TForm1.SyncFrontalStartAngle;
+var
+  LAmp, LPhase, LStart: Double;
+begin
+  if not IsCenteredFrontal then
+    LStart := 0.0
+  else if TryStrToFloat(StringReplace(edtAmpFro.Text, ',', '.', [rfReplaceAll]), LAmp, TFormatSettings.Invariant) and
+    TryStrToFloat(StringReplace(edtPhaseFro.Text, ',', '.', [rfReplaceAll]), LPhase, TFormatSettings.Invariant) then
+  begin
+    LStart := LAmp * Sin(DegToRad(LPhase));
+    if Abs(LStart) < 1.0e-9 then
+      LStart := 0.0;
+  end
+  else
+    Exit;
+  FUpdatingLiveEdits := True;
+  try
+    edtStartFro.Text := Fmt(LStart, '0.###');
+  finally
+    FUpdatingLiveEdits := False;
+  end;
+end;
+
+{ Set symmetric [-M, +M] axis bounds around (0, 0) on a phase chart so the
+  origin sits dead-centre (ISS-178). }
+procedure TForm1.ApplyCenteredPhaseAxes(AChart: TChart);
+var
+  LI, LJ: Integer;
+  LSer: TChartSeries;
+  LMaxX, LMaxY: Double;
+  LHasPts: Boolean;
+begin
+  if AChart.FUserView then
+    Exit;
+  LMaxX := 0.0;
+  LMaxY := 0.0;
+  LHasPts := False;
+  for LI := 0 to AChart.SeriesCount - 1 do
+  begin
+    LSer := AChart.Series[LI];
+    if not LSer.Active then
+      Continue;
+    for LJ := 0 to LSer.Count - 1 do
+    begin
+      LMaxX := Max(LMaxX, Abs(LSer.XValue[LJ]));
+      LMaxY := Max(LMaxY, Abs(LSer.YValue[LJ]));
+      LHasPts := True;
+    end;
+  end;
+  if not LHasPts then
+  begin
+    ResetChart(AChart);
+    Exit;
+  end;
+  LMaxX := Max(1.0, LMaxX * 1.12);
+  LMaxY := Max(1.0, LMaxY * 1.12);
+  AChart.BottomAxis.Automatic := False;
+  AChart.LeftAxis.Automatic := False;
+  AChart.BottomAxis.SetMinMax(-LMaxX, LMaxX);
+  AChart.LeftAxis.SetMinMax(-LMaxY, LMaxY);
+end;
+
+procedure TForm1.rgFroRefModeClick(Sender: TObject);
+begin
+  if (not FReady) or FUpdatingLiveEdits then
+    Exit;
+  FUpdatingLiveEdits := True;
+  try
+    if IsCenteredFrontal then
+    begin
+      edtPhaseFro.Enabled := True;
+      edtPhaseFro.ReadOnly := False;
+      edtPhaseFro.Color := C_COLOR_EDIT;
+      edtAmpFro.Text := Fmt(C_FRO_AMP_CENTERED, '0.#');
+      edtPhaseFro.Text := Fmt(C_FRO_PHASE_CENTERED, '0.#');
+      edtAmpFro.Hint := 'r = A sin(2 pi f_fro t + phi), symmetric [-A, +A]; 0 < A <= 4.5 deg ' +
+        '(trunk stop at -4.5 deg), live editable';
+      edtStartFro.Hint := 'Initial frontal angle for active tracking (auto-synced to r_fro(0)), ' +
+        'ROM: -4.5 to 180 deg';
+    end
+    else
+    begin
+      edtPhaseFro.Enabled := False;
+      edtPhaseFro.ReadOnly := True;
+      edtPhaseFro.Color := C_COLOR_READONLY;
+      edtAmpFro.Text := '10';
+      edtPhaseFro.Text := '0';
+      edtAmpFro.Hint := 'r = A (1 - cos(2 pi f_fro t)), runs from 0 to 2A; 0 < A <= 90 deg ' +
+        '(AAOS abduction 180 deg), live editable';
+      edtStartFro.Hint := 'Initial frontal angle for active tracking (batch and live), ' +
+        'AAOS ROM: 0 to 180 deg';
+    end;
+  finally
+    FUpdatingLiveEdits := False;
+  end;
+  SyncFrontalStartAngle;
+  UpdatePeakSpeed;
+  if FLiveRunning then
+    ApplyLiveParams(rgFroRefMode, True)
+  else if IsCenteredFrontal then
+    Log('INFO', 'Frontal mode: centered symmetric (-A..+A, default A = 4 deg, phase = 90 deg, ' +
+      'body stop at -4.5 deg, Start front. synced to r_fro(0)).')
+  else
+    Log('INFO', 'Frontal mode: shifted 1-cos (0..2A, default A = 10 deg, body stop at 0 deg, ISS-116).');
 end;
 
 procedure TForm1.LiveParamExit(Sender: TObject);
@@ -1502,10 +1666,13 @@ var
   LE: Double;
 begin
   APas.Theta0Deg := 0.0;
-  { 0 deg abduction is the arm just clear of the trunk; the frontal plane
-    has a body stop there with restitution e in [0, 0.95] (ISS-116, ISS-170) }
+  { Body stop for frontal plane: -4.5 deg in centered mode (calibrated to
+    3D trunk clearance, ISS-178) or 0 deg in shifted 1-cos mode (ISS-116). }
   APas.HasStop := PlaneHasBodyStop(APlane);
-  APas.StopDeg := 0.0;
+  if APlane = plFrontal then
+    APas.StopDeg := CurrentFrontalStopDeg
+  else
+    APas.StopDeg := 0.0;
   APas.Restitution := 0.0;
   if APlane = plSagittal then
     Result := ReadNumber(edtCSag, 'C sagittal', 0, 1.0e4, APas.C) and
@@ -1535,18 +1702,19 @@ function TForm1.CheckRelease(APlane: TPlane; AReleaseDeg: Double): Boolean;
 var
   LMin, LMax: Double;
 begin
-  { Per-plane AAOS (1965) shoulder ROM limits (ISS-116, ISS-172). }
-  PlaneROMDeg(APlane, LMin, LMax);
+  { Per-plane AAOS (1965) shoulder ROM limits (ISS-116, ISS-172, ISS-178). }
+  PlaneROMDeg(APlane, LMin, LMax, CurrentFrontalStopDeg);
   if PlaneHasBodyStop(APlane) and (AReleaseDeg < LMin) then
   begin
-    Fail('A negative ' + C_PLANE_SHORT[APlane] + ' angle puts the arm inside the trunk: 0 deg is the arm ' +
-      'just clear of the body (AAOS abduction ROM: 0 to 180 deg).');
+    Fail('A ' + C_PLANE_SHORT[APlane] + ' angle below ' + Fmt(LMin, '0.#') + ' deg puts the arm inside ' +
+      'the trunk (body stop at ' + Fmt(LMin, '0.#') + ' deg, abduction ROM: ' + Fmt(LMin, '0.#') +
+      ' to 180 deg).');
     Exit(False);
   end;
   if (AReleaseDeg < LMin) or (AReleaseDeg > LMax) then
   begin
     Fail(C_PLANE_NAMES[APlane] + ' angle ' + Fmt(AReleaseDeg, '0.##') + ' deg lies outside the normal ' +
-      'AAOS shoulder ROM (' + Fmt(LMin, '0') + ' to ' + Fmt(LMax, '0') + ' deg).');
+      'AAOS shoulder ROM (' + Fmt(LMin, '0.#') + ' to ' + Fmt(LMax, '0.#') + ' deg).');
     Exit(False);
   end;
   Result := True;
@@ -1573,7 +1741,7 @@ var
   LEdit: TEdit;
   LMin, LMax: Double;
 begin
-  PlaneROMDeg(APlane, LMin, LMax);
+  PlaneROMDeg(APlane, LMin, LMax, CurrentFrontalStopDeg);
   if APlane = plSagittal then
     LEdit := edtRelSag
   else
@@ -1620,12 +1788,17 @@ end;
 
 function TForm1.ReadReference(APlane: TPlane; out ARef: TReference): Boolean;
 var
-  LAmp, LFreq, LMin, LMax: Double;
+  LAmp, LFreq, LPhase, LMin, LMax: Double;
 begin
   ARef := DefaultReference(APlane);
+  LPhase := 0.0;
   if APlane = plSagittal then
     Result := ReadNumber(edtAmpSag, 'Amplitude sagittal (deg)', -180, 180, LAmp) and
       ReadNumber(edtFreqSag, 'Frequency sagittal f (Hz)', 0.01, 5, LFreq)
+  else if IsCenteredFrontal then
+    Result := ReadNumber(edtAmpFro, 'Amplitude frontal (deg)', -180, 180, LAmp) and
+      ReadNumber(edtPhaseFro, 'Phase frontal (deg)', -360, 360, LPhase) and
+      ReadNumber(edtFreqFro, 'Frequency frontal f (Hz)', 0.01, 5, LFreq)
   else
     Result := ReadNumber(edtAmpFro, 'Amplitude frontal (deg)', -180, 180, LAmp) and
       ReadNumber(edtFreqFro, 'Frequency frontal f (Hz)', 0.01, 5, LFreq);
@@ -1636,21 +1809,35 @@ begin
     Fail('The amplitude must not be 0 (no movement to track).');
     Exit(False);
   end;
-  if (ARef.Kind = rkOneMinusCos) and (LAmp < 0) then
+  if (APlane = plFrontal) and IsCenteredFrontal then
   begin
-    Fail('The ' + C_PLANE_SHORT[APlane] + ' amplitude must be positive. The ' + C_PLANE_SHORT[APlane] +
-      ' target A (1 - cos 2 pi f t) runs from 0 to 2A deg; a negative A would drive the arm into the ' +
-      'trunk (negative abduction).');
-    Exit(False);
-  end;
-  if (ARef.Kind = rkOneMinusCos) and (LAmp > 0.5 * C_ROM_FRO_MAX) then
+    if (LAmp <= 0) or (LAmp > C_FRO_AMP_CENTERED_MAX) then
+    begin
+      Fail('In centered frontal mode, amplitude must satisfy 0 < A <= ' +
+        Fmt(C_FRO_AMP_CENTERED_MAX, '0.#') + ' deg so the symmetric swing [-A, +A] stays clear ' +
+        'of the calibrated trunk stop at ' + Fmt(C_FRO_STOP_CENTERED, '0.#') + ' deg.');
+      Exit(False);
+    end;
+    ARef := CenteredFrontalReference(LAmp, LPhase, LFreq);
+  end
+  else
   begin
-    Fail('Frontal amplitude must be at most 90 deg, because A (1 - cos 2 pi f t) reaches 2A = 180 deg ' +
-      '(AAOS abduction ROM limit).');
-    Exit(False);
+    if (ARef.Kind = rkOneMinusCos) and (LAmp < 0) then
+    begin
+      Fail('The ' + C_PLANE_SHORT[APlane] + ' amplitude must be positive. The ' + C_PLANE_SHORT[APlane] +
+        ' target A (1 - cos 2 pi f t) runs from 0 to 2A deg; a negative A would drive the arm into the ' +
+        'trunk (negative abduction).');
+      Exit(False);
+    end;
+    if (ARef.Kind = rkOneMinusCos) and (LAmp > 0.5 * C_ROM_FRO_MAX) then
+    begin
+      Fail('Frontal amplitude must be at most 90 deg, because A (1 - cos 2 pi f t) reaches 2A = 180 deg ' +
+        '(AAOS abduction ROM limit).');
+      Exit(False);
+    end;
+    ARef.AmplitudeDeg := LAmp;
+    ARef.FrequencyHz := LFreq;
   end;
-  ARef.AmplitudeDeg := LAmp;
-  ARef.FrequencyHz := LFreq;
   ReferenceRangeDeg(ARef, LMin, LMax);
   if (APlane = plSagittal) and (LMin < C_ROM_SAG_MIN) then
     Log('WARNING', 'Sagittal target swings to ' + Fmt(LMin, '0.#') + ' deg extension, beyond the normal ' +
@@ -1837,6 +2024,17 @@ begin
         else
           LiveWarn(LErr);
       end;
+      if Wants(rgFroRefMode) then
+      begin
+        LVal := CurrentFrontalStopDeg;
+        if not SameValue(LVal, LPas.StopDeg, 1.0e-9) then
+        begin
+          Log('INFO', LStamp + ' Live update (frontal): body stop ' +
+            Fmt(LPas.StopDeg, '0.#') + ' -> ' + Fmt(LVal, '0.#') + ' deg.');
+          LPas.StopDeg := LVal;
+          LChanged := True;
+        end;
+      end;
     end;
     FLive[LPlane].UpdatePassive(LPas);
 
@@ -1887,19 +2085,68 @@ begin
     end
     else
     begin
+      if Wants(rgFroRefMode) then
+      begin
+        if IsCenteredFrontal and (LRef.Kind = rkOneMinusCos) then
+        begin
+          LRef.Kind := rkSine;
+          LRef.OffsetDeg := 0.0;
+          LRef.AmplitudeDeg := C_FRO_AMP_CENTERED;
+          LRef.PhaseDeg := C_FRO_PHASE_CENTERED;
+          Log('INFO', LStamp + ' Live update (frontal): mode -> centered symmetric (A = 4 deg, phase = 90 deg).');
+          LChanged := True;
+        end
+        else if (not IsCenteredFrontal) and (LRef.Kind <> rkOneMinusCos) then
+        begin
+          LRef.Kind := rkOneMinusCos;
+          LRef.OffsetDeg := 0.0;
+          LRef.AmplitudeDeg := 10.0;
+          LRef.PhaseDeg := 0.0;
+          Log('INFO', LStamp + ' Live update (frontal): mode -> shifted 1-cos (A = 10 deg, ISS-116).');
+          LChanged := True;
+        end;
+      end;
       if Wants(edtAmpFro) then
       begin
         if not ReadNumberSilent(edtAmpFro, 'Amplitude frontal (deg)', -180, 180, LVal, LErr) then
           LiveWarn(LErr)
-        else if LVal <= 0 then
-          LiveWarn('Amplitude frontal must be positive (0 < A <= 90 deg).')
-        else if LVal > 0.5 * C_ROM_FRO_MAX then
-          LiveWarn('Amplitude frontal must be at most 90 deg (2A <= 180 deg AAOS ROM).')
-        else if not SameValue(LVal, LRef.AmplitudeDeg, 1.0e-9) then
+        else if LRef.Kind = rkOneMinusCos then
         begin
-          Log('INFO', LStamp + ' Live update (frontal): A ' + Fmt(LRef.AmplitudeDeg, '0.###') + ' -> ' +
-            Fmt(LVal, '0.###') + ' deg.');
-          LRef.AmplitudeDeg := LVal;
+          if LVal <= 0 then
+            LiveWarn('Amplitude frontal must be positive (0 < A <= 90 deg).')
+          else if LVal > 0.5 * C_ROM_FRO_MAX then
+            LiveWarn('Amplitude frontal must be at most 90 deg (2A <= 180 deg AAOS ROM).')
+          else if not SameValue(LVal, LRef.AmplitudeDeg, 1.0e-9) then
+          begin
+            Log('INFO', LStamp + ' Live update (frontal): A ' + Fmt(LRef.AmplitudeDeg, '0.###') + ' -> ' +
+              Fmt(LVal, '0.###') + ' deg.');
+            LRef.AmplitudeDeg := LVal;
+            LChanged := True;
+          end;
+        end
+        else
+        begin
+          if (LVal <= 0) or (LVal > C_FRO_AMP_CENTERED_MAX) then
+            LiveWarn('Centered frontal amplitude must satisfy 0 < A <= ' +
+              Fmt(C_FRO_AMP_CENTERED_MAX, '0.#') + ' deg (trunk stop -4.5 deg).')
+          else if not SameValue(LVal, LRef.AmplitudeDeg, 1.0e-9) then
+          begin
+            Log('INFO', LStamp + ' Live update (frontal): A ' + Fmt(LRef.AmplitudeDeg, '0.###') + ' -> ' +
+              Fmt(LVal, '0.###') + ' deg.');
+            LRef.AmplitudeDeg := LVal;
+            LChanged := True;
+          end;
+        end;
+      end;
+      if Wants(edtPhaseFro) and (LRef.Kind <> rkOneMinusCos) then
+      begin
+        if not ReadNumberSilent(edtPhaseFro, 'Phase frontal (deg)', -360, 360, LVal, LErr) then
+          LiveWarn(LErr)
+        else if not SameValue(LVal, LRef.PhaseDeg, 1.0e-9) then
+        begin
+          Log('INFO', LStamp + ' Live update (frontal): phase ' + Fmt(LRef.PhaseDeg, '0.##') + ' -> ' +
+            Fmt(LVal, '0.##') + ' deg.');
+          LRef.PhaseDeg := LVal;
           LChanged := True;
         end;
       end;
@@ -2282,13 +2529,14 @@ begin
   if LResp.Contacts > 0 then
   begin
     if LPas.Restitution > 0.0 then
-      Log('INFO', 'Passive test ' + C_PLANE_SHORT[APlane] + ': the arm hit the body stop at 0 deg and ' +
-        'rebounded with e = ' + Fmt(LPas.Restitution, '0.##') + ' (' + IntToStr(LResp.Contacts) +
-        ' contact step(s)). wn and zeta below are measured on the free swing without the stop.')
+      Log('INFO', 'Passive test ' + C_PLANE_SHORT[APlane] + ': the arm hit the body stop at ' +
+        Fmt(LPas.StopDeg, '0.#') + ' deg and rebounded with e = ' + Fmt(LPas.Restitution, '0.##') +
+        ' (' + IntToStr(LResp.Contacts) + ' contact step(s)). wn and zeta below are measured on ' +
+        'the free swing without the stop.')
     else
-      Log('INFO', 'Passive test ' + C_PLANE_SHORT[APlane] + ': the arm reached the body at 0 deg and stays ' +
-        'there (' + IntToStr(LResp.Contacts) + ' step(s) on the body stop). wn and zeta below are measured on ' +
-        'the same release without the body.');
+      Log('INFO', 'Passive test ' + C_PLANE_SHORT[APlane] + ': the arm reached the body at ' +
+        Fmt(LPas.StopDeg, '0.#') + ' deg and stays there (' + IntToStr(LResp.Contacts) +
+        ' step(s) on the body stop). wn and zeta below are measured on the same release without the body.');
   end;
   if MeasureFreeResponse(LRespFree, LWn, LZeta) then
   begin
@@ -2648,8 +2896,9 @@ begin
     Log('WARNING', C_PLANE_NAMES[APlane] + ': |e| does not stay inside the settling band before the end ' +
       'of the run, so there is no settling time (a longer run or larger gains may help).');
   if LM.ContactSteps > 0 then
-    Log('WARNING', C_PLANE_NAMES[APlane] + ': the arm undershoots the target near 0 deg and rests on the ' +
-      'body for ' + IntToStr(LM.ContactSteps) + ' step(s). Ki pulls the arm back up; raise Ki or Kp.');
+    Log('WARNING', C_PLANE_NAMES[APlane] + ': the arm reached the body stop near ' +
+      Fmt(CurrentFrontalStopDeg, '0.#') + ' deg for ' + IntToStr(LM.ContactSteps) +
+      ' step(s). Ki pulls the arm back up; raise Ki or Kp.');
   if LM.MaxAbsTauAfter > C_LARGE_TORQUE then
     Log('WARNING', C_PLANE_NAMES[APlane] + ': torque above ' + Fmt(C_LARGE_TORQUE, '0') + ' N m after ' +
       'the start, more than a shoulder usually produces in this movement.')
@@ -2714,12 +2963,16 @@ begin
     for LI := 0 to LN - 1 do
     begin
       serPhaseTarget.AddXY(FRun[plFrontal].Response.RefDeg[LI], FRun[plSagittal].Response.RefDeg[LI]);
-      if LI mod 4 = 0 then
-        serPhaseReal.AddXY(FRun[plFrontal].Response.ThetaDeg[LI], FRun[plSagittal].Response.ThetaDeg[LI]);
+      serPhaseReal.AddXY(FRun[plFrontal].Response.ThetaDeg[LI], FRun[plSagittal].Response.ThetaDeg[LI]);
     end;
   end;
   ResetChart(chtPhase);
   ResetChart(chtPhasePlane);
+  if IsCenteredFrontal then
+  begin
+    ApplyCenteredPhaseAxes(chtPhase);
+    ApplyCenteredPhaseAxes(chtPhasePlane);
+  end;
 end;
 
 procedure TForm1.btnRunSagClick(Sender: TObject);
@@ -2883,7 +3136,8 @@ begin
       for LI := 0 to High(LFreqs) do
       begin
         LRef.FrequencyHz := LFreqs[LI];
-        SimulateTracking(FArm, LPas, LRef, LGains, LSet, DefaultAdaptSettings, LRes);
+        SimulateTracking(FArm, LPas, LRef, LGains, LSet, DefaultAdaptSettings, LRes,
+          ReferenceDeg(LRef, 0.0));
         if LRes.Metrics.Diverged then
         begin
           Log('WARNING', C_PLANE_NAMES[LPlane] + ' f = ' + Fmt(LFreqs[LI], '0.###') + ' Hz diverged.');
@@ -2950,7 +3204,7 @@ begin
   end;
   LRef.FrequencyHz := LFreq;
   LSet.TEnd := LTime;
-  SimulateTracking(FArm, LPas, LRef, LGains, LSet, LAd, LRes);
+  SimulateTracking(FArm, LPas, LRef, LGains, LSet, LAd, LRes, ReferenceDeg(LRef, 0.0));
   if LRes.Metrics.Diverged then
   begin
     Fail('The adaptation run diverged; lower the learning rates or the upper bounds.');
@@ -3650,6 +3904,13 @@ begin
       LChart.BottomAxis.SetMinMax(Max(0.0, LMin), Max(C_LIVE_WINDOW, ATime));
   if FLivePassive and not chtPassive.FUserView then
     chtPassive.BottomAxis.SetMinMax(Max(0.0, LMin), Max(C_LIVE_WINDOW, ATime));
+  if IsCenteredFrontal then
+  begin
+    if (FLivePlanes = [plSagittal, plFrontal]) and (not chtPhase.FUserView) then
+      ApplyCenteredPhaseAxes(chtPhase);
+    if not chtPhasePlane.FUserView then
+      ApplyCenteredPhaseAxes(chtPhasePlane);
+  end;
 end;
 
 { Performance card of tab 2, the criterion label and the two lines under

@@ -120,9 +120,11 @@ def track(
     gmin=(0.0, 0.0, 0.0),
     gmax=(60.0, 80.0, 3.0),
     start_deg=0.0,
+    ref_override=None,
+    stop_override=None,
 ):
-    func, amp = REFERENCES[plane]
-    stop_deg = BODY_STOP_DEG[plane]
+    func, amp = REFERENCES[plane] if ref_override is None else ref_override
+    stop_deg = BODY_STOP_DEG[plane] if stop_override is None else stop_override
     stop = None if stop_deg is None else math.radians(stop_deg)
     contacts = 0
     kp, ki, kd = gains
@@ -340,6 +342,31 @@ def main():
         "Frontal independent frequency 0.50 Hz RMSE",
         abs(rmse_f_05 - ref_f_05) < 1e-4,
         f"{rmse_f_05:.6f} vs {ref_f_05:.6f} deg",
+    )
+    # C15 (ISS-178): centered symmetric frontal reference with phase shift and -4.5 deg stop
+    rmse_c90, _, cnt_c90 = track(
+        arm, c, k, "Frontal", defaults["Frontal"],
+        start_deg=4.0,
+        ref_override=(lambda ph: math.sin(ph + math.pi / 2.0), 4.0),
+        stop_override=-4.5,
+    )
+    ref_c90 = number(r"C15 centered frontal 90 deg .*?: RMSE = ([\d.]+)", out)
+    check(
+        "Centered frontal 90 deg (A=4, stop=-4.5) RMSE",
+        abs(rmse_c90 - ref_c90) < 1e-4 and cnt_c90 == 0,
+        f"{rmse_c90:.6f} vs {ref_c90:.6f} deg, contacts={cnt_c90}",
+    )
+    rmse_c0, _, cnt_c0 = track(
+        arm, c, k, "Frontal", defaults["Frontal"],
+        start_deg=0.0,
+        ref_override=(math.sin, 4.0),
+        stop_override=-4.5,
+    )
+    ref_c0 = number(r"C15 centered frontal 0 deg .*?: RMSE = ([\d.]+)", out)
+    check(
+        "Centered frontal 0 deg (A=4, stop=-4.5) RMSE",
+        abs(rmse_c0 - ref_c0) < 1e-4 and cnt_c0 == 0,
+        f"{rmse_c0:.6f} vs {ref_c0:.6f} deg, contacts={cnt_c0}",
     )
     print(f"Failures: {len(FAILURES)}")
     return len(FAILURES)

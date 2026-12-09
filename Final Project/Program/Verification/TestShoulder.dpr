@@ -762,6 +762,121 @@ begin
     LResFro05.Metrics.RMSE);
 end;
 
+{ C15 (ISS-178): centered symmetric frontal reference with phase shift and
+  calibrated -4.5 deg trunk-clearance body stop.
+  1. CenteredFrontalReference(4, 90, 0.25) gives r(0) = 4 deg, range [-4, +4],
+     FrontalStopDeg = -4.5 deg (while shifted 1-cos keeps 0 deg), PlaneROMDeg
+     returns -4.5..180 deg.
+  2. Tracking with AStartDeg = r_fro(0) = 4 deg starts with e(0) = 0 and
+     tau(0) = 0, records 0 body-stop contacts, stays >= -4.5 deg, meets the
+     RMSE criterion, and matches TTrackStepper to 1e-12.
+  3. Phase 0 deg (sin) gives r(0) = 0 deg, 0 contacts, and meets the RMSE
+     criterion.
+  4. Live PhaseDeg edit (90 -> 0 deg at 1.5 s) triggers FResetDeriv so no
+     derivative torque spike occurs. }
+procedure CaseC15;
+var
+  LPasC: TPassiveParams;
+  LRef90, LRef0: TReference;
+  LSet: TSimSettings;
+  LRes90, LRes0: TTrackResult;
+  LStep: TTrackStepper;
+  LS, LSPrev: TTrackSample;
+  LMin, LMax, LMinTheta, LMaxDiff, LTauJump: Double;
+  LI, LJ, LN, LMatched: Integer;
+begin
+  LSet := DefaultSettings;
+  LRef90 := CenteredFrontalReference(C_FRO_AMP_CENTERED, C_FRO_PHASE_CENTERED, 0.25);
+  LRef0 := CenteredFrontalReference(C_FRO_AMP_CENTERED, 0.0, 0.25);
+  LPasC := GPas[plFrontal];
+  LPasC.StopDeg := FrontalStopDeg(LRef90);
+
+  Check('C15 CenteredFrontalReference 90 deg r(0) = 4 deg',
+    Abs(ReferenceDeg(LRef90, 0.0) - 4.0) < 1.0e-12, ReferenceDeg(LRef90, 0.0));
+  Check('C15 CenteredFrontalReference 0 deg r(0) = 0 deg',
+    Abs(ReferenceDeg(LRef0, 0.0)) < 1.0e-12, ReferenceDeg(LRef0, 0.0));
+  Check('C15 FrontalStopDeg centered = -4.5 deg',
+    Abs(FrontalStopDeg(LRef90) - (-4.5)) < 1.0e-12, FrontalStopDeg(LRef90));
+  Check('C15 FrontalStopDeg shifted 1-cos = 0 deg',
+    Abs(FrontalStopDeg(DefaultReference(plFrontal))) < 1.0e-12,
+    FrontalStopDeg(DefaultReference(plFrontal)));
+  ReferenceRangeDeg(LRef90, LMin, LMax);
+  Check('C15 ReferenceRangeDeg centered = -4..4 deg',
+    (Abs(LMin - (-4.0)) < 1.0e-12) and (Abs(LMax - 4.0) < 1.0e-12), LMin);
+  PlaneROMDeg(plFrontal, LMin, LMax, LPasC.StopDeg);
+  Check('C15 PlaneROMDeg centered frontal = -4.5..180 deg',
+    (Abs(LMin - (-4.5)) < 1.0e-12) and (Abs(LMax - 180.0) < 1.0e-12), LMin);
+
+  SimulateTracking(GArm, LPasC, LRef90, DefaultGains(plFrontal), LSet, DefaultAdaptSettings, LRes90, 4.0);
+  LMinTheta := 1.0e9;
+  for LI := 0 to LRes90.Response.Count - 1 do
+    LMinTheta := Min(LMinTheta, LRes90.Response.ThetaDeg[LI]);
+  Writeln('C15 centered frontal 90 deg (A=4, f=0.25 Hz, start=4, stop=-4.5): RMSE = ',
+    F6(LRes90.Metrics.RMSE), ' deg, theta(0) = ', F4(LRes90.Response.ThetaDeg[0]),
+    ' deg, tau(0) = ', F4(LRes90.Response.Tau[0]), ' N m, min = ', F6(LMinTheta),
+    ' deg, contacts = ', LRes90.Metrics.ContactSteps);
+  Check('C15 centered 90 deg zero initial torque when start = r(0)',
+    Abs(LRes90.Response.Tau[0]) < 1.0e-12, LRes90.Response.Tau[0]);
+  Check('C15 centered 90 deg zero trunk contacts', LRes90.Metrics.ContactSteps = 0,
+    LRes90.Metrics.ContactSteps);
+  Check('C15 centered 90 deg stays above -4.5 deg stop', LMinTheta >= -4.5, LMinTheta);
+  Check('C15 centered 90 deg RMSE below criterion', LRes90.Metrics.RMSE < C_RMSE_CRITERION,
+    LRes90.Metrics.RMSE);
+
+  LStep := TTrackStepper.Create(GArm, LPasC, LRef90, DefaultGains(plFrontal), LSet,
+    DefaultAdaptSettings, 4.0);
+  try
+    LN := Round(LSet.TEnd / LSet.Dt);
+    LMaxDiff := 0.0;
+    LJ := 0;
+    LMatched := 0;
+    for LI := 0 to LN do
+    begin
+      LStep.Step(LI < LN, LS);
+      while (LJ < LRes90.Response.Count) and (LRes90.Response.T[LJ] < LS.T - 0.5 * LSet.Dt) do
+        Inc(LJ);
+      if (LJ < LRes90.Response.Count) and (Abs(LRes90.Response.T[LJ] - LS.T) < 0.5 * LSet.Dt) then
+      begin
+        LMaxDiff := Max(LMaxDiff, Abs(LRes90.Response.ThetaDeg[LJ] - LS.ThetaDeg));
+        Inc(LMatched);
+      end;
+    end;
+    Check('C15 centered 90 deg stepper equals SimulateTracking',
+      (LMatched = LRes90.Response.Count) and (LMaxDiff < 1.0e-12), LMaxDiff);
+  finally
+    LStep.Free;
+  end;
+
+  SimulateTracking(GArm, LPasC, LRef0, DefaultGains(plFrontal), LSet, DefaultAdaptSettings, LRes0, 0.0);
+  LMinTheta := 1.0e9;
+  for LI := 0 to LRes0.Response.Count - 1 do
+    LMinTheta := Min(LMinTheta, LRes0.Response.ThetaDeg[LI]);
+  Writeln('C15 centered frontal 0 deg (A=4, f=0.25 Hz, start=0, stop=-4.5): RMSE = ',
+    F6(LRes0.Metrics.RMSE), ' deg, min = ', F6(LMinTheta),
+    ' deg, contacts = ', LRes0.Metrics.ContactSteps);
+  Check('C15 centered 0 deg zero trunk contacts', LRes0.Metrics.ContactSteps = 0,
+    LRes0.Metrics.ContactSteps);
+  Check('C15 centered 0 deg stays above -4.5 deg stop', LMinTheta >= -4.5, LMinTheta);
+  Check('C15 centered 0 deg RMSE below criterion', LRes0.Metrics.RMSE < C_RMSE_CRITERION,
+    LRes0.Metrics.RMSE);
+
+  { Live PhaseDeg edit 90 -> 0 deg at t = 1.5 s must suppress derivative kick }
+  LStep := TTrackStepper.Create(GArm, LPasC, LRef90, DefaultGains(plFrontal), LSet,
+    DefaultAdaptSettings, 4.0);
+  try
+    for LI := 0 to 1499 do
+      LStep.Step(True, LSPrev);
+    LStep.UpdateReference(LRef0);
+    LStep.Step(True, LS);
+    LTauJump := Abs(LS.Tau - LSPrev.Tau);
+    Writeln('C15 live phase edit 90->0 deg at 1.5 s: |delta tau| = ', F4(LTauJump), ' N m');
+    { Without FResetDeriv, Kd=1.0 * (4 deg / 0.001 s) = 4000 N m; with FResetDeriv it stays < 100 }
+    Check('C15 live phase edit suppresses derivative spike', LTauJump < 100.0, LTauJump);
+  finally
+    LStep.Free;
+  end;
+end;
+
 var
   LI: Integer;
 begin
@@ -783,6 +898,7 @@ begin
   CaseC12;
   CaseC13;
   CaseC14;
+  CaseC15;
   Writeln('Failures: ', GFailures);
   Halt(GFailures);
 end.

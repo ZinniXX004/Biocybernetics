@@ -730,6 +730,120 @@ begin
   Writeln('=== R3 DONE ===');
 end;
 
+{ Revision 3c (round 2c, ISS-178 / ISS-179): centered symmetric Lissajous
+  harmonic grid (9 ratios), 4-frequency sagittal sweep (0.25..1.00 Hz at
+  fixed f_fro = 0.25 Hz, 90 deg closed vs 0 deg open), and centered vs
+  shifted 1-cos comparison. }
+procedure Revision3c;
+type
+  TLissCase = record
+    Tag: string;
+    Group: string;
+    Ratio: string;
+    FSag, FFro: Double;
+    PhaseDeg: Double;
+    Centered: Boolean;
+    TDisc, TEnd: Double;
+  end;
+const
+  CCases: array[0..22] of TLissCase = (
+    { 9 harmonic musical ratios, centered symmetric, maximally closed phase (phi = 90 deg, or 0 deg when p odd and q even) }
+    (Tag: 'r3c_h_1_1'; Group: 'harmonic'; Ratio: '1:1'; FSag: 0.25; FFro: 0.25; PhaseDeg: 90.0; Centered: True; TDisc: 4.0; TEnd: 8.0),
+    (Tag: 'r3c_h_2_1'; Group: 'harmonic'; Ratio: '2:1'; FSag: 0.50; FFro: 0.25; PhaseDeg: 90.0; Centered: True; TDisc: 4.0; TEnd: 8.0),
+    (Tag: 'r3c_h_3_2'; Group: 'harmonic'; Ratio: '3:2'; FSag: 0.30; FFro: 0.20; PhaseDeg: 0.0; Centered: True; TDisc: 2.0; TEnd: 12.0),
+    (Tag: 'r3c_h_4_3'; Group: 'harmonic'; Ratio: '4:3'; FSag: 0.20; FFro: 0.15; PhaseDeg: 90.0; Centered: True; TDisc: 2.0; TEnd: 22.0),
+    (Tag: 'r3c_h_5_3'; Group: 'harmonic'; Ratio: '5:3'; FSag: 0.25; FFro: 0.15; PhaseDeg: 90.0; Centered: True; TDisc: 2.0; TEnd: 22.0),
+    (Tag: 'r3c_h_5_4'; Group: 'harmonic'; Ratio: '5:4'; FSag: 0.25; FFro: 0.20; PhaseDeg: 0.0; Centered: True; TDisc: 2.0; TEnd: 22.0),
+    (Tag: 'r3c_h_6_5'; Group: 'harmonic'; Ratio: '6:5'; FSag: 0.30; FFro: 0.25; PhaseDeg: 90.0; Centered: True; TDisc: 2.0; TEnd: 22.0),
+    (Tag: 'r3c_h_8_5'; Group: 'harmonic'; Ratio: '8:5'; FSag: 0.40; FFro: 0.25; PhaseDeg: 90.0; Centered: True; TDisc: 2.0; TEnd: 22.0),
+    (Tag: 'r3c_h_9_8'; Group: 'harmonic'; Ratio: '9:8'; FSag: 0.45; FFro: 0.40; PhaseDeg: 0.0; Centered: True; TDisc: 2.0; TEnd: 22.0),
+    { 4-frequency sagittal sweep (0.25, 0.50, 0.75, 1.00 Hz) at fixed f_fro = 0.25 Hz, 90 deg closed }
+    (Tag: 'r3c_sw90_25'; Group: 'sweep_closed'; Ratio: '1:1'; FSag: 0.25; FFro: 0.25; PhaseDeg: 90.0; Centered: True; TDisc: 4.0; TEnd: 8.0),
+    (Tag: 'r3c_sw90_50'; Group: 'sweep_closed'; Ratio: '2:1'; FSag: 0.50; FFro: 0.25; PhaseDeg: 90.0; Centered: True; TDisc: 4.0; TEnd: 8.0),
+    (Tag: 'r3c_sw90_75'; Group: 'sweep_closed'; Ratio: '3:1'; FSag: 0.75; FFro: 0.25; PhaseDeg: 90.0; Centered: True; TDisc: 4.0; TEnd: 8.0),
+    (Tag: 'r3c_sw90_100'; Group: 'sweep_closed'; Ratio: '4:1'; FSag: 1.00; FFro: 0.25; PhaseDeg: 90.0; Centered: True; TDisc: 4.0; TEnd: 8.0),
+    { 4-frequency sagittal sweep at fixed f_fro = 0.25 Hz, degenerate open phase (0, 45, 0, 22.5 deg) }
+    (Tag: 'r3c_sw0_25'; Group: 'sweep_open'; Ratio: '1:1'; FSag: 0.25; FFro: 0.25; PhaseDeg: 0.0; Centered: True; TDisc: 4.0; TEnd: 8.0),
+    (Tag: 'r3c_sw0_50'; Group: 'sweep_open'; Ratio: '2:1'; FSag: 0.50; FFro: 0.25; PhaseDeg: 45.0; Centered: True; TDisc: 4.0; TEnd: 8.0),
+    (Tag: 'r3c_sw0_75'; Group: 'sweep_open'; Ratio: '3:1'; FSag: 0.75; FFro: 0.25; PhaseDeg: 0.0; Centered: True; TDisc: 4.0; TEnd: 8.0),
+    (Tag: 'r3c_sw0_100'; Group: 'sweep_open'; Ratio: '4:1'; FSag: 1.00; FFro: 0.25; PhaseDeg: 22.5; Centered: True; TDisc: 4.0; TEnd: 8.0),
+    { Mode & axis-swap comparison: centered sym. vs shifted 1-cos for 1:1, 2:1, 1:2 }
+    (Tag: 'r3c_sym_1_1'; Group: 'cmp_sym'; Ratio: '1:1'; FSag: 0.25; FFro: 0.25; PhaseDeg: 90.0; Centered: True; TDisc: 4.0; TEnd: 8.0),
+    (Tag: 'r3c_sym_2_1'; Group: 'cmp_sym'; Ratio: '2:1'; FSag: 0.50; FFro: 0.25; PhaseDeg: 90.0; Centered: True; TDisc: 4.0; TEnd: 8.0),
+    (Tag: 'r3c_sym_1_2'; Group: 'cmp_sym'; Ratio: '1:2'; FSag: 0.25; FFro: 0.50; PhaseDeg: 90.0; Centered: True; TDisc: 4.0; TEnd: 8.0),
+    (Tag: 'r3c_shf_1_1'; Group: 'cmp_shf'; Ratio: '1:1'; FSag: 0.25; FFro: 0.25; PhaseDeg: 0.0; Centered: False; TDisc: 4.0; TEnd: 8.0),
+    (Tag: 'r3c_shf_2_1'; Group: 'cmp_shf'; Ratio: '2:1'; FSag: 0.50; FFro: 0.25; PhaseDeg: 0.0; Centered: False; TDisc: 4.0; TEnd: 8.0),
+    (Tag: 'r3c_shf_1_2'; Group: 'cmp_shf'; Ratio: '1:2'; FSag: 0.25; FFro: 0.50; PhaseDeg: 0.0; Centered: False; TDisc: 4.0; TEnd: 8.0)
+  );
+var
+  LI, LJ, LN: Integer;
+  LSet: TSimSettings;
+  LPasFro: TPassiveParams;
+  LRefSag, LRefFro: TReference;
+  LResSag, LResFro: TTrackResult;
+  LStartFro, LMinFro, LMaxFro: Double;
+  LF: TextFile;
+  LC: TLissCase;
+begin
+  Writeln('=== R3C: CENTERED LISSAJOUS & SWEEP TRIALS (ISS-179) ===');
+  OpenCsv('r3c_lissajous_summary',
+    'tag,group,ratio,mode,phase_deg,f_sag,f_fro,start_fro,stop_deg,rmse_sag,rmse_fro,min_fro,max_fro,contacts_fro,max_tau_sag,max_tau_fro');
+  for LI := 0 to High(CCases) do
+  begin
+    LC := CCases[LI];
+    LSet := DefaultSettings;
+    LSet.TEnd := LC.TEnd;
+    LSet.MaxStored := 8000;
+    LRefSag := DefaultReference(plSagittal);
+    LRefSag.FrequencyHz := LC.FSag;
+    LPasFro := GPas[plFrontal];
+    if LC.Centered then
+    begin
+      LRefFro := CenteredFrontalReference(C_FRO_AMP_CENTERED, LC.PhaseDeg, LC.FFro);
+      LPasFro.StopDeg := C_FRO_STOP_CENTERED;
+    end
+    else
+    begin
+      LRefFro := DefaultReference(plFrontal);
+      LRefFro.FrequencyHz := LC.FFro;
+      LPasFro.StopDeg := 0.0;
+    end;
+    LStartFro := ReferenceDeg(LRefFro, 0.0);
+    SimulateTracking(GArm, GPas[plSagittal], LRefSag, DefaultGains(plSagittal), LSet, DefaultAdaptSettings, LResSag, 0.0);
+    SimulateTracking(GArm, LPasFro, LRefFro, DefaultGains(plFrontal), LSet, DefaultAdaptSettings, LResFro, LStartFro);
+
+    LMinFro := 1.0e9;
+    LMaxFro := -1.0e9;
+    LN := Min(LResSag.Response.Count, LResFro.Response.Count);
+    AssignFile(LF, IncludeTrailingPathDelimiter(GDir) + LC.Tag + '.csv');
+    Rewrite(LF);
+    Writeln(LF, 't_s,ref_fro,ref_sag,th_fro,th_sag');
+    for LJ := 0 to LN - 1 do
+    begin
+      if LResFro.Response.ThetaDeg[LJ] < LMinFro then LMinFro := LResFro.Response.ThetaDeg[LJ];
+      if LResFro.Response.ThetaDeg[LJ] > LMaxFro then LMaxFro := LResFro.Response.ThetaDeg[LJ];
+      if LResSag.Response.T[LJ] >= LC.TDisc - 1.0e-9 then
+        Writeln(LF, F(LResSag.Response.T[LJ]), ',', F(LResFro.Response.RefDeg[LJ]), ',',
+          F(LResSag.Response.RefDeg[LJ]), ',', F(LResFro.Response.ThetaDeg[LJ]), ',',
+          F(LResSag.Response.ThetaDeg[LJ]));
+    end;
+    CloseFile(LF);
+
+    if LC.Centered then
+      Writeln(GOut, LC.Tag, ',', LC.Group, ',', LC.Ratio, ',centered,', F(LC.PhaseDeg), ',',
+        F(LC.FSag), ',', F(LC.FFro), ',', F(LStartFro), ',', F(LPasFro.StopDeg), ',',
+        F(LResSag.Metrics.RMSE), ',', F(LResFro.Metrics.RMSE), ',', F(LMinFro), ',', F(LMaxFro), ',',
+        LResFro.Metrics.ContactSteps, ',', F(LResSag.Metrics.MaxAbsTau), ',', F(LResFro.Metrics.MaxAbsTau))
+    else
+      Writeln(GOut, LC.Tag, ',', LC.Group, ',', LC.Ratio, ',shifted,', F(LC.PhaseDeg), ',',
+        F(LC.FSag), ',', F(LC.FFro), ',', F(LStartFro), ',', F(LPasFro.StopDeg), ',',
+        F(LResSag.Metrics.RMSE), ',', F(LResFro.Metrics.RMSE), ',', F(LMinFro), ',', F(LMaxFro), ',',
+        LResFro.Metrics.ContactSteps, ',', F(LResSag.Metrics.MaxAbsTau), ',', F(LResFro.Metrics.MaxAbsTau));
+  end;
+  CloseFile(GOut);
+  Writeln('=== R3C DONE ===');
+end;
+
 begin
   FormatSettings.DecimalSeparator := '.';
   GDir := 'data';
@@ -743,4 +857,5 @@ begin
   Variations;
   Revision2;
   Revision3;
+  Revision3c;
 end.

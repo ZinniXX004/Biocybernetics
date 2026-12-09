@@ -92,6 +92,7 @@ type
     AmplitudeDeg: Double;
     FrequencyHz: Double;
     OffsetDeg: Double;
+    PhaseDeg: Double;    { phase of rkSine and rkCosine (deg), 0 = plain sine/cosine (ISS-178) }
   end;
 
   TSimSettings = record
@@ -241,6 +242,10 @@ const
   C_ROM_SAG_MAX = 180.0;     { deg, AAOS (1965) shoulder flexion limit (ISS-172) }
   C_ROM_FRO_MIN = 0.0;       { deg, arm just clear of the trunk (ISS-116, ISS-172) }
   C_ROM_FRO_MAX = 180.0;     { deg, AAOS (1965) shoulder abduction limit (ISS-172) }
+  C_FRO_STOP_CENTERED = -4.5;     { deg, the arm meets the trunk in the 3D view (ISS-178) }
+  C_FRO_AMP_CENTERED = 4.0;       { deg, default amplitude of the centred frontal reference (ISS-178) }
+  C_FRO_AMP_CENTERED_MAX = 4.5;   { deg, largest amplitude: the reference reaches the body stop (ISS-178) }
+  C_FRO_PHASE_CENTERED = 90.0;    { deg, 90 = cosine: closed Lissajous loops (ISS-178) }
   C_MAX_RESTITUTION = 0.95;  { upper UI limit for body-stop restitution e (ISS-170) }
   C_LOW_DAMP_ZETA = 0.15;    { low-damping demo preset damping ratio (ISS-170) }
   C_LOW_DAMP_RESTIT = 0.50;  { low-damping demo preset frontal restitution e (ISS-170) }
@@ -256,6 +261,8 @@ function CompositeCOM(const AArm: TArmParams): Double;
 
 function DefaultSettings: TSimSettings;
 function DefaultReference(APlane: TPlane): TReference;
+function CenteredFrontalReference(AAmplitudeDeg, APhaseDeg, AFrequencyHz: Double): TReference;
+function FrontalStopDeg(const ARef: TReference): Double;
 function DefaultGains(APlane: TPlane): TPIDGains;
 function DefaultAdaptSettings: TAdaptSettings;
 function LiteratureTargets(APlane: TPlane; const AArm: TArmParams): TPassiveTargets;
@@ -263,7 +270,8 @@ function MakeGains(AKp, AKi, AKd: Double): TPIDGains;
 function MakePassive(AC, AK, ATheta0Deg: Double; AHasStop: Boolean; AStopDeg: Double;
   ARestitution: Double = 0.0): TPassiveParams;
 function PlaneHasBodyStop(APlane: TPlane): Boolean;
-procedure PlaneROMDeg(APlane: TPlane; out AMinDeg, AMaxDeg: Double);
+procedure PlaneROMDeg(APlane: TPlane; out AMinDeg, AMaxDeg: Double;
+  AFrontalStopDeg: Double = 0.0);
 function DampingForZeta(const AArm: TArmParams; AK, AZeta: Double): Double;
 
 function JointAccel(const AArm: TArmParams; const APas: TPassiveParams;
@@ -327,11 +335,14 @@ begin
   Result := APlane = plFrontal;
 end;
 
-procedure PlaneROMDeg(APlane: TPlane; out AMinDeg, AMaxDeg: Double);
+procedure PlaneROMDeg(APlane: TPlane; out AMinDeg, AMaxDeg: Double;
+  AFrontalStopDeg: Double);
 begin
   { Normative shoulder complex ROM limits (AAOS, 1965; ISS-172):
     sagittal -60 deg (extension) to 180 deg (flexion),
-    frontal 0 deg (clear of trunk) to 180 deg (abduction). }
+    frontal 0 deg (clear of trunk) to 180 deg (abduction). The lower frontal
+    limit is the body stop angle AFrontalStopDeg (0 deg for the shifted
+    reference of ISS-116, -4.5 deg for the centred reference of ISS-178). }
   if APlane = plSagittal then
   begin
     AMinDeg := C_ROM_SAG_MIN;
@@ -339,7 +350,7 @@ begin
   end
   else
   begin
-    AMinDeg := C_ROM_FRO_MIN;
+    AMinDeg := Min(C_ROM_FRO_MIN, AFrontalStopDeg);
     AMaxDeg := C_ROM_FRO_MAX;
   end;
 end;
@@ -434,6 +445,7 @@ begin
   { Read off the lecturer screenshot of the handout (ISS-065). }
   Result.FrequencyHz := 0.25;
   Result.OffsetDeg := 0.0;
+  Result.PhaseDeg := 0.0;
   if APlane = plSagittal then
   begin
     Result.Kind := rkSine;
@@ -447,6 +459,28 @@ begin
     Result.Kind := rkOneMinusCos;
     Result.AmplitudeDeg := 10.0;
   end;
+end;
+
+function CenteredFrontalReference(AAmplitudeDeg, APhaseDeg, AFrequencyHz: Double): TReference;
+begin
+  { ISS-178: centred symmetric frontal reference r = A sin(2 pi f t + phi)
+    operating in [-A, +A] clear of the calibrated -4.5 deg body stop so the
+    transversal Lissajous plot sits symmetrically about (0, 0). }
+  Result.Kind := rkSine;
+  Result.OffsetDeg := 0.0;
+  Result.AmplitudeDeg := AAmplitudeDeg;
+  Result.PhaseDeg := APhaseDeg;
+  Result.FrequencyHz := AFrequencyHz;
+end;
+
+function FrontalStopDeg(const ARef: TReference): Double;
+begin
+  { ISS-178: shifted 1-cos keeps the original 0 deg stop (ISS-116); centred
+    symmetric modes use the calibrated -4.5 deg trunk-clearance stop. }
+  if ARef.Kind = rkOneMinusCos then
+    Result := 0.0
+  else
+    Result := C_FRO_STOP_CENTERED;
 end;
 
 function DefaultGains(APlane: TPlane): TPIDGains;
@@ -541,12 +575,17 @@ begin
 end;
 
 function ReferenceDegAtPhase(const ARef: TReference; APhaseRad: Double): Double;
+var
+  LPhase: Double;
 begin
+  LPhase := APhaseRad;
+  if ARef.PhaseDeg <> 0.0 then
+    LPhase := LPhase + DegToRad(ARef.PhaseDeg);
   case ARef.Kind of
     rkSine:
-      Result := ARef.OffsetDeg + ARef.AmplitudeDeg * Sin(APhaseRad);
+      Result := ARef.OffsetDeg + ARef.AmplitudeDeg * Sin(LPhase);
     rkCosine:
-      Result := ARef.OffsetDeg + ARef.AmplitudeDeg * Cos(APhaseRad);
+      Result := ARef.OffsetDeg + ARef.AmplitudeDeg * Cos(LPhase);
   else
     { rkOneMinusCos (report Equation 1.13): starts at the offset with zero
       velocity and swings between the offset and offset + 2 A }
@@ -933,7 +972,9 @@ begin
       FCycleSteps := High(Integer);
   end;
   if (not SameValue(ARef.AmplitudeDeg, FRef.AmplitudeDeg, 1.0e-12)) or
-    (not SameValue(ARef.OffsetDeg, FRef.OffsetDeg, 1.0e-12)) or (ARef.Kind <> FRef.Kind) then
+    (not SameValue(ARef.OffsetDeg, FRef.OffsetDeg, 1.0e-12)) or
+    (not SameValue(ARef.PhaseDeg, FRef.PhaseDeg, 1.0e-12)) or
+    (ARef.Kind <> FRef.Kind) then
     FResetDeriv := True;
   FRef := ARef;
 end;

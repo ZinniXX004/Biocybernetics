@@ -31,11 +31,14 @@ unit ArmView;
     trunk, head, right arm    see-through when TransparentBody is set, so
                               the arm stays visible behind the trunk
 
-  Abduction 0 deg is the arm hanging just clear of the trunk: the trunk is
-  30 cm wide (x = -15 to 15 cm) and the shoulder joint sits at x = 21 cm,
-  so the upper arm (4.7 cm radius) hangs about 1.3 cm away from it. Negative
-  abduction would move the arm into the trunk; the model stops it at 0 deg
-  (body stop of ShoulderModel.pas, ISS-116).
+  Abduction 0 deg is the arm hanging clear of the trunk: the chest is
+  30 cm wide (x = -15 to 15 cm), the pelvis is 28.4 cm wide (x = -14.2 to
+  14.2 cm), and the shoulder joint sits at x = 21.2 cm, so the upper arm
+  (4.7 cm radius) hangs 1.5 cm clear of the chest. With the trimmed medial
+  elbow pin (x_L = -3.5..+5.3 cm) and gentle 3 deg/phalanx finger curl,
+  the realized arm first touches the trunk at -4.51 deg, matching the
+  calibrated body stop StopDeg = -4.5 deg of centered frontal mode
+  (ISS-178; shifted 1-cos mode keeps StopDeg = 0 deg from ISS-116).
 
   The camera orbits the shoulder (yaw about y, pitch about x) and zooms.
   A small axis cross in the lower left corner turns with the camera and
@@ -122,7 +125,7 @@ implementation
 const
   C_FONT_COUNT = 256;      { one display list per character code 0 to 255 }
   C_FOV_DEG = 35.0;
-  C_SHOULDER_X = 21.0;     { left shoulder joint (cm); 1.3 cm clear of the trunk at 0 deg }
+  C_SHOULDER_X = 21.2;     { left shoulder joint (cm); 1.5 cm clear of chest at 0 deg, contact at -4.51 deg (ISS-178) }
   C_SHOULDER_Y = 40.0;
   C_AXIS_LEN = 16.0;       { half length of a rotation axis rod }
   C_ARC_ABD = 14.0;        { radius of the abduction arc }
@@ -435,9 +438,12 @@ end;
 
 procedure TArmView.DrawBody;
 begin
-  { Elliptic cylinders closed with disks (ISS-174). The chest semi-axis is
-    15 cm (width 30 cm), keeping the 1.3 cm gap to the hanging left upper
-    arm at x = 21 cm with 4.7 cm radius (ISS-116). }
+  { Elliptic cylinders closed with disks (ISS-174, ISS-178). The chest
+    semi-axis stays 15 cm (width 30 cm), giving a 1.5 cm resting gap to the
+    hanging left upper arm at x = 21.2 cm (radius 4.7 cm). The pelvis
+    semi-axis is calibrated to 14.2 cm (28.4 cm width) so the full arm and
+    hand remain collision-free across [-4.0, +4.0] deg and first touch the
+    trunk at -4.51 deg, matching StopDeg = -4.5 deg. }
   BodyColor(0.36, 0.42, 0.58);
   glPushMatrix;   { chest: y = 6..42 cm, 30 x 18 cm elliptic section }
   glTranslatef(0, C_SHOULDER_Y - 16.0, 0);
@@ -449,9 +455,9 @@ begin
   DrawEllipticCylinder(13.0, 8.0, 26.0);
   glPopMatrix;
   BodyColor(0.26, 0.29, 0.40);
-  glPushMatrix;   { pelvis: y = -32..-20 cm, 30 x 17 cm elliptic section }
+  glPushMatrix;   { pelvis: y = -32..-20 cm, 28.4 x 17 cm elliptic section (ISS-178) }
   glTranslatef(0, C_SHOULDER_Y - 66.0, 0);
-  DrawEllipticCylinder(15.0, 8.5, 12.0);
+  DrawEllipticCylinder(14.2, 8.5, 12.0);
   glPopMatrix;
   BodyColor(C_SKIN[0], C_SKIN[1], C_SKIN[2]);
   glPushMatrix;   { neck: closed circular cylinder, y = 42..49 cm }
@@ -495,7 +501,8 @@ end;
 
 { One finger of three phalanges (0.45, 0.30 and 0.25 of its length) from
   its knuckle at (0, 0, AZ) in the frame of the palm; with ACurl every joint
-  bends 10 deg towards the palm side (-x). }
+  bends 3 deg towards the palm side (-x), keeping the relaxed fingers clear
+  of the pelvis down to -4.5 deg abduction (ISS-178). }
 procedure TArmView.DrawFinger(AZ, ALength, ARadius: Double; ACurl: Boolean);
 const
   CFrac: array [0 .. 2] of Double = (0.45, 0.30, 0.25);
@@ -508,7 +515,7 @@ begin
   begin
     Ball(ARadius * (1.05 - 0.1 * LI), 14, 10);
     if ACurl then
-      glRotatef(-10.0, 0, 0, 1);
+      glRotatef(-3.0, 0, 0, 1);
     DrawSegment(ARadius * (1.0 - 0.1 * LI), ARadius * (0.92 - 0.1 * LI), CFrac[LI] * ALength);
   end;
   Ball(ARadius * 0.72, 12, 8);   { fingertip }
@@ -604,8 +611,11 @@ begin
     glTranslatef(0, 0, -1.3);
     gluCylinder(FQuadric, 4.6, 4.6, 2.6, 32, 1);
     glColor3f(0.85, 0.85, 0.90);
-    glTranslatef(0, 0, -4.0);
-    gluCylinder(FQuadric, 0.55, 0.55, 10.6, 12, 1);
+    { ISS-178: stop the medial end of the elbow axis pin at x_L = -3.5 cm
+      (from -1.3 - 2.2) while keeping the lateral +x protrusion to +5.3 cm
+      (length 8.8 cm) so the pin clears the chest through -4.5 deg adduction. }
+    glTranslatef(0, 0, -2.2);
+    gluCylinder(FQuadric, 0.55, 0.55, 8.8, 12, 1);
     glPopMatrix;
   end;
   { forearm and wrist }

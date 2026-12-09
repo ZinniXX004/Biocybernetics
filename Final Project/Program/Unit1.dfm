@@ -2306,7 +2306,7 @@ object Form1: TForm1
               Left = 0
               Top = 0
               Width = 300
-              Height = 770
+              Height = 856
               Align = alTop
               BevelOuter = bvNone
               Color = 16117996
@@ -2445,7 +2445,7 @@ object Form1: TForm1
                 Left = 6
                 Top = 6
                 Width = 288
-                Height = 220
+                Height = 306
                 Margins.Left = 0
                 Margins.Top = 0
                 Margins.Right = 0
@@ -2478,9 +2478,31 @@ object Form1: TForm1
                   TabOrder = 0
                   Tag = 32
                 end
+                object rgFroRefMode: TRadioGroup
+                  Left = 8
+                  Top = 28
+                  Width = 272
+                  Height = 60
+                  Caption = ' Frontal reference mode '
+                  Color = 16578805
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -12
+                  Font.Name = 'Segoe UI'
+                  Font.Style = []
+                  ItemIndex = 0
+                  Items.Strings = (
+                    'Centered sym. (-A..+A, stop -4.5 deg)'
+                    'Shifted 1-cos (0..2A, ISS-116)')
+                  ParentBackground = False
+                  ParentColor = False
+                  ParentFont = False
+                  TabOrder = 1
+                  OnClick = rgFroRefModeClick
+                end
                 object lblAmpSag: TLabel
                   Left = 12
-                  Top = 38
+                  Top = 98
                   Width = 160
                   Height = 15
                   Caption = 'Amplitude sag. (deg)'
@@ -2494,7 +2516,7 @@ object Form1: TForm1
                 end
                 object edtAmpSag: TEdit
                   Left = 176
-                  Top = 34
+                  Top = 94
                   Width = 100
                   Height = 23
                   Alignment = taRightJustify
@@ -2510,7 +2532,7 @@ object Form1: TForm1
                   Hint =
                     'r = A sin(2 pi f_sag t), |A| <= 180 deg, live editable (AA' +
                     'OS extension warning below -60 deg)'
-                  TabOrder = 1
+                  TabOrder = 2
                   Text = '30'
                   OnChange = InputChanged
                   OnExit = LiveParamExit
@@ -2518,7 +2540,7 @@ object Form1: TForm1
                 end
                 object lblAmpFro: TLabel
                   Left = 12
-                  Top = 64
+                  Top = 124
                   Width = 160
                   Height = 15
                   Caption = 'Amplitude front. (deg)'
@@ -2532,7 +2554,7 @@ object Form1: TForm1
                 end
                 object edtAmpFro: TEdit
                   Left = 176
-                  Top = 60
+                  Top = 120
                   Width = 100
                   Height = 23
                   Alignment = taRightJustify
@@ -2546,17 +2568,55 @@ object Form1: TForm1
                   ParentShowHint = False
                   ShowHint = True
                   Hint =
-                    'r = A (1 - cos(2 pi f_fro t)), runs from 0 to 2A; 0 < A <=' +
-                    ' 90 deg (AAOS abduction 180 deg), live editable'
-                  TabOrder = 2
-                  Text = '10'
+                    'r = A sin(2 pi f_fro t + phi), symmetric [-A, +A]; 0 < A <' +
+                    '= 4.5 deg (trunk stop at -4.5 deg), live editable'
+                  TabOrder = 3
+                  Text = '4'
+                  OnChange = InputChanged
+                  OnExit = LiveParamExit
+                  OnKeyDown = LiveParamKeyDown
+                end
+                object lblPhaseFro: TLabel
+                  Left = 12
+                  Top = 150
+                  Width = 160
+                  Height = 15
+                  Caption = 'Phase front. (deg)'
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -12
+                  Font.Name = 'Segoe UI'
+                  Font.Style = []
+                  ParentFont = False
+                  Transparent = True
+                end
+                object edtPhaseFro: TEdit
+                  Left = 176
+                  Top = 146
+                  Width = 100
+                  Height = 23
+                  Alignment = taRightJustify
+                  Color = 15269119
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -13
+                  Font.Name = 'Consolas'
+                  Font.Style = [fsBold]
+                  ParentFont = False
+                  ParentShowHint = False
+                  ShowHint = True
+                  Hint =
+                    'Frontal phase shift phi in r = A sin(2 pi f_fro t + phi): ' +
+                    '90 deg = cos (closed Lissajous), 0 deg = sin (open), live editable'
+                  TabOrder = 4
+                  Text = '90'
                   OnChange = InputChanged
                   OnExit = LiveParamExit
                   OnKeyDown = LiveParamKeyDown
                 end
                 object lblFreqSag: TLabel
                   Left = 12
-                  Top = 90
+                  Top = 176
                   Width = 160
                   Height = 15
                   Caption = 'Freq. sag. f (Hz)'
@@ -2570,7 +2630,7 @@ object Form1: TForm1
                 end
                 object edtFreqSag: TEdit
                   Left = 176
-                  Top = 86
+                  Top = 172
                   Width = 100
                   Height = 23
                   Alignment = taRightJustify
@@ -2584,7 +2644,7 @@ object Form1: TForm1
                   ParentShowHint = False
                   ShowHint = True
                   Hint = 'Sagittal reference frequency (Hz, live editable, phase continuous)'
-                  TabOrder = 3
+                  TabOrder = 5
                   Text = '0.25'
                   OnChange = InputChanged
                   OnExit = LiveParamExit
@@ -2592,7 +2652,7 @@ object Form1: TForm1
                 end
                 object lblFreqFro: TLabel
                   Left = 12
-                  Top = 116
+                  Top = 202
                   Width = 160
                   Height = 15
                   Caption = 'Freq. front. f (Hz)'
@@ -2606,7 +2666,7 @@ object Form1: TForm1
                 end
                 object edtFreqFro: TEdit
                   Left = 176
-                  Top = 112
+                  Top = 198
                   Width = 100
                   Height = 23
                   Alignment = taRightJustify
@@ -2620,7 +2680,7 @@ object Form1: TForm1
                   ParentShowHint = False
                   ShowHint = True
                   Hint = 'Frontal reference frequency (Hz, live editable, phase continuous)'
-                  TabOrder = 4
+                  TabOrder = 6
                   Text = '0.25'
                   OnChange = InputChanged
                   OnExit = LiveParamExit
@@ -2628,7 +2688,7 @@ object Form1: TForm1
                 end
                 object lblStartSag: TLabel
                   Left = 12
-                  Top = 142
+                  Top = 228
                   Width = 160
                   Height = 15
                   Caption = 'Start sag. (deg)'
@@ -2642,7 +2702,7 @@ object Form1: TForm1
                 end
                 object edtStartSag: TEdit
                   Left = 176
-                  Top = 138
+                  Top = 224
                   Width = 100
                   Height = 23
                   Alignment = taRightJustify
@@ -2658,13 +2718,13 @@ object Form1: TForm1
                   Hint =
                     'Initial sagittal angle for active tracking (batch and live' +
                     '), AAOS ROM: -60 to 180 deg'
-                  TabOrder = 5
+                  TabOrder = 7
                   Text = '0'
                   OnChange = InputChanged
                 end
                 object lblStartFro: TLabel
                   Left = 12
-                  Top = 168
+                  Top = 254
                   Width = 160
                   Height = 15
                   Caption = 'Start front. (deg)'
@@ -2678,7 +2738,7 @@ object Form1: TForm1
                 end
                 object edtStartFro: TEdit
                   Left = 176
-                  Top = 164
+                  Top = 250
                   Width = 100
                   Height = 23
                   Alignment = taRightJustify
@@ -2692,18 +2752,18 @@ object Form1: TForm1
                   ParentShowHint = False
                   ShowHint = True
                   Hint =
-                    'Initial frontal angle for active tracking (batch and live)' +
-                    ', AAOS ROM: 0 to 180 deg'
-                  TabOrder = 6
-                  Text = '0'
+                    'Initial frontal angle for active tracking (auto-synced to ' +
+                    'r_fro(0)), ROM: -4.5 to 180 deg'
+                  TabOrder = 8
+                  Text = '4'
                   OnChange = InputChanged
                 end
                 object lblPeakVel: TLabel
                   Left = 12
-                  Top = 194
+                  Top = 280
                   Width = 264
                   Height = 15
-                  Caption = 'Peak speed: sagittal 47.1 deg/s, frontal 15.7 deg/s'
+                  Caption = 'Peak speed: sagittal 47.1 deg/s, frontal 6.3 deg/s'
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = 3682854
                   Font.Height = -11
@@ -5013,12 +5073,11 @@ object Form1: TForm1
                   AutoSize = False
                   Caption =
                     'Transversal phase angle: flexion against abduction at the sa' +
-                    'me instant. When f_sag = f_fro the target (A sin against A (' +
-                    '1 - cos), centred on 10 deg abduction) is an ellipse; when t' +
-                    'he two frequencies differ it forms a Lissajous figure. Phase' +
-                    ' plane: angular velocity against angle of each plane; a clos' +
-                    'ed loop is a periodic steady state. Both plots show the last' +
-                    ' 10 s of the real-time run, or the full Sag-Front batch run.'
+                    'me instant. In centered frontal mode (default, -A..+A, stop ' +
+                    '-4.5 deg) the origin (0, 0) sits at the centre: f_sag = f_fr' +
+                    'o gives an ellipse (phase 90 deg) or line (0 deg); other rat' +
+                    'ios form symmetric Lissajous figures. Phase plane: angular v' +
+                    'elocity against angle of each plane.'
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = 3682854
                   Font.Height = -11
@@ -5121,15 +5180,16 @@ object Form1: TForm1
                 YValues.Name = 'Y'
                 YValues.Order = loNone
               end
-              object serPhaseReal: TPointSeries
+              object serPhaseReal: TLineSeries
                 SeriesColor = 2121243
                 Title = 'Realized'
-                ClickableLine = False
-                Pointer.HorizSize = 2
+                Brush.BackColor = clDefault
+                LinePen.Width = 2
+                Pointer.HorizSize = 4
                 Pointer.InflateMargins = True
-                Pointer.Pen.Visible = False
                 Pointer.Style = psCircle
-                Pointer.VertSize = 2
+                Pointer.VertSize = 4
+                Pointer.Visible = False
                 XValues.Name = 'X'
                 XValues.Order = loNone
                 YValues.Name = 'Y'
