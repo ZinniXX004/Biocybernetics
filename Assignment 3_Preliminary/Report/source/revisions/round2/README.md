@@ -1,0 +1,36 @@
+# Assignment 3 Round-2 Revision Tooling
+
+I placed all scripts for the round-2 revision of Assignment 3 (issues ISS-140 to ISS-146) in this folder. `Program/ZNModel.pas` and the Delphi forms remain unmodified, so every numerical trial is produced directly by the original numerical core linked into a standalone Free Pascal console driver.
+
+## Files
+
+- `trial_a3.dpr`: Free Pascal driver calling unmodified `Program/ZNModel.pas`. Writes the baseline table, 120 s proportional settling check, `Ku` oscillation bracketing, 9-step time-step sweeps at `theta = 0` and `theta = 0.1 s`, 7-point dead-time sweep (`0.02` to `1.00 s`), modified ZN and manual PID tuning table, high-`Kd` edge case (`0.55 s`), curve CSVs, and `r2_summary.txt` into the gitignored `Report/source/data/` folder.
+- `figs_r2.py`: Plots the five 300-DPI Okabe-Ito figures (`fig2_r2_bode_margins.png`, `fig2_r2_ku_bracket.png`, `fig2_r2_dt_sweep.png`, `fig2_r2_theta_sweep.png`, `fig2_r2_tuning_compare.png`) into `Report/source/fig/`.
+- `fragments_a3_r2.py`: Holds the tagged Pandoc Markdown prose and LaTeX derivation fragments for round 2.
+- `patch_a3_r2.py`: Patches the master Word report in place without rebuilding from Markdown. Wraps all 32 numbered equations in borderless three-column tables (`964`, `7098`, `964` twips, preserving `#FFF2A8` highlights), inserts unnumbered exam-style derivation steps, regenerates every code listing without omissions at default 8 pt font, fixes `Table 2.1`, expands `Table 2.2`, inserts `Tables 2.3` to `2.8` and `Figures 2.14` to `2.18`, renumbers the earlier-programs comparison to `Table 2.9`, updates Section 2.4 and Chapter III (keeping three paragraphs), and appends the `REVISION` page (`Table R.1`).
+- `patch_a3_r2b_screenshots.py`: Round-2b in-place OOXML patcher (`ISS-146`) that replaces all eight Python-plotted time-domain figures (`Figures 2.10` to `2.13` and `2.15` to `2.18`) with stacked authentic live Delphi 13 CE screenshots (`fig2_10_gui.png` to `fig2_18_gui.png`, 22 panels), updates the analytical note on `Figure 2.14`, appends the `ISS-146` row to `Table R.1`, and adds `Section R.1` (`Table R.2` in 11 pt Times New Roman plus paired captures `fig_r2_p1_manual_b_gui.png` and `fig_r2_p2_dt030_gui.png`).
+- `make_zip_a3.py`: Builds the clean root submission archive containing `Program/` (with `Win32/Debug/Project1.exe` and no build intermediates) plus `README.md`, keeping the DOCX and PDF reports separate.
+
+## Reproduction
+
+Run the trial driver with Free Pascal 3.2.2, placing compiler intermediates outside the repository tree:
+
+```powershell
+fpc -O2 -Fu..\..\..\Program -FU<tmp> -FE<tmp> trial_a3.dpr
+& "<tmp>\trial_a3.exe" ..\..\data
+```
+
+Generate the figures and patch the master DOCX:
+
+```powershell
+python3 figs_r2.py
+python3 patch_a3_r2.py --prep <tmp>\fragments_a3.md
+pandoc <tmp>\fragments_a3.md -f markdown-implicit_figures -o <tmp>\fragments_a3.docx --reference-doc=<backup_master.docx>
+python3 patch_a3_r2.py --apply <backup_master.docx> <tmp>\fragments_a3.docx ..\..\..\Report\5023231017_Jeremia Christ Immanuel Manalu_Assignment 3_Ziegler-Nichols PID Method for Control System.docx
+```
+
+Build the clean root submission archive:
+
+```powershell
+python3 make_zip_a3.py
+```

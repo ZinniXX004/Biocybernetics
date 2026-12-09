@@ -6,6 +6,65 @@ assignment. Issue identifiers (`ISS-xxx`) refer to [ISSUES.md](ISSUES.md).
 
 ## [Unreleased]
 
+### 2026-12-09 - Assignment 3: authentic Delphi 13 CE screenshots, Section R.1, and Demo Handout PDF (ISS-146)
+
+#### Added
+
+- `Assignment 3_Preliminary/Report/source/fig/`: ten authentic live Delphi 13 CE
+  figure images assembled from 24 unretouched `1920x1040` captures (cropped to
+  `1906x1033`) of compiled `Program/Win32/Debug/Project1.exe` (`2026-12-02`,
+  `18,119,667 B`) via Win32 `PrintWindow` (`PW_RENDERFULLCONTENT = 2`,
+  per-monitor DPI-aware, non-focus-stealing `SW_SHOWNOACTIVATE`, `PostMessageW`,
+  clean `WM_CLOSE` exit `rc = 0`, `0` remaining processes): eight stacked
+  replacement figures (`fig2_10_gui.png`, `fig2_11_gui.png`, `fig2_12_gui.png`,
+  `fig2_13_gui.png`, `fig2_15_gui.png`, `fig2_16_gui.png`, `fig2_17_gui.png`,
+  and `fig2_18_gui.png`, 22 panels total) plus two supplementary standalone
+  captures (`fig_r2_p1_manual_b_gui.png` for Plant 1 Manual B `OS = 0.00 %` and
+  `fig_r2_p2_dt030_gui.png` for Plant 2 `h = 30 ms` non-monotonic `N = 3`,
+  `OS = 82.83 %`), all visually inspected and label-aligned with exact
+  four-decimal GUI `TEdit` readouts (ISS-146).
+- `Assignment 3_Preliminary/Report/source/revisions/round2/patch_a3_r2b_screenshots.py`:
+  in-place OOXML patcher reading from `Claude outputs/a3_r2b_backup/`, replacing
+  the eight Python time-domain figures (`Figures 2.10` to `2.13` and `2.15` to
+  `2.18`) directly in existing `word/media/` slots, keeping `Figure 2.14`
+  analytical (no Bode chart in `Unit1.dfm`), asserting SHA-256 text identity of
+  Cover, Section 2.1, Chapter III, and References, appending the `ISS-146` row
+  to `Table R.1` in matching paragraph style, and adding `Section R.1` with
+  explicit `11 pt` Times New Roman `Table R.2` and paired framed captures
+  `Figures R.1` and `R.2` (ISS-146).
+
+#### Changed
+
+- `Assignment 3_Preliminary/Report/5023231017_Jeremia Christ Immanuel Manalu_Assignment 3_Ziegler-Nichols PID Method for Control System.docx`
+  (`7,557,078 B`, MD5 `E786F188E8BE1DE2E9B6DDC98D4AE8BF`, patched in place from
+  backed-up manual Word save `0E423965FB4F2756DD3928BFD0544B10`): preserved all
+  manual Word edits and the blank top-right cover attendance box
+  (`word/header1.xml`), kept the exact `REVISION` heading, documented the 32-bit
+  x87 `Double(0.05) > Extended(C_MAX_DT)` guard in `Unit1.pas` (`h = 49.9 ms`
+  capture in `Figure 2.16c`) and four-decimal `TEdit` gain rounding in captions,
+  and passed all OOXML checks (`15` XML/rels parts valid, `0` duplicate
+  `[Content_Types].xml`, `0` em or en dashes, unique `wp:docPr` IDs). Validated
+  and exported `Report/*.pdf` (`8,963,029 B`, MD5
+  `D55D8FBA4147F84B1B4CD0F3AE8B65E2`) via Microsoft Word 16.0 COM
+  `OpenNoRepairDialog` (`60` pages, `74` tables, `24` inline shapes, `750`
+  `OMath` objects, zero repair warnings). Visually inspected cover page 1,
+  all replaced figures (`pp. 35, 36, 38, 39, 41, 43, 46, 49, 51`), and
+  `REVISION` / `Section R.1` (`pp. 57` to `60`) with `pdftoppm` (ISS-146).
+- Rebuilt local gitignored root `A3 Ziegler-Nichols PID Demo Handout.pdf`
+  (`440,623 B`, MD5 `139247EB176BD4C7FF8CC936E28AE42F`, `5` balanced pages
+  exported via Word COM, old 4-page PDF backed up in
+  `Claude outputs/a3_r2b_backup/root/`): pre-demo checklist, core and revised
+  equations, `dt = 0.0499` live-demo guardrail, 8-step demo script, 51-routine
+  code map with live-verified `.pas` line numbers, complete numerical tables,
+  eight Q and A cards, `Section R.1` figure index, and `ISS-140` to `ISS-146`
+  summary (`0` literal backticks, `0` em or en dashes, all five pages visually
+  inspected) (ISS-146).
+- Marked `ISS-145` fully `Resolved` in `ISSUES.md`, added `ISS-146`, updated
+  `Assignment 3_Preliminary/README.md`, `Report/source/revisions/round2/README.md`,
+  and `.agents/handover/status/A3_status.md`, and resynchronised the gitignored
+  root submission ZIP with the updated `README.md`. `Program/ZNModel.pas`,
+  `Unit1.pas`, `Unit2.pas`, and `.dfm` forms were not modified.
+
 ### 2026-12-09 - Assignment 1: authentic Delphi 13 CE screenshots, Section R.1, and Demo Handout PDF (ISS-124)
 
 #### Added

@@ -106,14 +106,22 @@ The controller (P, PI or PID) is chosen with radio buttons. Buttons and panel he
 
 ## Results
 
-theta = 0.1 s, dt = 1 ms, run 30 s, unit setpoint.
+theta = 0.1 s, dt = 1 ms, run 30 s, unit setpoint (`Pu` denotes the ultimate period, also written `Tu` in class notes).
 
-| Plant | Method 1                 | Method 2                   | PID gains (Kp, Ki, Kd), Method 1 | PID gains, Method 2  | Closed loop                                  |
-| ----- | ------------------------ | -------------------------- | -------------------------------- | -------------------- | -------------------------------------------- |
-| 1     | R = 0.7115, L = 0.5559 s | Ku = 5.0495, Pu = 2.5865 s | 3.034, 2.729, 0.843              | 3.030, 2.343, 0.980  | P and PID stable, PI unstable (both methods) |
-| 2     | R = 2.0000, L = 0.1000 s | Ku = 8.1609, Pu = 0.3850 s | 6.000, 30.000, 0.300             | 4.897, 25.439, 0.236 | all stable, PID overshoot 74 % and 61 %      |
+| Plant | Method 1                 | Method 2                   | PID gains (Kp, Ki, Kd), Method 1 | PID gains, Method 2  | PID OS / ts (M2) | PID PM / GM (M2) | Closed loop                                  |
+| ----- | ------------------------ | -------------------------- | -------------------------------- | -------------------- | ---------------- | ---------------- | -------------------------------------------- |
+| 1     | R = 0.7115, L = 0.5559 s | Ku = 5.0495, Pu = 2.5865 s | 3.034, 2.729, 0.843              | 3.030, 2.343, 0.980  | 51.1 %, 12.07 s  | 21.5 deg, 22.9 dB | P and PID stable, PI unstable (both methods) |
+| 2     | R = 2.0000, L = 0.1000 s | Ku = 8.1609, Pu = 0.3850 s | 6.000, 30.000, 0.300             | 4.897, 25.439, 0.236 | 60.8 %, 1.01 s   | 36.4 deg, 5.0 dB  | all stable, fast decay (1 to 3 peaks)        |
 
-The PI result of plant 1 is the main lesson: the plant is lightly damped, PI adds phase lag but no damping, and the derivative term of PID supplies the damping that is missing.
+Overall, plant 2 responds better to Ziegler-Nichols PID control in stability robustness (every P, PI and PID controller is stable), rise time (0.058 to 0.069 s against 0.606 to 0.642 s), settling time (12 to 22 times faster), integral error (IAE 0.292 to 0.320 against 2.121 to 3.460) and oscillation damping (1 peak above 2 % for Method 2, decay ratio 0.008). Its higher damping (zeta = 0.75) and left-half-plane zero (2s + 1, relative degree 1) supply up to 90 degrees of phase lead, although that same zero amplifies the initial peak (60.8 to 74.4 % overshoot) and caps derivative gain at Kd below 0.5 s. Plant 1 is lightly damped (zeta = 0.25, relative degree 2) and oscillates persistently under every ZN controller (P settles only at 30.8 s, PI is unstable for both methods with negative phase margin, and PID rings over 4 to 7 peaks), though Method 2 PID yields a lower percentage overshoot (51.1 %) and less than half the peak control effort (3.27 against 7.47).
+
+### Round-2 extended trials (`trial_a3.dpr`)
+
+Using the standalone Free Pascal driver [`Report/source/revisions/round2/trial_a3.dpr`](Report/source/revisions/round2/trial_a3.dpr) linked against the unmodified `ZNModel.pas`, I verified three additional parameter sweeps that are all reproducible inside the Delphi interface.
+
+- **Time step `h` (`dt`) from 0.5 ms to 50 ms:** at `theta = 0`, simulated `Ku` scales strictly as `1/h` (`Ku * h = 1.000` to `1.005`) and plant 2 oscillates at `2h`. At `theta = 0.1 s`, deviations between simulated and analytic `Ku` follow the effective delay `round(theta / h) * h + h / 2` (delay-buffer rounding plus zero-order hold half-step lag) within 0.11 % on plant 1, and plant 2 PID overshoot rises from 60.8 % at 1 ms to 131.0 % (settling 9.30 s) at 50 ms.
+- **Dead time `theta` from 0.02 s to 1.00 s (60 s runs):** Method 2 PI stabilises on plant 1 once `theta` reaches 0.20 s, whereas Method 1 PI stays unstable everywhere and Method 1 PID destabilises on plant 1 at `theta = 1.00 s` (phase margin -16.5 deg). Plant 2 stays stable across the full sweep.
+- **ZN rules versus manual tuning (`theta = 0.1 s`):** reducing `Kp` and `Ki` while matching `Kd` cuts plant 1 overshoot from 51.1 % to 12.9 % (settling 5.75 s, Manual A) or 0.0 % (Manual B), and cuts plant 2 overshoot from 60.8 % to 15.6 % (peak control 2.22, Manual A) or 3.2 % (Manual B). Testing `Kd = 0.55 s` on plant 2 confirms immediate divergence above the `Kd = 0.5 s` bound.
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 
@@ -137,6 +145,6 @@ fpc -O2 -Fu.. -FU. -FE. TestZN.dpr
 
 ## Notes and issues
 
-I checked the formulas against the lecture slides and, as references only, against earlier student programs of this course. The findings are ISS-049 to ISS-061, ISS-069 to ISS-072 and ISS-076 in the [issue log](../ISSUES.md); the changes are in the [changelog](../CHANGELOG.md). The report sources and the scripts that build the Word file and the figures are in [`Report/source`](Report/source/).
+I checked the formulas against the lecture slides and, as references only, against earlier student programs of this course. The initial findings are ISS-049 to ISS-061, ISS-069 to ISS-072 and ISS-076, and the round-2 revision items are ISS-140 to ISS-146 in the [issue log](../ISSUES.md). In round 2b (ISS-146), I replaced all eight Python time-domain figures in Section 2.3 with authentic live Delphi 13 CE screenshots from `Project1.exe` (keeping `Figure 2.14` analytical because `Unit1.dfm` plots time-domain curves only), added `Section R.1` (`Table R.2`, `Figure R.1`, and `Figure R.2`), exported the 60-page report PDF via Microsoft Word, and rebuilt the local Demo Handout PDF. All changes are recorded in the [changelog](../CHANGELOG.md). The report sources and the round-2 in-place patching scripts are in [`Report/source`](Report/source/) and [`Report/source/revisions/round2`](Report/source/revisions/round2/).
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
