@@ -79,6 +79,23 @@ type
     Eig: TComplexArray;      { eigenvalues of the identified A }
   end;
 
+  { Parameters and step samples restored from a saved Ho-Kalman .dat file. }
+  THoKalmanDat = record
+    Ok: Boolean;
+    Reason: string;
+    HasPlant: Boolean;
+    A1, A0, B0: Double;
+    HasSampling: Boolean;
+    T: Double;
+    Method: TDiscreteMethod;
+    HasHankel: Boolean;
+    Rows, Cols: Integer;
+    Tol: Double;
+    HasOrder: Boolean;
+    SavedOrder: Integer;
+    Data: TVector;
+  end;
+
   TObserverGain = record
     Ok: Boolean;
     Reason: string;
@@ -158,6 +175,7 @@ function Hankel(const AG: TVector; ARows, ACols, AShift: Integer): TMatrix;
 function SVDJacobi(const AM: TMatrix): TSVD;
 function HoKalman(const AData: TVector; ARows, ACols, AOrder: Integer; ATol: Double): THoKalman;
 function HoKalmanText(const AR: THoKalman; const AHeader: string): string;
+function ParseHoKalmanDat(const AText: string): THoKalmanDat;
 
 { Problem 3 }
 function ObserverGain2(const AA, AC: TMatrix; AP1, AP2: Double): TObserverGain;
@@ -1490,6 +1508,231 @@ begin
       LXo[LI] := LXon[LI];
       LXm[LI] := LXmn[LI];
     end;
+  end;
+end;
+
+{ Parse a Ho-Kalman .dat file written by HoKalmanText (or an external two-column
+  k, S(k) step-response table). Restores plant parameters a1, a0, b0, sampling
+  interval T, discretisation method, Hankel dimensions k x l, order tolerance,
+  saved order n, and step samples S(0)..S(N-1). }
+function ParseHoKalmanDat(const AText: string): THoKalmanDat;
+var
+  LLines, LTok: TStringList;
+  LFs: TFormatSettings;
+  LI, LSection, LIdx, LCount, LPos1, LPos2, LK, LL, LOrd: Integer;
+  LLine, LLow, LSub, LA1S, LA0S, LB0S, LTS: string;
+  LA1, LA0, LB0, LT, LTol, LVal: Double;
+  LData: TVector;
+
+  function TryParseNum(const AStr: string; out AOut: Double): Boolean;
+  var
+    LTmp: string;
+  begin
+    LTmp := Trim(StringReplace(AStr, ',', '.', [rfReplaceAll]));
+    Result := (LTmp <> '') and TryStrToFloat(LTmp, AOut, LFs) and (not IsNan(AOut)) and
+      (not IsInfinite(AOut));
+  end;
+
+  procedure SplitWhitespace(const AStr: string; AOut: TStringList);
+  var
+    LP, LStart, LLen: Integer;
+  begin
+    AOut.Clear;
+    LLen := Length(AStr);
+    LP := 1;
+    while LP <= LLen do
+    begin
+      while (LP <= LLen) and ((AStr[LP] = ' ') or (AStr[LP] = #9)) do
+        Inc(LP);
+      if LP > LLen then
+        Break;
+      LStart := LP;
+      while (LP <= LLen) and (AStr[LP] <> ' ') and (AStr[LP] <> #9) do
+        Inc(LP);
+      AOut.Add(Copy(AStr, LStart, LP - LStart));
+    end;
+  end;
+
+begin
+  Result := Default(THoKalmanDat);
+  LFs := Fs;
+  LSection := 0;
+  LCount := 0;
+  LData := nil;
+  LLines := TStringList.Create;
+  LTok := TStringList.Create;
+  try
+    LLines.Text := AText;
+    for LI := 0 to LLines.Count - 1 do
+    begin
+      LLine := LLines[LI];
+      if LI = 0 then
+      begin
+        if (Length(LLine) >= 3) and (Ord(LLine[1]) = $EF) and (Ord(LLine[2]) = $BB) and
+          (Ord(LLine[3]) = $BF) then
+          Delete(LLine, 1, 3);
+{$IFNDEF FPC}
+        if (Length(LLine) >= 1) and (LLine[1] = #$FEFF) then
+          Delete(LLine, 1, 1);
+{$ENDIF}
+      end;
+      LLine := Trim(LLine);
+      if LLine = '' then
+      begin
+        if (LSection = 1) and (LCount > 0) then
+          LSection := 2;
+        Continue;
+      end;
+      if LLine[1] = '#' then
+      begin
+        if (LSection = 1) and (LCount > 0) then
+          LSection := 2;
+        LLow := LowerCase(LLine);
+        if Pos('step s(k)', LLow) > 0 then
+        begin
+          if LCount = 0 then
+            LSection := 1;
+        end
+        else if (Pos('# plant', LLow) = 1) and (Pos('x''''', LLow) > 0) then
+        begin
+          LPos1 := Pos('=', LLine);
+          LPos2 := Pos('x'' -', LLow);
+          if (LPos1 > 0) and (LPos2 > LPos1) then
+          begin
+            LA1S := Trim(Copy(LLine, LPos1 + 1, LPos2 - LPos1 - 1));
+            if (Length(LA1S) > 0) and (LA1S[1] = '-') then
+              Delete(LA1S, 1, 1);
+            LPos1 := LPos2 + 4;
+            LPos2 := Pos('x +', LLow);
+            if LPos2 > LPos1 then
+            begin
+              LA0S := Trim(Copy(LLine, LPos1, LPos2 - LPos1));
+              LPos1 := LPos2 + 3;
+              LPos2 := Pos(' u,', LLow);
+              if LPos2 > LPos1 then
+              begin
+                LB0S := Trim(Copy(LLine, LPos1, LPos2 - LPos1));
+                if TryParseNum(LA1S, LA1) and TryParseNum(LA0S, LA0) and TryParseNum(LB0S, LB0) then
+                begin
+                  Result.A1 := LA1;
+                  Result.A0 := LA0;
+                  Result.B0 := LB0;
+                  Result.HasPlant := True;
+                end;
+              end;
+            end;
+          end;
+          LPos1 := Pos('t =', LLow);
+          if LPos1 > 0 then
+          begin
+            LSub := Copy(LLine, LPos1 + 3, MaxInt);
+            LPos2 := Pos(' s,', LowerCase(LSub));
+            if LPos2 > 0 then
+            begin
+              LTS := Trim(Copy(LSub, 1, LPos2 - 1));
+              if TryParseNum(LTS, LT) and (LT > 0.0) then
+              begin
+                Result.T := LT;
+                if Pos('standard bilinear', LLow) > 0 then
+                begin
+                  Result.Method := dmTustin;
+                  Result.HasSampling := True;
+                end
+                else if Pos('zero-order hold', LLow) > 0 then
+                begin
+                  Result.Method := dmZOH;
+                  Result.HasSampling := True;
+                end
+                else if Pos('lecture bilinear', LLow) > 0 then
+                begin
+                  Result.Method := dmLecture;
+                  Result.HasSampling := True;
+                end;
+              end;
+            end;
+          end;
+        end
+        else if (Pos('# hankel ', LLow) = 1) and (Pos('order tolerance', LLow) > 0) then
+        begin
+          LPos1 := Pos('# hankel ', LLow) + 9;
+          LPos2 := Pos(',', LLine);
+          if LPos2 > LPos1 then
+          begin
+            LSub := Trim(Copy(LLine, LPos1, LPos2 - LPos1));
+            LPos1 := Pos('x', LowerCase(LSub));
+            if LPos1 > 1 then
+            begin
+              if TryStrToInt(Trim(Copy(LSub, 1, LPos1 - 1)), LK) and
+                TryStrToInt(Trim(Copy(LSub, LPos1 + 1, MaxInt)), LL) and
+                (LK >= 1) and (LK <= 50) and (LL >= 1) and (LL <= 50) then
+              begin
+                LPos1 := Pos('order tolerance', LLow) + 15;
+                if TryParseNum(Copy(LLine, LPos1, MaxInt), LTol) and (LTol > 0.0) and (LTol < 1.0) then
+                begin
+                  Result.Rows := LK;
+                  Result.Cols := LL;
+                  Result.Tol := LTol;
+                  Result.HasHankel := True;
+                end;
+              end;
+            end;
+          end;
+        end
+        else if Pos('# order n =', LLow) = 1 then
+        begin
+          LSub := Copy(LLine, 12, MaxInt);
+          LPos1 := Pos(',', LSub);
+          if LPos1 > 0 then
+            LSub := Copy(LSub, 1, LPos1 - 1);
+          if TryStrToInt(Trim(LSub), LOrd) and (LOrd >= 1) and (LOrd <= 50) then
+          begin
+            Result.SavedOrder := LOrd;
+            Result.HasOrder := True;
+          end;
+        end;
+        Continue;
+      end;
+      if LSection > 1 then
+        Continue;
+      SplitWhitespace(LLine, LTok);
+      if LTok.Count < 2 then
+      begin
+        Result.Reason := 'Line ' + IntToStr(LI + 1) + ' in step table has fewer than two columns.';
+        Exit;
+      end;
+      if (not TryStrToInt(LTok[0], LIdx)) or (LIdx <> LCount) then
+      begin
+        Result.Reason := 'Line ' + IntToStr(LI + 1) + ': expected step sample index k = ' +
+          IntToStr(LCount) + ', found "' + LTok[0] + '".';
+        Exit;
+      end;
+      if not TryParseNum(LTok[1], LVal) then
+      begin
+        Result.Reason := 'Line ' + IntToStr(LI + 1) + ': "' + LTok[1] + '" is not a valid step value S(k).';
+        Exit;
+      end;
+      SetLength(LData, LCount + 1);
+      LData[LCount] := LVal;
+      Inc(LCount);
+      LSection := 1;
+    end;
+    if LCount < 4 then
+    begin
+      Result.Reason := 'The .dat file needs at least 4 step samples (k, S(k)); found ' + IntToStr(LCount) + '.';
+      Exit;
+    end;
+    if Result.HasHankel and (Result.Rows + Result.Cols + 1 > LCount) then
+    begin
+      Result.Reason := 'Hankel size ' + IntToStr(Result.Rows) + ' x ' + IntToStr(Result.Cols) +
+        ' needs at least ' + IntToStr(Result.Rows + Result.Cols + 1) + ' step samples; file has ' +
+        IntToStr(LCount) + '.';
+      Exit;
+    end;
+    Result.Data := LData;
+    Result.Ok := True;
+  finally
+    LTok.Free;
+    LLines.Free;
   end;
 end;
 

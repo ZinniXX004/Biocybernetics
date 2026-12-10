@@ -128,6 +128,7 @@ type
     btnP2Data: TPanel;
     btnP2Identify: TPanel;
     btnP2Save: TPanel;
+    btnP2Load: TPanel;
     btnP2ToObserver: TPanel;
     gpP2: TGridPanel;
     chtP2Step: TChart;
@@ -171,6 +172,7 @@ type
     SaveDialogCSV: TSaveDialog;
     SaveDialogPNG: TSaveDialog;
     SaveDialogDAT: TSaveDialog;
+    OpenDialogDAT: TOpenDialog;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -187,6 +189,7 @@ type
     procedure btnP2DataClick(Sender: TObject);
     procedure btnP2IdentifyClick(Sender: TObject);
     procedure btnP2SaveClick(Sender: TObject);
+    procedure btnP2LoadClick(Sender: TObject);
     procedure btnP2ToObserverClick(Sender: TObject);
     procedure rgP3PresetClick(Sender: TObject);
     procedure btnP3GainClick(Sender: TObject);
@@ -1769,6 +1772,182 @@ begin
   except
     on E: Exception do
       Fail('The PNG file could not be written: ' + E.Message);
+  end;
+end;
+
+{ Load a previously saved Ho-Kalman .dat file (or an external two-column
+  k, S(k) step-response file), restore all saved parameters into the Problem 2
+  input cards, re-identify the state-space model from the loaded step data,
+  and populate all charts, process text, and FP2Result for Problem 3. }
+procedure TForm1.btnP2LoadClick(Sender: TObject);
+var
+  LLines, LSb: TStringList;
+  LDat: THoKalmanDat;
+  LModel, LDisc, LP3: TStateModel;
+  LT, LTol: Double;
+  LK, LL, LOrder, LI: Integer;
+  LR: THoKalman;
+  LZ: TComplexArray;
+  LDir: string;
+begin
+  if OpenDialogDAT.InitialDir = '' then
+  begin
+    LDir := ExpandFileName(ExtractFilePath(ParamStr(0)) + '..\..\..\Data');
+    if DirectoryExists(LDir) then
+      OpenDialogDAT.InitialDir := LDir
+    else
+    begin
+      LDir := ExpandFileName(ExtractFilePath(ParamStr(0)) + '..\Data');
+      if DirectoryExists(LDir) then
+        OpenDialogDAT.InitialDir := LDir;
+    end;
+  end;
+  if not OpenDialogDAT.Execute then
+    Exit;
+  LLines := TStringList.Create;
+  try
+    try
+      LLines.LoadFromFile(OpenDialogDAT.FileName, TEncoding.UTF8);
+      LDat := ParseHoKalmanDat(LLines.Text);
+      if not LDat.Ok then
+      begin
+        Fail('The .dat file could not be parsed: ' + LDat.Reason);
+        Exit;
+      end;
+      OpenDialogDAT.InitialDir := ExtractFilePath(OpenDialogDAT.FileName);
+      if LDat.HasPlant then
+      begin
+        vleP2Plant.Values[C_KEY_A1] := FmtG(LDat.A1, 10);
+        vleP2Plant.Values[C_KEY_A0] := FmtG(LDat.A0, 10);
+        vleP2Plant.Values[C_KEY_B0] := FmtG(LDat.B0, 10);
+      end;
+      if LDat.HasSampling then
+      begin
+        LT := LDat.T;
+        vleP2Data.Values[C_KEY_T2] := FmtG(LT, 10);
+        rgP2Source.ItemIndex := Ord(LDat.Method);
+      end
+      else if (not ReadValue(vleP2Data, C_KEY_T2, LT)) or (LT <= 0) then
+        LT := 0.1;
+      vleP2Data.Values[C_KEY_N2] := IntToStr(Length(LDat.Data));
+      if LDat.HasHankel then
+      begin
+        LK := LDat.Rows;
+        LL := LDat.Cols;
+        LTol := LDat.Tol;
+        vleP2Hankel.Values[C_KEY_K] := IntToStr(LK);
+        vleP2Hankel.Values[C_KEY_L] := IntToStr(LL);
+        vleP2Hankel.Values[C_KEY_TOL] := FmtG(LTol, 6);
+        LOrder := 0;
+      end
+      else
+      begin
+        if not (ReadCount(vleP2Hankel, C_KEY_K, 1, 50, LK) and
+          ReadCount(vleP2Hankel, C_KEY_L, 1, 50, LL) and
+          ReadCount(vleP2Hankel, C_KEY_ORDER, 0, 50, LOrder) and
+          ReadValue(vleP2Hankel, C_KEY_TOL, LTol)) then
+          Exit;
+        if (LTol <= 0) or (LTol >= 1) then
+        begin
+          Fail('The order tolerance must lie between 0 and 1 (default 1E-8).');
+          Exit;
+        end;
+        if LK + LL + 1 > Length(LDat.Data) then
+        begin
+          Fail('A ' + IntToStr(LK) + ' x ' + IntToStr(LL) +
+            ' Hankel matrix and its shifted copy need ' + IntToStr(LK + LL + 1) +
+            ' step samples; the file has ' + IntToStr(Length(LDat.Data)) + '.');
+          Exit;
+        end;
+        if LOrder > Min(LK, LL) then
+        begin
+          Fail('The order n cannot exceed min(k, l) = ' + IntToStr(Min(LK, LL)) + '.');
+          Exit;
+        end;
+      end;
+      LR := HoKalman(LDat.Data, LK, LL, LOrder, LTol);
+      if LDat.HasHankel then
+      begin
+        if LDat.HasOrder and ((not LR.Ok) or (LR.Order <> LDat.SavedOrder)) and
+          (LDat.SavedOrder <= Min(LK, LL)) then
+        begin
+          LR := HoKalman(LDat.Data, LK, LL, LDat.SavedOrder, LTol);
+          vleP2Hankel.Values[C_KEY_ORDER] := IntToStr(LDat.SavedOrder);
+        end
+        else
+          vleP2Hankel.Values[C_KEY_ORDER] := '0';
+      end;
+      FP2Result := LR;
+      if LDat.HasPlant and LDat.HasSampling then
+        FP2Header := '# Problem 2, Ho-Kalman realisation from loaded step data (' +
+          ExtractFileName(OpenDialogDAT.FileName) + ')' + sLineBreak +
+          '# plant x'''' = -' + vleP2Plant.Values[C_KEY_A1] + ' x'' - ' +
+          vleP2Plant.Values[C_KEY_A0] + ' x + ' + vleP2Plant.Values[C_KEY_B0] + ' u, T = ' +
+          FmtG(LT, 6) + ' s, ' + C_METHOD_NAMES[LDat.Method] + sLineBreak +
+          '# Hankel ' + IntToStr(LK) + ' x ' + IntToStr(LL) + ', order tolerance ' +
+          FmtG(LTol, 3)
+      else
+        FP2Header := '# Problem 2, Ho-Kalman realisation from external step data (' +
+          ExtractFileName(OpenDialogDAT.FileName) + ')' + sLineBreak +
+          '# Hankel ' + IntToStr(LK) + ' x ' + IntToStr(LL) + ', order tolerance ' +
+          FmtG(LTol, 3);
+      PlotStepData(LDat.Data, LT);
+      ClearChart(chtP2Sigma);
+      if Length(LR.SVD.S) > 0 then
+      begin
+        for LI := 0 to High(LR.SVD.S) do
+          serP2Sigma.AddXY(LI + 1, Log10(Max(LR.SVD.S[LI], C_SIGMA_FLOOR)));
+        serP2Tol.AddXY(1, Log10(Max(LTol * LR.SVD.S[0], C_SIGMA_FLOOR)));
+        serP2Tol.AddXY(Length(LR.SVD.S), Log10(Max(LTol * LR.SVD.S[0], C_SIGMA_FLOOR)));
+      end;
+      if not LR.Ok then
+      begin
+        ShowText(redP2Result, HoKalmanText(LR, FP2Header));
+        Fail('Loaded .dat file, but Ho-Kalman failed: ' + LR.Reason);
+        Exit;
+      end;
+      for LI := 0 to High(LR.ModelStep) do
+        serP2Model.AddXY(LI * LT, LR.ModelStep[LI]);
+      serP2MarkovModel.AddXY(0, LR.Model.D[0][0]);
+      for LI := 1 to High(LR.ModelStep) do
+        serP2MarkovModel.AddXY(LI, LR.ModelStep[LI] - LR.ModelStep[LI - 1]);
+      LSb := TStringList.Create;
+      try
+        LSb.Text := HoKalmanText(LR, FP2Header);
+        if LDat.HasPlant and LDat.HasSampling and
+          (not ((LDat.Method = dmLecture) and (LT >= 2.0))) then
+        begin
+          LModel.A := MatFromArray(2, 2, [0, 1, -LDat.A0, -LDat.A1]);
+          LModel.B := MatFromArray(2, 1, [0, LDat.B0]);
+          LModel.C := MatFromArray(1, 2, [1, 0]);
+          LModel.D := MatFromArray(1, 1, [0]);
+          LDisc := Discretise(LModel, LT, LDat.Method);
+          LZ := Eigenvalues(LDisc.A);
+          LSb.Add('# Eigenvalues of Ad of the analytic model (same discretisation):');
+          for LI := 0 to High(LZ) do
+            LSb.Add(ComplexToText(LZ[LI], 15));
+        end;
+        LP3 := ModelP3Plant;
+        if LR.Order = 2 then
+          LSb.Add('# Difference to the plant of Problem 3 (max |A|, |B|, |C| entry): ' +
+            FmtG(Max(MatMaxAbsDiff(LR.Model.A, LP3.A),
+            Max(MatMaxAbsDiff(LR.Model.B, LP3.B), MatMaxAbsDiff(LR.Model.C, LP3.C))), 4));
+        ShowText(redP2Result, LSb.Text);
+      finally
+        LSb.Free;
+      end;
+      Log('INFO', 'Loaded ' + ExtractFileName(OpenDialogDAT.FileName) + ' (' +
+        IntToStr(Length(LDat.Data)) + ' step samples, Hankel ' + IntToStr(LK) + ' x ' +
+        IntToStr(LL) + '): order ' + IntToStr(LR.Order) + ', max |model step - data| = ' +
+        FmtG(LR.MaxStepError, 3) + '.');
+    except
+      on E: EMPCError do
+        Fail(E.Message);
+      on E: Exception do
+        Fail('The .dat file could not be loaded: ' + E.Message);
+    end;
+  finally
+    LLines.Free;
   end;
 end;
 

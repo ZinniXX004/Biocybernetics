@@ -1073,7 +1073,7 @@ object Form1: TForm1
             Left = 6
             Top = 454
             Width = 308
-            Height = 110
+            Height = 146
             Margins.Left = 0
             Margins.Top = 0
             Margins.Right = 0
@@ -1156,11 +1156,34 @@ object Form1: TForm1
               TabOrder = 2
               OnClick = btnP2SaveClick
             end
-            object btnP2ToObserver: TPanel
-              Tag = 8
+            object btnP2Load: TPanel
+              Tag = 4
               Left = 160
               Top = 72
               Width = 140
+              Height = 30
+              Cursor = crHandPoint
+              Hint = 'Load saved Ho-Kalman parameters and step data from a .dat file'
+              BevelOuter = bvNone
+              Caption = 'Load .dat file'
+              Color = 12608789
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clWhite
+              Font.Height = -12
+              Font.Name = 'Segoe UI'
+              Font.Style = [fsBold]
+              ParentBackground = False
+              ParentFont = False
+              ParentShowHint = False
+              ShowHint = True
+              TabOrder = 3
+              OnClick = btnP2LoadClick
+            end
+            object btnP2ToObserver: TPanel
+              Tag = 8
+              Left = 12
+              Top = 108
+              Width = 288
               Height = 30
               Cursor = crHandPoint
               Hint = 'Take the identified model as the plant of Problem 3'
@@ -1176,7 +1199,7 @@ object Form1: TForm1
               ParentFont = False
               ParentShowHint = False
               ShowHint = True
-              TabOrder = 3
+              TabOrder = 4
               OnClick = btnP2ToObserverClick
             end
           end
@@ -2059,5 +2082,12 @@ object Form1: TForm1
     Options = [ofOverwritePrompt, ofHideReadOnly, ofEnableSizing]
     Left = 1320
     Top = 8
+  end
+  object OpenDialogDAT: TOpenDialog
+    DefaultExt = 'dat'
+    Filter = 'Data files (*.dat)|*.dat|All files (*.*)|*.*'
+    Options = [ofHideReadOnly, ofFileMustExist, ofEnableSizing]
+    Left = 1320
+    Top = 48
   end
 end

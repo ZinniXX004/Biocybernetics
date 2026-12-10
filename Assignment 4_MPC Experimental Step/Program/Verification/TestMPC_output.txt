@@ -131,4 +131,12 @@ C8 unobservable plant: The plant is not observable (det [C; CA] = 0), so the obs
 [PASS] C8 unobservable plant rejected = 0
 C9 lecture slides pendulum, poles 0.1 and 0.2: Kob = [-1.628779562; 1.6602], eigenvalues of A - Kob C: 0.2, 0.1
 C9 earlier student formula: K = [-4.6306505; -7.0567327], eigenvalues of A - K C: 1.06041, -0.287045
+C10 ParseHoKalmanDat round-trip (baseline 4x4, rectangular 4x6 ZOH, external 2-col, malformed)
+[PASS] C10 baseline .dat parsed with all headers = 1
+[PASS] C10 baseline plant and sampling restored (a1 = 0.5) = 0.5
+[PASS] C10 baseline Hankel 4x4, tol 1E-8, order 2, 40 samples = 40
+[PASS] C10 baseline step data and re-identified A, B, C match within 1E-13 = 1
+[PASS] C10 rectangular 4x6 ZOH parameters restored (cols = 6) = 6
+[PASS] C10 external 2-column step file parsed without plant header = 6
+[PASS] C10 malformed .dat rejected cleanly = 0
 0 failure(s)

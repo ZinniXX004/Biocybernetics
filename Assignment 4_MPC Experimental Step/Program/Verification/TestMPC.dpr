@@ -20,6 +20,8 @@ program TestMPC;
     C8  Problem 3: observer gain, error poles, observability, simulation
     C9  observer example of the lecture slides and an earlier student
         formula (values only, no acceptance check)
+    C10 round-trip ParseHoKalmanDat on baseline, rectangular ZOH, external
+        two-column step data, and malformed input
 }
 
 {$IFDEF FPC}{$MODE DELPHI}{$ENDIF}
@@ -503,6 +505,74 @@ begin
     EigText(LZ, 6));
 end;
 
+procedure CaseC10;
+var
+  LS, LS2: TVector;
+  LHK, LHK2: THoKalman;
+  LText, LHdr: string;
+  LDat: THoKalmanDat;
+  LAltPlant: TStateModel;
+  LI: Integer;
+  LDiffS, LDiffM: Double;
+begin
+  LS := StepData(ModelP2Plant, 0.1, dmLecture, 40);
+  LHK := HoKalman(LS, 4, 4, 0, 1.0e-8);
+  LHdr := '# Problem 2, Ho-Kalman realisation from step data' + sLineBreak +
+    '# plant x'''' = -0.5 x'' - 1 x + 1 u, T = 0.1 s, lecture bilinear' + sLineBreak +
+    '# Hankel 4 x 4, order tolerance 1E-8';
+  LText := HoKalmanText(LHK, LHdr);
+  LDat := ParseHoKalmanDat(LText);
+  LDiffS := 0.0;
+  if Length(LDat.Data) = Length(LS) then
+    for LI := 0 to High(LS) do
+      LDiffS := Max(LDiffS, Abs(LDat.Data[LI] - LS[LI]))
+  else
+    LDiffS := 1.0;
+  LHK2 := HoKalman(LDat.Data, LDat.Rows, LDat.Cols, 0, LDat.Tol);
+  LDiffM := Max(MatMaxAbsDiff(LHK2.Model.A, LHK.Model.A),
+    Max(MatMaxAbsDiff(LHK2.Model.B, LHK.Model.B), MatMaxAbsDiff(LHK2.Model.C, LHK.Model.C)));
+  Writeln('C10 ParseHoKalmanDat round-trip (baseline 4x4, rectangular 4x6 ZOH, external 2-col, malformed)');
+  Check('C10 baseline .dat parsed with all headers',
+    LDat.Ok and LDat.HasPlant and LDat.HasSampling and LDat.HasHankel and LDat.HasOrder, Ord(LDat.Ok));
+  Check('C10 baseline plant and sampling restored (a1 = 0.5)',
+    (Abs(LDat.A1 - 0.5) < 1.0e-12) and (Abs(LDat.A0 - 1.0) < 1.0e-12) and
+    (Abs(LDat.B0 - 1.0) < 1.0e-12) and (Abs(LDat.T - 0.1) < 1.0e-12) and
+    (LDat.Method = dmLecture), LDat.A1);
+  Check('C10 baseline Hankel 4x4, tol 1E-8, order 2, 40 samples',
+    (LDat.Rows = 4) and (LDat.Cols = 4) and (Abs(LDat.Tol - 1.0e-8) < 1.0e-15) and
+    (LDat.SavedOrder = 2) and (Length(LDat.Data) = 40), Length(LDat.Data));
+  Check('C10 baseline step data and re-identified A, B, C match within 1E-13',
+    LHK2.Ok and (LDiffS < 1.0e-13) and (LDiffM < 1.0e-12), Ord(LHK2.Ok));
+
+  LAltPlant.A := MatFromArray(2, 2, [0, 1, -1.5, -0.8]);
+  LAltPlant.B := MatFromArray(2, 1, [0, 2.0]);
+  LAltPlant.C := MatFromArray(1, 2, [1, 0]);
+  LAltPlant.D := MatFromArray(1, 1, [0]);
+  LS2 := StepData(LAltPlant, 0.05, dmZOH, 30);
+  LHK := HoKalman(LS2, 4, 6, 0, 1.0e-7);
+  LHdr := '# Problem 2, Ho-Kalman realisation from step data' + sLineBreak +
+    '# plant x'''' = -0.8 x'' - 1.5 x + 2 u, T = 0.05 s, zero-order hold' + sLineBreak +
+    '# Hankel 4 x 6, order tolerance 1E-7';
+  LDat := ParseHoKalmanDat(HoKalmanText(LHK, LHdr));
+  Check('C10 rectangular 4x6 ZOH parameters restored (cols = 6)',
+    LDat.Ok and LDat.HasPlant and LDat.HasSampling and LDat.HasHankel and
+    (Abs(LDat.A1 - 0.8) < 1.0e-12) and (Abs(LDat.A0 - 1.5) < 1.0e-12) and
+    (Abs(LDat.B0 - 2.0) < 1.0e-12) and (Abs(LDat.T - 0.05) < 1.0e-12) and
+    (LDat.Method = dmZOH) and (LDat.Rows = 4) and (LDat.Cols = 6) and
+    (Length(LDat.Data) = 30), LDat.Cols);
+
+  LText := '# external step data' + sLineBreak +
+    '0 0.0' + sLineBreak + '1 0.1' + sLineBreak + '2 0.25' + sLineBreak +
+    '3 0.42' + sLineBreak + '4 0.58' + sLineBreak + '5 0.71' + sLineBreak;
+  LDat := ParseHoKalmanDat(LText);
+  Check('C10 external 2-column step file parsed without plant header',
+    LDat.Ok and (not LDat.HasPlant) and (not LDat.HasHankel) and (Length(LDat.Data) = 6),
+    Length(LDat.Data));
+
+  LDat := ParseHoKalmanDat('# empty or malformed file' + sLineBreak + 'not_an_index abc');
+  Check('C10 malformed .dat rejected cleanly', (not LDat.Ok) and (LDat.Reason <> ''), Ord(LDat.Ok));
+end;
+
 begin
   if (ParamCount >= 2) and (ParamStr(1) = '--csv') then
     GCsvDir := ParamStr(2);
@@ -516,6 +586,7 @@ begin
     CaseC7;
     CaseC8;
     CaseC9;
+    CaseC10;
   except
     on E: Exception do
     begin
