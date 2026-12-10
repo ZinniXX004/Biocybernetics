@@ -172,15 +172,17 @@ type
     PeakVelocityMs: Double;    // peak-arrival velocity (m/s, 25%-75%), NaN if none
   end;
 
-  { Per-segment and cumulative first-wave delay curves derived from TCableResult }
+  { Per-segment and cumulative first-wave propagation curves from TCableResult }
   TCableDelayCurves = record
     NNodes: Integer;
     NSegments: Integer;
     XSegMm: TDoubleArray;      // distal node position x_j of segment j-1 -> j (mm)
-    DtSegMs: TDoubleArray;     // inter-node delay t_peak[j] - t_peak[j-1] (ms)
+    DtSegMs: TDoubleArray;     // inter-node propagation t_peak[j] - t_peak[j-1] (ms)
     VSegMs: TDoubleArray;      // local segment conduction speed dx / dt (m/s)
-    XCumMm: TDoubleArray;      // distance travelled x_j - x_0 from x = 0 (mm)
-    DtCumMs: TDoubleArray;     // cumulative arrival delay t_peak[j] - t_peak[0] (ms)
+    XCumMm: TDoubleArray;      // node position x_j - x_0 from x = 0 (mm)
+    DtCumMs: TDoubleArray;     // cumulative propagation t_peak[j] - t_peak[0] (ms)
+    TPeakMs: TDoubleArray;     // absolute first-wave peak arrival time t_peak[j] (ms)
+    FirstPeakVm: TDoubleArray; // first-wave peak membrane potential V_peak[j] (mV)
     RetentionEndPct: Double;   // distal first-wave amplitude retention A(L) (%)
   end;
 
@@ -839,14 +841,23 @@ begin
     SetLength(C.VSegMs, 0);
     SetLength(C.XCumMm, 0);
     SetLength(C.DtCumMs, 0);
+    SetLength(C.TPeakMs, 0);
+    SetLength(C.FirstPeakVm, 0);
     Exit;
   end;
 
   SetLength(C.XCumMm, R.NNodes);
   SetLength(C.DtCumMs, R.NNodes);
+  SetLength(C.TPeakMs, R.NNodes);
+  SetLength(C.FirstPeakVm, R.NNodes);
   for J := 0 to R.NNodes - 1 do
   begin
     C.XCumMm[J] := (R.X[J] - R.X[0]) * 10.0;
+    C.TPeakMs[J] := R.TPeak[J];
+    if J < Length(R.FirstPeakVm) then
+      C.FirstPeakVm[J] := R.FirstPeakVm[J]
+    else
+      C.FirstPeakVm[J] := NaN;
     if IsNan(R.TPeak[0]) or IsNan(R.TPeak[J]) then
       C.DtCumMs[J] := NaN
     else if J = 0 then
@@ -883,6 +894,10 @@ const
   C_MAX_CURVES = 6;
   C_LEC_FTCS: array[0..4] of Double = (0.20, 0.25, 0.40, 0.50, 1.00);
   C_LEC_CN: array[0..5] of Double = (0.10, 0.20, 0.25, 0.40, 0.50, 1.00);
+  C_LEN5_FTCS: array[0..4] of Double = (0.25, 0.50, 1.00, 1.25, 2.50);
+  C_LEN5_CN: array[0..5] of Double = (0.20, 0.25, 0.50, 1.00, 1.25, 2.50);
+  C_LEN50_FTCS: array[0..4] of Double = (1.00, 2.00, 2.50, 5.00, 10.00);
+  C_LEN50_CN: array[0..5] of Double = (0.50, 1.00, 2.00, 2.50, 5.00, 10.00);
   C_SQ_FTCS: array[0..3] of Double = (1.00, 1.50, 2.00, 3.00);
   C_SQ_CN: array[0..4] of Double = (0.50, 1.00, 1.50, 2.00, 3.00);
   C_GEN_FTCS: array[0..4] of Integer = (15, 12, 10, 6, 4);
@@ -919,6 +934,20 @@ begin
       for I := 0 to High(C_LEC_CN) do AddVal(C_LEC_CN[I])
     else
       for I := 0 to High(C_LEC_FTCS) do AddVal(C_LEC_FTCS[I]);
+  end
+  else if Abs(LengthMm - 5.0) < 0.05 then
+  begin
+    if Scheme = csCrankNicolson then
+      for I := 0 to High(C_LEN5_CN) do AddVal(C_LEN5_CN[I])
+    else
+      for I := 0 to High(C_LEN5_FTCS) do AddVal(C_LEN5_FTCS[I]);
+  end
+  else if Abs(LengthMm - 50.0) < 0.5 then
+  begin
+    if Scheme = csCrankNicolson then
+      for I := 0 to High(C_LEN50_CN) do AddVal(C_LEN50_CN[I])
+    else
+      for I := 0 to High(C_LEN50_FTCS) do AddVal(C_LEN50_FTCS[I]);
   end
   else if Abs(LengthMm - 60.0) < 0.5 then
   begin

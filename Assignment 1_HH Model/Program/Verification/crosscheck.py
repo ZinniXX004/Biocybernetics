@@ -227,5 +227,42 @@ for r2c_sq in [l for l in lines if l.startswith("r2c squid dx=")]:
         f"sumDt={sum_dt_s:.4f}, dtTot={dt_tot_s:.4f}, ret={ret_s:.2f}%, v={pvel_s:.3f} m/s",
     )
 
+# Round 2d (ISS-126): passive 5 mm & 50 mm sweeps and 50 mm node probe verification
+expected_r2d = {
+    "r2d sweep len5 ftcs:": "0.25 0.50 1.00 1.25 2.50",
+    "r2d sweep len5 cn:": "0.20 0.25 0.50 1.00 1.25 2.50",
+    "r2d sweep len50 ftcs:": "1.00 2.00 2.50 5.00 10.00",
+    "r2d sweep len50 cn:": "0.50 1.00 2.00 2.50 5.00 10.00",
+}
+for prefix, exp in expected_r2d.items():
+    hit = [l for l in lines if l.startswith(prefix)]
+    got = hit[0].split(":", 1)[1].strip() if hit else ""
+    check(f"APP passive dx sweep list ({prefix[:-1]})", got == exp, f"got {got!r}, exp {exp!r}")
+
+tp50_py = passive_wave1_tpeaks(drive, 5.0, dx_cm=0.1, a_um=238.0)
+probe_xs = [0, 1, 10, 20, 30, 40, 50]
+probe_lines = [l for l in lines if l.startswith("r2d passive50 probe ")]
+check("APP passive 50 mm probe count", len(probe_lines) == 7, f"got {len(probe_lines)}")
+prev_t = -1.0
+prev_dt = -1.0
+prev_vp = 1e9
+max_tp50_err = 0.0
+mono_ok = True
+for idx, pl in zip(probe_xs, probe_lines):
+    vp = number(r"Vpeak=(-?[\d.]+)", pl)
+    amp = number(r"amp=(-?[\d.]+)", pl)
+    tp = number(r"tpeak=([\d.]+)", pl)
+    dt_c = number(r"dtcum=([\d.]+)", pl)
+    err = abs(tp - tp50_py[idx])
+    max_tp50_err = max(max_tp50_err, err)
+    if not (vp < prev_vp and amp > 0.05 and tp > prev_t and dt_c > prev_dt and abs((tp - tp50_py[0]) - dt_c) <= 0.006):
+        mono_ok = False
+    prev_vp, prev_t, prev_dt = vp, tp, dt_c
+check(
+    "APP passive 50 mm probes monotonic & match Python FTCS",
+    mono_ok and max_tp50_err <= 0.006,
+    f"monotonic={mono_ok}, max |dt_peak|={max_tp50_err:.5f} ms (tol 0.006)",
+)
+
 print(f"\n{len(FAILURES)} failure(s)")
 sys.exit(len(FAILURES))

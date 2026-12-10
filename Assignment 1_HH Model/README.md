@@ -39,7 +39,7 @@
 | **Course**   | Biocybernetics (EB234701), Class Q, Department of Biomedical Engineering, ITS |
 | **Student**  | Jeremia Christ Immanuel Manalu (5023231017)                                   |
 | **Lecturer** | Course lecturer                                                               |
-| **Program**  | `HHSimulator`, UI v4.6: seven tabs, six derivation windows, 15 source figures |
+| **Program**  | `HHSimulator`, UI v4.8: seven tabs, six derivation windows, 15 source figures |
 | **Model**    | Hodgkin and Huxley (1952), squid giant axon, original sign convention         |
 | **Status**   | Submitted on MyITS Classroom; the program and the report are maintained here  |
 
@@ -283,9 +283,11 @@ Absolute refractory period up to about 4 ms, relative refractory period up to ab
 | Active 3-pulse train interval sweep (5 to 30 ms)         | 2:1 block at 5 to 8 ms, slowing to 9.78 m/s, supernormal 12.23 m/s at 20 ms |
 
 | Multi-dx sweep, passive 2 mm (FTCS 0.20 to 1.00 mm, CN 0.10 to 1.00 mm) | terminal dt_end scales as dx^2 (0.1110, 0.0281, 0.0071 ms), v_end grows as 1/dx (3.605, 7.120, 14.177 m/s), cumulative dt_tot converges to 1.4174 ms |
-| Multi-dx sweep, active 60 mm squid (FTCS 1.00 to 3.00 mm, CN 0.50 to 3.00 mm) | flat interior dt across 5 to 54 mm (v_peak 11.78 to 12.12 m/s), straight cumulative delay 4.509 to 4.659 ms, sealed-end jump confined to final 6 mm |
+| Multi-dx sweep, active 60 mm squid (FTCS 1.00 to 3.00 mm, CN 0.50 to 3.00 mm) | flat interior dt across 5 to 54 mm (v_peak 11.78 to 12.12 m/s), straight cumulative propagation 4.509 to 4.659 ms, sealed-end jump confined to final 6 mm |
+| Passive 5-node fan-out sweep (a = 50 um, dx = 0.40 to 1.00 mm, L = 2 to 5 mm, FTCS) | four distinct curves, v_reg 5.53 to 4.24 m/s, v_end 35.55 to 14.20 m/s, dt_tot 0.368 to 1.119 ms, A(L) 76.1 % down to 27.5 % |
+| Extended passive 50 mm cable (a = 238 um, dx = 1.00 mm, lambda = 7.045 mm, FTCS) | monotonic t(x) 3.136 to 7.938 ms and dt(x) 0.000 to 4.802 ms across probes 0, 1, 10, 20, 30, 40, 50 mm (v_reg = 10.34 m/s, A(50) = 0.06 %) |
 
-The APG waveform crosses 0 mV upward at 2.91, 17.84, 32.49 and 47.12 ms (peaks at 3.14, 18.07, 32.72 and 47.36 ms), so the space-time views show four ridges, representing successive action potentials in time on one axon rather than four axons. In UI v4.5, `SimulateCable` computes three-point parabolic first-wave peak times (`TPeak`), interior peak-arrival velocity (`PeakVelocityMs`) and local segment velocities (`SegmentPeakVelocityMs`), fixing `NaN` velocity on passive cables and high-temperature sub-zero spikes (`ISS-120` to `ISS-123`). In UI v4.6 (`ISS-125`), `BuildCableDelayCurves` and `ChooseCableDxSweepMm` drive tab 6 (`6. APP Delay / dx`), which automatically overlays exact-divisor `dx` curves for inter-node delay (`dt` vs `x`), cumulative arrival delay (`dt` vs `dx` from `(0, 0)`) and local segment velocity (`v_seg = dx / dt`) on a single click of `Run APP simulation`.
+The APG waveform crosses 0 mV upward at 2.91, 17.84, 32.49 and 47.12 ms (peaks at 3.14, 18.07, 32.72 and 47.36 ms), so the space-time views show four ridges, representing successive action potentials in time on one axon rather than four axons. In UI v4.5, `SimulateCable` computes three-point parabolic first-wave peak times (`TPeak`), interior peak-arrival velocity (`PeakVelocityMs`) and local segment velocities (`SegmentPeakVelocityMs`), fixing `NaN` velocity on passive cables and high-temperature sub-zero spikes (`ISS-120` to `ISS-123`). In UI v4.6 (`ISS-125`), `BuildCableDelayCurves` and `ChooseCableDxSweepMm` drive tab 6 across exact-divisor spatial steps `dx` on a single click of `Run APP simulation`. In UI v4.8 (`ISS-126`), I renamed tab 6 to `6. APP Propagation (dx)`, replaced delay labels with propagation, simplified the velocity title to `Velocity vs position (x)`, added the default passive 5-node fan-out (`a = 50 um`, `L = 2` to `5 mm`) and `50 mm` passive (`a = 238 um`) presets with selectable `t(x)`, `dt(x)` and `Both` Y-axis modes, added progressive real-time `Play` sweeps plus a boxed `Nodes` legend to the 3D waterfall and mesh views, and fixed the TeeChart `Legend.Items.Custom` access violation in `Both` mode.
 
 </details>
 
@@ -376,7 +378,7 @@ python crosscheck.py actual.txt
 | 3. Refractory Period          | Test-pulse threshold against interval                                      | Absolute and relative refractory period, supernormal phase                      |
 | 4. C-F Converter (Jin vs ISI) | Steady ISI and frequency against \|Jin\|                                   | How the input level programs the inter-pulse interval                           |
 | 5. APP (Cable)                | Vm(t) at sites, Vm(x) + peak envelope Vpeak(x), heat map, 3D views, v_seg  | Active or passive cable, current pulses or APG waveform, FTCS or Crank-Nicolson, `Auto-compare dx sweep (Tab 6)` |
-| 6. APP Delay / dx             | Inter-node delay dt vs x, cumulative delay dt vs dx, v_seg vs x, summary   | Automatically populated from tab 5 across exact-divisor spatial steps `dx`, with CSV export |
+| 6. APP Propagation (dx)       | Inter-node propagation dt vs x, t(x) / dt(x), Velocity vs position (x), summary | Automatically populated from tab 5 with passive 5-node and 2/5/50 mm presets, `Both` Y-axis mode and CSV export |
 | 7. Model and Equations        | Constants, rendered equations, the six sheets, the reference figures       | Parameter variation; derivations                                                |
 
 <details>
@@ -407,7 +409,7 @@ Colours follow the Okabe-Ito palette (colour-blind safe): sodium vermillion, pot
 
 ## Known limitations
 
-Open points and design decisions are tracked in the repository [issue log](../ISSUES.md), in particular ISS-012 (FTCS step limit), ISS-013 (sealed-end peak and terminal apparent velocity jump), ISS-022 (UI limitations), ISS-029 (lecturer cable parameters), ISS-031 (ABE and C-F tabs of the lecturer's simulator) and ISS-120 to ISS-125 (round-2 parabolic peak velocity, `serPeakEnv`, flush-right equations, propagation trial suite, authentic Delphi 13 CE GUI screenshots in Section R.1 and the UI v4.6 multi-dx delay analysis tab in Section R.2). Every change is recorded in the [changelog](../CHANGELOG.md).
+Open points and design decisions are tracked in the repository [issue log](../ISSUES.md), in particular ISS-012 (FTCS step limit), ISS-013 (sealed-end peak and terminal apparent velocity jump), ISS-022 (UI limitations), ISS-029 (lecturer cable parameters), ISS-031 (ABE and C-F tabs of the lecturer's simulator) and ISS-120 to ISS-126 (round-2 parabolic peak velocity, `serPeakEnv`, flush-right equations, propagation trial suite, authentic Delphi 13 CE GUI screenshots in Section R.1, UI v4.6 multi-dx analysis in Section R.2 and UI v4.8 Kloter 2 passive-only propagation sweeps plus progressive 3D waterfall in Section R.3). Every change is recorded in the [changelog](../CHANGELOG.md).
 
 ## References
 

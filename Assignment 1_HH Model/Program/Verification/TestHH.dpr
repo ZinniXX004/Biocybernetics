@@ -136,4 +136,37 @@ begin
       ' vEnd=', DC.VSegMs[DC.NSegments - 1]:0:3,
       ' ret=', DC.RetentionEndPct:0:2);
   end;
+
+  { round 2d (ISS-126): passive 5 mm / 50 mm exact-divisor sweeps and 50 mm probe nodes }
+  DxSw := ChooseCableDxSweepMm(5.0, 0.5, csExplicitFTCS);
+  Write('r2d sweep len5 ftcs:'); for I := 0 to High(DxSw) do Write(' ', DxSw[I]:0:2); Writeln;
+  DxSw := ChooseCableDxSweepMm(5.0, 0.5, csCrankNicolson);
+  Write('r2d sweep len5 cn:'); for I := 0 to High(DxSw) do Write(' ', DxSw[I]:0:2); Writeln;
+  DxSw := ChooseCableDxSweepMm(50.0, 1.0, csExplicitFTCS);
+  Write('r2d sweep len50 ftcs:'); for I := 0 to High(DxSw) do Write(' ', DxSw[I]:0:2); Writeln;
+  DxSw := ChooseCableDxSweepMm(50.0, 1.0, csCrankNicolson);
+  Write('r2d sweep len50 cn:'); for I := 0 to High(DxSw) do Write(' ', DxSw[I]:0:2); Writeln;
+
+  P := DefaultHHParams;
+  St := DefaultStimulus; St.Kind := skStep; St.JLevel := -10; St.TOn := 1; St.TOff := 61;
+  SimulateAPG(P, St, 0.01, 20, imCoupledRK4, R);
+  CP := DefaultCableParams; CP.RadiusUm := 238; CP.LengthCm := 5.0; CP.DxCm := 0.1;
+  CP.Dt := 0.01; CP.TEnd := 20; CP.Mode := cmPassive; CP.Drive := cdVoltageTrace;
+  CP.DriveV := Copy(R.V); CP.Scheme := csExplicitFTCS; CP.SaveEvery := 2000;
+  SimulateCable(P, CP, CR);
+  BuildCableDelayCurves(CR, DC);
+  Writeln('r2d passive50 summary: r=', CR.R:0:4, ' lambda=', 10.0 * CR.LambdaCm:0:3,
+    ' peakVel=', CR.PeakVelocityMs:0:3, ' dtTot=', DC.DtCumMs[DC.NNodes - 1]:0:4,
+    ' ret=', DC.RetentionEndPct:0:4);
+  for K := 0 to 6 do
+  begin
+    if K = 0 then I := 0
+    else if K = 1 then I := 1
+    else I := (K - 1) * 10;
+    Writeln('r2d passive50 probe x=', DC.XCumMm[I]:0:1,
+      ' Vpeak=', DC.FirstPeakVm[I]:0:3,
+      ' amp=', DC.FirstPeakVm[I] - V_REST_ABS:0:3,
+      ' tpeak=', DC.TPeakMs[I]:0:4,
+      ' dtcum=', DC.DtCumMs[I]:0:4);
+  end;
 end.

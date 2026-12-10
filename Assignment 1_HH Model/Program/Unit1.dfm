@@ -208,7 +208,7 @@ object Form1: TForm1
       Width = 128
       Height = 30
       Cursor = crHandPoint
-      Hint =
+      Hint = 
         'Figures from the lecture slides and the 1952 paper for the activ' +
         'e tab (F2)'
       Margins.Left = 4
@@ -280,8 +280,6 @@ object Form1: TForm1
     ActivePage = tsAPG
     Align = alClient
     TabOrder = 1
-    ExplicitWidth = 1278
-    ExplicitHeight = 655
     object tsAPG: TTabSheet
       Caption = '1. APG (RK4)'
       object splAPG: TSplitter
@@ -2182,7 +2180,6 @@ object Form1: TForm1
             Hint = 'Run exact-divisor dx comparison curves automatically on Tab 6'
             Caption = 'Auto-compare dx sweep (Tab 6)'
             Checked = True
-            ShowHint = True
             State = cbChecked
             TabOrder = 0
           end
@@ -2214,7 +2211,7 @@ object Form1: TForm1
             'Value')
           ColWidths = (
             200
-            112)
+            91)
         end
         object pnlAPPButtons: TPanel
           Left = 6
@@ -2795,7 +2792,7 @@ object Form1: TForm1
                 Top = 14
                 Width = 42
                 Height = 15
-                Caption = 'Pitch 30'
+                Caption = 'Pitch 25'
               end
               object rgAPPView: TRadioGroup
                 Left = 6
@@ -2804,7 +2801,7 @@ object Form1: TForm1
                 Height = 38
                 Caption = ' View '
                 Columns = 3
-                ItemIndex = 0
+                ItemIndex = 1
                 Items.Strings = (
                   'Heat map'
                   '3D waterfall'
@@ -2834,7 +2831,7 @@ object Form1: TForm1
                 Hint = 'Tilt the 3D view (elevation of the viewer)'
                 Max = 80
                 Frequency = 10
-                Position = 30
+                Position = 25
                 TabOrder = 2
                 TickStyle = tsNone
                 OnChange = tbViewChange
@@ -2845,15 +2842,56 @@ object Form1: TForm1
       end
     end
     object tsAPPDelay: TTabSheet
-      Caption = '6. APP Delay / dx'
+      Caption = '6. APP Propagation (dx)'
       object pnlDelayTop: TPanel
         Left = 0
         Top = 0
         Width = 1272
-        Height = 40
+        Height = 66
         Align = alTop
         BevelOuter = bvNone
         TabOrder = 0
+        object lblDelayInfo: TLabel
+          Left = 496
+          Top = 12
+          Width = 564
+          Height = 15
+          Caption = 
+            'Multi-dx propagation and velocity overlay (auto-updated by Tab 5' +
+            ' Run APP simulation or F5).'
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = 5592405
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentFont = False
+        end
+        object lblPassiveLen: TLabel
+          Left = 6
+          Top = 42
+          Width = 88
+          Height = 15
+          Caption = 'Passive sweep:'
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = 3355443
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object lblPropYMode: TLabel
+          Left = 406
+          Top = 42
+          Width = 104
+          Height = 15
+          Caption = 'Top-right Y-axis:'
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = 3355443
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
         object btnRunDelay: TPanel
           Left = 6
           Top = 6
@@ -2871,7 +2909,6 @@ object Form1: TForm1
           Font.Style = [fsBold]
           ParentBackground = False
           ParentFont = False
-          ShowHint = True
           TabOrder = 0
           OnClick = btnRunAPPClick
         end
@@ -2881,7 +2918,7 @@ object Form1: TForm1
           Width = 112
           Height = 28
           Cursor = crHandPoint
-          Hint = 'Export all dx sweep delay and velocity curves to CSV'
+          Hint = 'Export all dx sweep propagation and velocity curves to CSV'
           BevelOuter = bvNone
           Caption = 'Export CSV'
           Color = 15263976
@@ -2892,7 +2929,6 @@ object Form1: TForm1
           Font.Style = []
           ParentBackground = False
           ParentFont = False
-          ShowHint = True
           TabOrder = 1
           OnClick = btnExportDelayClick
         end
@@ -2902,7 +2938,7 @@ object Form1: TForm1
           Width = 68
           Height = 28
           Cursor = crHandPoint
-          Hint = 'Clear delay and dx sensitivity plots'
+          Hint = 'Clear propagation and dx sensitivity plots'
           BevelOuter = bvNone
           Caption = 'Clear'
           Color = 15263976
@@ -2913,7 +2949,6 @@ object Form1: TForm1
           Font.Style = []
           ParentBackground = False
           ParentFont = False
-          ShowHint = True
           TabOrder = 2
           OnClick = btnClearDelayClick
         end
@@ -2934,31 +2969,58 @@ object Form1: TForm1
           Font.Style = [fsBold]
           ParentBackground = False
           ParentFont = False
-          ShowHint = True
           TabOrder = 3
           OnClick = btnSheetClick
         end
-        object lblDelayInfo: TLabel
-          Left = 496
-          Top = 12
-          Width = 760
-          Height = 16
-          Caption = 
-            'Multi-dx delay and conduction velocity overlay (auto-updated by ' +
-            'Tab 5 Run APP simulation or F5).'
+        object cmbPassiveLen: TComboBox
+          Left = 104
+          Top = 38
+          Width = 286
+          Height = 23
+          Hint = 'Select passive cable sweep mode (fixed 5 nodes or fixed length) and run'
+          Style = csDropDownList
           Font.Charset = DEFAULT_CHARSET
-          Font.Color = 5592405
+          Font.Color = 3355443
           Font.Height = -12
           Font.Name = 'Segoe UI'
           Font.Style = []
           ParentFont = False
+          TabOrder = 4
+          OnChange = cmbPassiveLenChange
+          Items.Strings = (
+            '5 nodes: dx=0.4..1.0 mm (a=50 um, L=2..5 mm)'
+            'Fixed L = 2 mm (Lecturer, a = 5 um)'
+            'Fixed L = 5 mm (Passive, a = 5 um)'
+            'Fixed L = 50 mm (Passive, a = 238 um)')
+          ItemIndex = 0
+        end
+        object cmbPropYMode: TComboBox
+          Left = 514
+          Top = 38
+          Width = 248
+          Height = 23
+          Hint = 'Choose top-right chart Y-axis: cumulative dt(x), peak time t(x), or both'
+          Style = csDropDownList
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = 3355443
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentFont = False
+          TabOrder = 5
+          OnChange = cmbPropYModeChange
+          Items.Strings = (
+            'Cumulative dt(x) from (0, 0)'
+            'Absolute peak time t(x)'
+            'Both t(x) and dt(x) [active dx]')
+          ItemIndex = 0
         end
       end
       object gpDelay: TGridPanel
         Left = 0
-        Top = 40
+        Top = 66
         Width = 1272
-        Height = 593
+        Height = 567
         Align = alClient
         BevelOuter = bvNone
         ColumnCollection = <
@@ -3015,7 +3077,7 @@ object Form1: TForm1
           Title.Font.Name = 'Segoe UI'
           Title.Font.Style = [fsBold]
           Title.Text.Strings = (
-            'Delay between nodes dt vs distance x (segment j-1 -> j)')
+            'Propagation between nodes dt vs distance x (segment j-1 -> j)')
           OnScroll = ChartZoomed
           OnUndoZoom = ChartUnzoomed
           OnZoom = ChartZoomed
@@ -3031,7 +3093,7 @@ object Form1: TForm1
           LeftAxis.LabelsFormat.Font.Color = 5592405
           LeftAxis.LabelsFormat.Font.Height = -11
           LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
-          LeftAxis.Title.Caption = 'Inter-node delay dt (ms)'
+          LeftAxis.Title.Caption = 'Inter-node propagation dt (ms)'
           LeftAxis.Title.Font.Color = 3355443
           LeftAxis.Title.Font.Height = -12
           LeftAxis.Title.Font.Name = 'Segoe UI'
@@ -3134,8 +3196,8 @@ object Form1: TForm1
           object serDelaySeg6: TLineSeries
             Legend.Visible = False
             Active = False
-            ShowInLegend = False
             SeriesColor = 3615007
+            ShowInLegend = False
             Title = 'dx = 0.10 mm (CN)'
             Brush.BackColor = clDefault
             LinePen.Color = 3615007
@@ -3169,7 +3231,7 @@ object Form1: TForm1
           Title.Font.Name = 'Segoe UI'
           Title.Font.Style = [fsBold]
           Title.Text.Strings = (
-            'Cumulative arrival delay dt vs distance travelled dx')
+            'Cumulative propagation dt vs position x')
           OnScroll = ChartZoomed
           OnUndoZoom = ChartUnzoomed
           OnZoom = ChartZoomed
@@ -3177,7 +3239,7 @@ object Form1: TForm1
           BottomAxis.LabelsFormat.Font.Color = 5592405
           BottomAxis.LabelsFormat.Font.Height = -11
           BottomAxis.LabelsFormat.Font.Name = 'Segoe UI'
-          BottomAxis.Title.Caption = 'Distance travelled dx (mm)'
+          BottomAxis.Title.Caption = 'Node position x (mm)'
           BottomAxis.Title.Font.Color = 3355443
           BottomAxis.Title.Font.Height = -12
           BottomAxis.Title.Font.Name = 'Segoe UI'
@@ -3185,7 +3247,7 @@ object Form1: TForm1
           LeftAxis.LabelsFormat.Font.Color = 5592405
           LeftAxis.LabelsFormat.Font.Height = -11
           LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
-          LeftAxis.Title.Caption = 'Cumulative delay dt (ms)'
+          LeftAxis.Title.Caption = 'Cumulative propagation dt (ms)'
           LeftAxis.Title.Font.Color = 3355443
           LeftAxis.Title.Font.Height = -12
           LeftAxis.Title.Font.Name = 'Segoe UI'
@@ -3288,8 +3350,8 @@ object Form1: TForm1
           object serDelayCum6: TLineSeries
             Legend.Visible = False
             Active = False
-            ShowInLegend = False
             SeriesColor = 3615007
+            ShowInLegend = False
             Title = 'dx = 0.10 mm (CN)'
             Brush.BackColor = clDefault
             LinePen.Color = 3615007
@@ -3323,7 +3385,7 @@ object Form1: TForm1
           Title.Font.Name = 'Segoe UI'
           Title.Font.Style = [fsBold]
           Title.Text.Strings = (
-            'Segment conduction velocity v_seg = dx / dt vs position x')
+            'Velocity vs position (x)')
           OnScroll = ChartZoomed
           OnUndoZoom = ChartUnzoomed
           OnZoom = ChartZoomed
@@ -3339,7 +3401,7 @@ object Form1: TForm1
           LeftAxis.LabelsFormat.Font.Color = 5592405
           LeftAxis.LabelsFormat.Font.Height = -11
           LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
-          LeftAxis.Title.Caption = 'Segment velocity v_seg (m/s)'
+          LeftAxis.Title.Caption = 'Velocity v (m/s)'
           LeftAxis.Title.Font.Color = 3355443
           LeftAxis.Title.Font.Height = -12
           LeftAxis.Title.Font.Name = 'Segoe UI'
@@ -3442,8 +3504,8 @@ object Form1: TForm1
           object serDelayVel6: TLineSeries
             Legend.Visible = False
             Active = False
-            ShowInLegend = False
             SeriesColor = 3615007
+            ShowInLegend = False
             Title = 'dx = 0.10 mm (CN)'
             Brush.BackColor = clDefault
             LinePen.Color = 3615007
@@ -3477,23 +3539,24 @@ object Form1: TForm1
             Left = 8
             Top = 6
             Width = 620
-            Height = 20
+            Height = 17
             Align = alTop
             Caption = 
-              'dx Sensitivity Summary (v_peak, distal retention A(L), stability' +
-              ' r = D k / h^2)'
+              'dx Propagation Sensitivity and Node Probe Summary (r = D k / h^2' +
+              ')'
             Font.Charset = DEFAULT_CHARSET
             Font.Color = 3355443
             Font.Height = -13
             Font.Name = 'Segoe UI'
             Font.Style = [fsBold]
             ParentFont = False
+            ExplicitWidth = 478
           end
           object memDelaySummary: TMemo
             Left = 8
-            Top = 26
+            Top = 23
             Width = 620
-            Height = 253
+            Height = 256
             Align = alClient
             Font.Charset = DEFAULT_CHARSET
             Font.Color = clWindowText
@@ -3587,7 +3650,7 @@ object Form1: TForm1
           object lblSheets: TLabel
             Left = 0
             Top = 8
-            Width = 291
+            Width = 388
             Height = 15
             Align = alTop
             Caption = 'Mathematical sheets (each opens in its own window)'
@@ -3597,6 +3660,7 @@ object Form1: TForm1
             Font.Name = 'Segoe UI'
             Font.Style = [fsBold]
             ParentFont = False
+            ExplicitWidth = 291
           end
           object lblSheetsNote: TLabel
             Left = 0
@@ -3780,9 +3844,9 @@ object Form1: TForm1
             Width = 388
             Height = 32
             Cursor = crHandPoint
-            Hint =
-              'Open in a separate window: figures of the lecture slides and of' +
-              ' Hodgkin and Huxley (1952) used by the program'
+            Hint = 
+              'Open in a separate window: figures of the lecture slides and of ' +
+              'Hodgkin and Huxley (1952) used by the program'
             Margins.Left = 0
             Margins.Right = 0
             Align = alTop

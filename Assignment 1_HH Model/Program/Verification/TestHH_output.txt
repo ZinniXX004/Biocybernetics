@@ -68,3 +68,15 @@ r2c squid dx=1.00 scheme=0 N=61 r=0.3362 peakVel=12.037 dtEnd=0.0050 dtTot=4.543
 r2c squid dx=1.50 scheme=0 N=41 r=0.1494 peakVel=11.989 dtEnd=0.0114 dtTot=4.5646 sumDt=4.5646 vEnd=131.952 ret=103.51
 r2c squid dx=2.00 scheme=0 N=31 r=0.0840 peakVel=11.924 dtEnd=0.0205 dtTot=4.5939 sumDt=4.5939 vEnd=97.659 ret=102.75
 r2c squid dx=3.00 scheme=0 N=21 r=0.0374 peakVel=11.775 dtEnd=0.0497 dtTot=4.6593 sumDt=4.6593 vEnd=60.419 ret=105.62
+r2d sweep len5 ftcs: 0.25 0.50 1.00 1.25 2.50
+r2d sweep len5 cn: 0.20 0.25 0.50 1.00 1.25 2.50
+r2d sweep len50 ftcs: 1.00 2.00 2.50 5.00 10.00
+r2d sweep len50 cn: 0.50 1.00 2.00 2.50 5.00 10.00
+r2d passive50 summary: r=0.3362 lambda=7.047 peakVel=10.586 dtTot=4.8027 ret=0.0586
+r2d passive50 probe x=0.0 Vpeak=35.264 amp=105.264 tpeak=3.1358 dtcum=0.0000
+r2d passive50 probe x=1.0 Vpeak=15.096 amp=85.096 tpeak=3.2531 dtcum=0.1172
+r2d passive50 probe x=10.0 Vpeak=-53.035 amp=16.965 tpeak=4.1847 dtcum=1.0488
+r2d passive50 probe x=20.0 Vpeak=-66.689 amp=3.311 tpeak=5.1604 dtcum=2.0245
+r2d passive50 probe x=30.0 Vpeak=-69.319 amp=0.681 tpeak=6.0928 dtcum=2.9570
+r2d passive50 probe x=40.0 Vpeak=-69.853 amp=0.147 tpeak=7.0437 dtcum=3.9079
+r2d passive50 probe x=50.0 Vpeak=-69.938 amp=0.062 tpeak=7.9385 dtcum=4.8027

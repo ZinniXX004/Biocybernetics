@@ -1,7 +1,7 @@
 unit Unit1;
 
 {
-  Unit1.pas - Main form of the Hodgkin-Huxley neuron simulator (UI v4.6).
+  Unit1.pas - Main form of the Hodgkin-Huxley neuron simulator (UI v4.7).
 
   Course : Biocybernetics (EB234701), Class Q - Assignment 1
   Author : Jeremia Christ Immanuel Manalu (5023231017)
@@ -14,9 +14,10 @@ unit Unit1;
     5. APP (Cable)          : action potential propagation, Problem 3; the
                               axon is excited by current pulses or by the
                               APG waveform of tab 1 imposed at x = 0
-    6. APP Delay / dx       : multi-dx inter-node delay dt(x), cumulative delay
-                              dt(dx), segment velocity v_seg(x), and dx
-                              sensitivity table (auto-populated by tab 5)
+    6. APP Propagation (dx) : multi-dx inter-node propagation dt(x), cumulative
+                              propagation dt(x) and peak time t(x), velocity vs
+                              position (x), passive length presets (2/5/50 mm),
+                              and node probe table (auto-populated by tab 5)
     7. Model and Equations  : HH constants shared by all tabs and the six
                               mathematical sheets (Problem 2 = sheet 5)
 
@@ -88,10 +89,12 @@ type
   { Cached result of one spatial step dx inside the Tab 6 multi-dx sweep }
   TDxSweepItem = record
     DxMm: Double;
+    LengthMm: Double;
     Stable: Boolean;
     R: Double;
     NNodes: Integer;
     PeakVelMs: Double;
+    VRegMs: Double;
     VEndMs: Double;
     DtEndMs: Double;
     DtTotMs: Double;
@@ -261,6 +264,10 @@ type
     btnClearDelay: TPanel;
     btnTheoryDelay: TPanel;
     lblDelayInfo: TLabel;
+    lblPassiveLen: TLabel;
+    cmbPassiveLen: TComboBox;
+    lblPropYMode: TLabel;
+    cmbPropYMode: TComboBox;
     gpDelay: TGridPanel;
     chtDelaySeg: TChart;
     serDelaySeg1: TLineSeries;
@@ -346,6 +353,8 @@ type
     procedure btnClearAPPClick(Sender: TObject);
     procedure btnExportDelayClick(Sender: TObject);
     procedure btnClearDelayClick(Sender: TObject);
+    procedure cmbPassiveLenChange(Sender: TObject);
+    procedure cmbPropYModeChange(Sender: TObject);
     { chart events, assigned to every chart in Unit1.dfm }
     procedure ChartMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     procedure ChartDblClick(Sender: TObject);
@@ -405,6 +414,7 @@ type
     procedure FillAPPEditor(const ACable: TCableParams; ASites: Integer);
     procedure ApplyAPPPreset(const ACable: TCableParams; AMode, ADrive,
       AScheme: Integer);
+    function FixedNodeCableParams: TCableParams;
     function LecturerCableParams: TCableParams;
     procedure BuildAPGStimulus(out AStim: TStimulus);
     { parameter editors }
@@ -445,6 +455,7 @@ type
     procedure ReportCable(const AParams: TCableParams);
     procedure RunAndPlotDelaySweep(const AParams: THHParams;
       const ABaseCable: TCableParams);
+    procedure PlotPropagationCharts;
     procedure ClearDelayAnalysis;
     procedure UpdateAPPFrame;
     procedure StopPlay;
@@ -762,6 +773,13 @@ begin
   // tab 6: the rendered equations (imgEquations, imgNomenclature) and the
   // plain-text summary (memModelInfo, hidden) are designed in Unit1.dfm
 
+  FBusy := True;
+  try
+    cmbPassiveLen.ItemIndex := 0;
+    cmbPropYMode.ItemIndex := 0;
+  finally
+    FBusy := False;
+  end;
   PageControl1.ActivePage := tsAPG;
   SetStatus('Ready. Units: ms, mV, uA/cm2, mS/cm2, uF/cm2.');
   SetReadout('');
@@ -1045,11 +1063,29 @@ end;
 
 procedure TForm1.InitAPPEditor;
 begin
-  // Default = the lecturer's setting: a passive 2 mm cable sampled every
-  // 0.4 mm and driven at x = 0 by the APG waveform of tab 1. The squid
-  // axon (active cable, HH 1952 velocity) is one click away.
-  ApplyAPPPreset(LecturerCableParams, C_MODE_PASSIVE, C_DRIVE_APG,
+  // Default = 5-segment passive cable (a = 50 um, lambda = 3.23 mm, dx = 0.4 mm,
+  // L = 2.0 mm) driven at x = 0 by the APG waveform of tab 1. Tab 6 overlays
+  // dx = 0.4, 0.6, 0.8, 1.0 mm (L = 2..5 mm). Lecturer scale (a = 5 um) and
+  // squid active axon remain one click away.
+  ApplyAPPPreset(FixedNodeCableParams, C_MODE_PASSIVE, C_DRIVE_APG,
     C_SCHEME_FTCS);
+end;
+
+function TForm1.FixedNodeCableParams: TCableParams;
+begin
+  // 5-segment passive cable (a = 50 um = 0.005 cm, Ri = 35.4 ohm.cm,
+  // D = 0.07062 cm2/ms, lambda = 3.23 mm) so L = 2 mm < lambda exhibits
+  // monotone dt_seg decrease and L = 2..5 mm (dx = 0.4..1.0 mm) spans the
+  // transition from short sealed-end cable to long passive cable.
+  Result := DefaultCableParams;
+  Result.RadiusUm := 50.0;
+  Result.LengthCm := 0.2;          // 5 * 0.4 mm = 2.0 mm
+  Result.DxCm := 0.04;             // h = 0.4 mm (r = 0.4414 <= 0.5)
+  Result.Dt := 0.01;               // k = 10 us
+  Result.TEnd := 60.0;
+  Result.StimLengthCm := 0.04;
+  Result.PulseCount := 4;
+  Result.PulseInterval := 15.0;
 end;
 
 function TForm1.LecturerCableParams: TCableParams;
@@ -1112,9 +1148,15 @@ procedure TForm1.btnPresetLecturerClick(Sender: TObject);
 begin
   ApplyAPPPreset(LecturerCableParams, C_MODE_PASSIVE, C_DRIVE_APG,
     C_SCHEME_FTCS);
+  FBusy := True;
+  try
+    cmbPassiveLen.ItemIndex := 1;
+  finally
+    FBusy := False;
+  end;
   SetStatus('Preset: lecturer scale, passive cable driven by the APG ' +
-    'waveform of tab 1 (2 mm, dx = 0.4 mm, dt = 10 us, 60 ms). Press Run ' +
-    'APP simulation.');
+    'waveform of tab 1 (2 mm, a = 5 um, dx = 0.4 mm, dt = 10 us, 60 ms). ' +
+    'Press Run APP simulation.');
 end;
 
 function TForm1.ReadModelParams: THHParams;
@@ -1194,9 +1236,11 @@ begin
     else if LSeries is TLineSeries then
       TLineSeries(LSeries).LinePen.Width := LWidth;
   end;
-  // Refresh Title and LegendTitle so ChartGetLegendText supplies current labels
-  // without clearing Legend.Items (clearing Legend.Items after first paint
-  // suppresses subsequent legend rendering in TeeChart Standard, ISS-028, ISS-125).
+  // Reset TeeChart Standard's cached Legend.Items and clear Items.Custom
+  // before restoring Legend.Visible. Otherwise OnGetLegendText leaves
+  // FItems.Custom = True with a stale item count, causing DrawItemSymbol to
+  // dereference a nil series (read of 0x00000040) whenever the active
+  // ShowInLegend series count decreases (ISS-028, ISS-125, ISS-126).
   for LIdx := 0 to AChart.SeriesCount - 1 do
   begin
     LTitle := AChart.Series[LIdx].Title;
@@ -1205,6 +1249,8 @@ begin
     AChart.Series[LIdx].Title := LTitle;
   end;
   AChart.Legend.Visible := False;
+  AChart.Legend.Items.Clear;
+  AChart.Legend.Items.Custom := False;
   if LIsDelayChart then
     AChart.Legend.Visible := LShown >= 1
   else
@@ -1221,6 +1267,8 @@ begin
   // program; clearing removes their points only (see also ISS-020)
   for LIdx := 0 to AChart.SeriesCount - 1 do
     AChart.Series[LIdx].Clear;
+  AChart.Legend.Items.Clear;
+  AChart.Legend.Items.Custom := False;
 end;
 
 procedure TForm1.ChartGetLegendText(Sender: TCustomAxisPanel;
@@ -2474,83 +2522,21 @@ begin
   end;
   memDelaySummary.Clear;
   lblDelayInfo.Caption :=
-    'Multi-dx delay and conduction velocity overlay (auto-updated by Tab 5 ' +
+    'Multi-dx propagation and velocity overlay (auto-updated by Tab 5 ' +
     'Run APP simulation or F5).';
 end;
 
-procedure TForm1.RunAndPlotDelaySweep(const AParams: THHParams;
-  const ABaseCable: TCableParams);
+procedure TForm1.PlotPropagationCharts;
 const
   C_DX_COLORS: array[0..C_MAX_DX_SWEEP - 1] of TColor = (
     TColor(11694592), TColor(24277), TColor(7577088),
     TColor(10975692), TColor(40934), TColor(3615007));
 var
-  LDxList: TDoubleArray;
-  LCp: TCableParams;
-  LRes: TCableResult;
-  LLenMm, LActiveDxMm, LKMaxActive: Double;
-  LIdx, LSlot, LJ, LPlotted: Integer;
-  LTitle, LModeStr, LSchemeStr, LStatusStr, LActiveMark: string;
-  LLines: TStrings;
-  LSep: string;
+  LIdx, LSlot, LJ, LPlotted, LActiveIdx, LYMode: Integer;
+  LTitle: string;
+  LYVal, LBaseLen: Double;
+  LVaryingLen: Boolean;
 begin
-  LLenMm := ABaseCable.LengthCm * C_MM_PER_CM;
-  LActiveDxMm := ABaseCable.DxCm * C_MM_PER_CM;
-  if chkAutoDxSweep.Checked then
-    LDxList := ChooseCableDxSweepMm(LLenMm, LActiveDxMm, ABaseCable.Scheme)
-  else
-  begin
-    SetLength(LDxList, 1);
-    LDxList[0] := LActiveDxMm;
-  end;
-  if Length(LDxList) = 0 then
-  begin
-    SetLength(LDxList, 1);
-    LDxList[0] := LActiveDxMm;
-  end;
-  if Length(LDxList) > C_MAX_DX_SWEEP then
-    SetLength(LDxList, C_MAX_DX_SWEEP);
-
-  SetLength(FDelaySweep, Length(LDxList));
-  for LIdx := 0 to High(LDxList) do
-  begin
-    FDelaySweep[LIdx].DxMm := LDxList[LIdx];
-    FDelaySweep[LIdx].IsActive := Abs(LDxList[LIdx] - LActiveDxMm) < 1.0E-4;
-    FDelaySweep[LIdx].PeakVelMs := NaN;
-    FDelaySweep[LIdx].VEndMs := NaN;
-    FDelaySweep[LIdx].DtEndMs := NaN;
-    FDelaySweep[LIdx].DtTotMs := NaN;
-
-    if FDelaySweep[LIdx].IsActive then
-      LRes := FCable
-    else
-    begin
-      LCp := ABaseCable;
-      LCp.DxCm := LDxList[LIdx] / C_MM_PER_CM;
-      // Only first-wave peak times and peaks are needed for comparison runs
-      LCp.SaveEvery := Max(1, Round(LCp.TEnd / LCp.Dt));
-      SimulateCable(AParams, LCp, LRes);
-    end;
-
-    FDelaySweep[LIdx].Stable := LRes.Stable;
-    FDelaySweep[LIdx].R := LRes.R;
-    FDelaySweep[LIdx].NNodes := LRes.NNodes;
-    if LRes.Stable then
-    begin
-      BuildCableDelayCurves(LRes, FDelaySweep[LIdx].Curves);
-      FDelaySweep[LIdx].PeakVelMs := LRes.PeakVelocityMs;
-      if FDelaySweep[LIdx].Curves.NSegments > 0 then
-      begin
-        LJ := FDelaySweep[LIdx].Curves.NSegments - 1;
-        FDelaySweep[LIdx].VEndMs := FDelaySweep[LIdx].Curves.VSegMs[LJ];
-        FDelaySweep[LIdx].DtEndMs := FDelaySweep[LIdx].Curves.DtSegMs[LJ];
-      end;
-      if FDelaySweep[LIdx].Curves.NNodes > 0 then
-        FDelaySweep[LIdx].DtTotMs :=
-          FDelaySweep[LIdx].Curves.DtCumMs[FDelaySweep[LIdx].Curves.NNodes - 1];
-    end;
-  end;
-
   ClearChart(chtDelaySeg);
   ClearChart(chtDelayCum);
   ClearChart(chtDelayVel);
@@ -2567,17 +2553,52 @@ begin
     FDelayVelSeries[LSlot].Legend.Visible := False;
   end;
 
+  LYMode := cmbPropYMode.ItemIndex;
+  if LYMode < 0 then
+    LYMode := 0;
+
+  LVaryingLen := False;
+  if Length(FDelaySweep) > 1 then
+  begin
+    LBaseLen := FDelaySweep[0].LengthMm;
+    for LIdx := 1 to High(FDelaySweep) do
+      if Abs(FDelaySweep[LIdx].LengthMm - LBaseLen) > 0.05 then
+      begin
+        LVaryingLen := True;
+        Break;
+      end;
+  end;
+
+  // Top-left (dt_seg vs x) and bottom-left (Velocity vs position x) always plot
+  // all stable dx sweep curves.
   LPlotted := 0;
+  LActiveIdx := -1;
   for LIdx := 0 to High(FDelaySweep) do
   begin
     if (not FDelaySweep[LIdx].Stable) or (LPlotted >= C_MAX_DX_SWEEP) then
       Continue;
+    if FDelaySweep[LIdx].IsActive then
+      LActiveIdx := LIdx;
     LSlot := LPlotted;
     Inc(LPlotted);
-    if FDelaySweep[LIdx].IsActive then
-      LTitle := Format('dx=%s mm*', [FloatText(FDelaySweep[LIdx].DxMm, 2)])
+    if LVaryingLen then
+    begin
+      if FDelaySweep[LIdx].IsActive then
+        LTitle := Format('dx=%s mm (L=%s mm)*',
+          [FloatText(FDelaySweep[LIdx].DxMm, 2),
+           FloatText(FDelaySweep[LIdx].LengthMm, 1)])
+      else
+        LTitle := Format('dx=%s mm (L=%s mm)',
+          [FloatText(FDelaySweep[LIdx].DxMm, 2),
+           FloatText(FDelaySweep[LIdx].LengthMm, 1)]);
+    end
     else
-      LTitle := Format('dx=%s mm', [FloatText(FDelaySweep[LIdx].DxMm, 2)]);
+    begin
+      if FDelaySweep[LIdx].IsActive then
+        LTitle := Format('dx=%s mm*', [FloatText(FDelaySweep[LIdx].DxMm, 2)])
+      else
+        LTitle := Format('dx=%s mm', [FloatText(FDelaySweep[LIdx].DxMm, 2)]);
+    end;
 
     FDelaySegSeries[LSlot].SeriesColor := C_DX_COLORS[LSlot];
     FDelaySegSeries[LSlot].LinePen.Color := C_DX_COLORS[LSlot];
@@ -2586,14 +2607,6 @@ begin
     FDelaySegSeries[LSlot].Active := True;
     FDelaySegSeries[LSlot].ShowInLegend := True;
     FDelaySegSeries[LSlot].Legend.Visible := True;
-
-    FDelayCumSeries[LSlot].SeriesColor := C_DX_COLORS[LSlot];
-    FDelayCumSeries[LSlot].LinePen.Color := C_DX_COLORS[LSlot];
-    FDelayCumSeries[LSlot].Title := LTitle;
-    FDelayCumSeries[LSlot].Tag := IfThen(FDelaySweep[LIdx].IsActive, C_TAG_EMPH, 0);
-    FDelayCumSeries[LSlot].Active := True;
-    FDelayCumSeries[LSlot].ShowInLegend := True;
-    FDelayCumSeries[LSlot].Legend.Visible := True;
 
     FDelayVelSeries[LSlot].SeriesColor := C_DX_COLORS[LSlot];
     FDelayVelSeries[LSlot].LinePen.Color := C_DX_COLORS[LSlot];
@@ -2612,15 +2625,235 @@ begin
         FDelayVelSeries[LSlot].AddXY(FDelaySweep[LIdx].Curves.XSegMm[LJ],
           FDelaySweep[LIdx].Curves.VSegMs[LJ]);
     end;
-    for LJ := 0 to FDelaySweep[LIdx].Curves.NNodes - 1 do
-      if not IsNan(FDelaySweep[LIdx].Curves.DtCumMs[LJ]) then
-        FDelayCumSeries[LSlot].AddXY(FDelaySweep[LIdx].Curves.XCumMm[LJ],
-          FDelaySweep[LIdx].Curves.DtCumMs[LJ]);
+
+    // Top-right chart in mode 0 (Cumulative dt) or mode 1 (Absolute peak time t)
+    if LYMode in [0, 1] then
+    begin
+      FDelayCumSeries[LSlot].SeriesColor := C_DX_COLORS[LSlot];
+      FDelayCumSeries[LSlot].LinePen.Color := C_DX_COLORS[LSlot];
+      FDelayCumSeries[LSlot].Title := LTitle;
+      FDelayCumSeries[LSlot].Tag := IfThen(FDelaySweep[LIdx].IsActive, C_TAG_EMPH, 0);
+      FDelayCumSeries[LSlot].Active := True;
+      FDelayCumSeries[LSlot].ShowInLegend := True;
+      FDelayCumSeries[LSlot].Legend.Visible := True;
+      for LJ := 0 to FDelaySweep[LIdx].Curves.NNodes - 1 do
+      begin
+        if LYMode = 1 then
+          LYVal := FDelaySweep[LIdx].Curves.TPeakMs[LJ]
+        else
+          LYVal := FDelaySweep[LIdx].Curves.DtCumMs[LJ];
+        if not IsNan(LYVal) then
+          FDelayCumSeries[LSlot].AddXY(FDelaySweep[LIdx].Curves.XCumMm[LJ], LYVal);
+      end;
+    end;
+  end;
+
+  // Configure top-right chart titles and mode 2 (Both t(x) and dt(x) for active dx)
+  chtDelayCum.BottomAxis.Title.Caption := 'Node position x (mm)';
+  case LYMode of
+    1:
+      begin
+        chtDelayCum.Title.Text.Text := 'Peak arrival time t(x) vs position x';
+        chtDelayCum.LeftAxis.Title.Caption := 'Peak time t (ms)';
+      end;
+    2:
+      begin
+        chtDelayCum.Title.Text.Text :=
+          'Peak time t(x) and cumulative propagation dt(x) vs position x';
+        chtDelayCum.LeftAxis.Title.Caption := 'Time t / dt (ms)';
+        if (LActiveIdx < 0) and (Length(FDelaySweep) > 0) then
+        begin
+          for LIdx := 0 to High(FDelaySweep) do
+            if FDelaySweep[LIdx].Stable then
+            begin
+              LActiveIdx := LIdx;
+              Break;
+            end;
+        end;
+        if LActiveIdx >= 0 then
+        begin
+          // Slot 0: absolute peak time t(x) (vermillion)
+          FDelayCumSeries[0].SeriesColor := C_VERMILLION;
+          FDelayCumSeries[0].LinePen.Color := C_VERMILLION;
+          FDelayCumSeries[0].Title := Format('t(x) peak [dx=%s mm]',
+            [FloatText(FDelaySweep[LActiveIdx].DxMm, 2)]);
+          FDelayCumSeries[0].Tag := C_TAG_EMPH;
+          FDelayCumSeries[0].Active := True;
+          FDelayCumSeries[0].ShowInLegend := True;
+          FDelayCumSeries[0].Legend.Visible := True;
+          // Slot 1: cumulative propagation dt(x) from (0, 0) (blue)
+          FDelayCumSeries[1].SeriesColor := C_BLUE;
+          FDelayCumSeries[1].LinePen.Color := C_BLUE;
+          FDelayCumSeries[1].Title := Format('dt(x) cumul [dx=%s mm]',
+            [FloatText(FDelaySweep[LActiveIdx].DxMm, 2)]);
+          FDelayCumSeries[1].Tag := C_TAG_EMPH;
+          FDelayCumSeries[1].Active := True;
+          FDelayCumSeries[1].ShowInLegend := True;
+          FDelayCumSeries[1].Legend.Visible := True;
+          for LJ := 0 to FDelaySweep[LActiveIdx].Curves.NNodes - 1 do
+          begin
+            if not IsNan(FDelaySweep[LActiveIdx].Curves.TPeakMs[LJ]) then
+              FDelayCumSeries[0].AddXY(FDelaySweep[LActiveIdx].Curves.XCumMm[LJ],
+                FDelaySweep[LActiveIdx].Curves.TPeakMs[LJ]);
+            if not IsNan(FDelaySweep[LActiveIdx].Curves.DtCumMs[LJ]) then
+              FDelayCumSeries[1].AddXY(FDelaySweep[LActiveIdx].Curves.XCumMm[LJ],
+                FDelaySweep[LActiveIdx].Curves.DtCumMs[LJ]);
+          end;
+        end;
+      end;
+  else
+    begin
+      chtDelayCum.Title.Text.Text := 'Cumulative propagation dt vs position x';
+      chtDelayCum.LeftAxis.Title.Caption := 'Cumulative propagation dt (ms)';
+    end;
   end;
 
   FinishChart(chtDelaySeg);
   FinishChart(chtDelayCum);
   FinishChart(chtDelayVel);
+end;
+
+procedure TForm1.RunAndPlotDelaySweep(const AParams: THHParams;
+  const ABaseCable: TCableParams);
+const
+  C_PROBES_50: array[0..6] of Double = (0.0, 1.0, 10.0, 20.0, 30.0, 40.0, 50.0);
+  C_PROBES_5: array[0..5] of Double = (0.0, 1.0, 2.0, 3.0, 4.0, 5.0);
+  C_FIXED5_DX_FTCS: array[0..3] of Double = (0.4, 0.6, 0.8, 1.0);
+  C_FIXED5_DX_CN: array[0..4] of Double = (0.2, 0.4, 0.6, 0.8, 1.0);
+var
+  LDxList: TDoubleArray;
+  LCp: TCableParams;
+  LRes: TCableResult;
+  LLenMm, LActiveDxMm, LKMaxActive, LTargetX, LBestDist, LAmp, LDist: Double;
+  LSumX, LSumY, LSumXX, LSumXY, LMeanX, LMeanY, LSlope: Double;
+  LIdx, LJ, LPlotted, LActiveIdx, LP, LBestJ, LProbeCount, LValidPts: Integer;
+  LFixedNodeMode: Boolean;
+  LModeStr, LSchemeStr, LStatusStr, LActiveMark, LDtSegStr, LVSegStr: string;
+  LLines: TStrings;
+  LSep: string;
+  LProbes: array of Double;
+begin
+  LLenMm := ABaseCable.LengthCm * C_MM_PER_CM;
+  LActiveDxMm := ABaseCable.DxCm * C_MM_PER_CM;
+  LFixedNodeMode := chkAutoDxSweep.Checked and (ABaseCable.Mode = cmPassive) and
+    (cmbPassiveLen.ItemIndex = 0) and (Abs(ABaseCable.RadiusUm - 50.0) < 1.0) and
+    (Abs(LLenMm - 5.0 * LActiveDxMm) < 0.05);
+
+  if LFixedNodeMode then
+  begin
+    if ABaseCable.Scheme = csCrankNicolson then
+    begin
+      SetLength(LDxList, Length(C_FIXED5_DX_CN));
+      for LIdx := 0 to High(C_FIXED5_DX_CN) do
+        LDxList[LIdx] := C_FIXED5_DX_CN[LIdx];
+    end
+    else
+    begin
+      SetLength(LDxList, Length(C_FIXED5_DX_FTCS));
+      for LIdx := 0 to High(C_FIXED5_DX_FTCS) do
+        LDxList[LIdx] := C_FIXED5_DX_FTCS[LIdx];
+    end;
+  end
+  else if chkAutoDxSweep.Checked then
+    LDxList := ChooseCableDxSweepMm(LLenMm, LActiveDxMm, ABaseCable.Scheme)
+  else
+  begin
+    SetLength(LDxList, 1);
+    LDxList[0] := LActiveDxMm;
+  end;
+  if Length(LDxList) = 0 then
+  begin
+    SetLength(LDxList, 1);
+    LDxList[0] := LActiveDxMm;
+  end;
+  if Length(LDxList) > C_MAX_DX_SWEEP then
+    SetLength(LDxList, C_MAX_DX_SWEEP);
+
+  SetLength(FDelaySweep, Length(LDxList));
+  LPlotted := 0;
+  LActiveIdx := -1;
+  for LIdx := 0 to High(LDxList) do
+  begin
+    FDelaySweep[LIdx].DxMm := LDxList[LIdx];
+    if LFixedNodeMode then
+      FDelaySweep[LIdx].LengthMm := 5.0 * LDxList[LIdx]
+    else
+      FDelaySweep[LIdx].LengthMm := LLenMm;
+    FDelaySweep[LIdx].IsActive := Abs(LDxList[LIdx] - LActiveDxMm) < 1.0E-4;
+    FDelaySweep[LIdx].PeakVelMs := NaN;
+    FDelaySweep[LIdx].VRegMs := NaN;
+    FDelaySweep[LIdx].VEndMs := NaN;
+    FDelaySweep[LIdx].DtEndMs := NaN;
+    FDelaySweep[LIdx].DtTotMs := NaN;
+
+    if FDelaySweep[LIdx].IsActive then
+      LRes := FCable
+    else
+    begin
+      LCp := ABaseCable;
+      LCp.DxCm := LDxList[LIdx] / C_MM_PER_CM;
+      if LFixedNodeMode then
+        LCp.LengthCm := 5.0 * LCp.DxCm;
+      // Only first-wave peak times and peaks are needed for comparison runs
+      LCp.SaveEvery := Max(1, Round(LCp.TEnd / LCp.Dt));
+      SimulateCable(AParams, LCp, LRes);
+    end;
+
+    FDelaySweep[LIdx].Stable := LRes.Stable;
+    FDelaySweep[LIdx].R := LRes.R;
+    FDelaySweep[LIdx].NNodes := LRes.NNodes;
+    if LRes.Stable then
+    begin
+      Inc(LPlotted);
+      if FDelaySweep[LIdx].IsActive then
+        LActiveIdx := LIdx;
+      BuildCableDelayCurves(LRes, FDelaySweep[LIdx].Curves);
+      FDelaySweep[LIdx].PeakVelMs := LRes.PeakVelocityMs;
+      if FDelaySweep[LIdx].Curves.NSegments > 0 then
+      begin
+        LJ := FDelaySweep[LIdx].Curves.NSegments - 1;
+        FDelaySweep[LIdx].VEndMs := FDelaySweep[LIdx].Curves.VSegMs[LJ];
+        FDelaySweep[LIdx].DtEndMs := FDelaySweep[LIdx].Curves.DtSegMs[LJ];
+      end;
+      if FDelaySweep[LIdx].Curves.NNodes > 0 then
+      begin
+        FDelaySweep[LIdx].DtTotMs :=
+          FDelaySweep[LIdx].Curves.DtCumMs[FDelaySweep[LIdx].Curves.NNodes - 1];
+        // Least-squares linear regression velocity v_reg = 1 / slope of dt_cum(x)
+        LSumX := 0.0;
+        LSumY := 0.0;
+        LValidPts := 0;
+        for LJ := 0 to FDelaySweep[LIdx].Curves.NNodes - 1 do
+          if not IsNan(FDelaySweep[LIdx].Curves.DtCumMs[LJ]) then
+          begin
+            LSumX := LSumX + FDelaySweep[LIdx].Curves.XCumMm[LJ];
+            LSumY := LSumY + FDelaySweep[LIdx].Curves.DtCumMs[LJ];
+            Inc(LValidPts);
+          end;
+        if LValidPts >= 2 then
+        begin
+          LMeanX := LSumX / LValidPts;
+          LMeanY := LSumY / LValidPts;
+          LSumXX := 0.0;
+          LSumXY := 0.0;
+          for LJ := 0 to FDelaySweep[LIdx].Curves.NNodes - 1 do
+            if not IsNan(FDelaySweep[LIdx].Curves.DtCumMs[LJ]) then
+            begin
+              LSumXX := LSumXX + Sqr(FDelaySweep[LIdx].Curves.XCumMm[LJ] - LMeanX);
+              LSumXY := LSumXY + (FDelaySweep[LIdx].Curves.XCumMm[LJ] - LMeanX) *
+                (FDelaySweep[LIdx].Curves.DtCumMs[LJ] - LMeanY);
+            end;
+          if (LSumXX > 1.0E-12) and (LSumXY > 1.0E-12) then
+          begin
+            LSlope := LSumXY / LSumXX;
+            FDelaySweep[LIdx].VRegMs := 1.0 / LSlope;
+          end;
+        end;
+      end;
+    end;
+  end;
+
+  PlotPropagationCharts;
 
   if ABaseCable.Mode = cmActiveHH then
     LModeStr := 'ACTIVE HH'
@@ -2632,24 +2865,35 @@ begin
     LSchemeStr := 'Explicit FTCS';
   LKMaxActive := 0.5 * Sqr(ABaseCable.DxCm) / Max(1.0E-12, FCable.D);
 
-  lblDelayInfo.Caption := Format(
-    '%s | %s | L = %s mm, a = %s um, k = %s ms | %d curve(s) plotted',
-    [LModeStr, LSchemeStr, FloatText(LLenMm, 2), FloatText(ABaseCable.RadiusUm, 1),
-    FloatText(ABaseCable.Dt, 4), LPlotted]);
+  if LFixedNodeMode then
+    lblDelayInfo.Caption := Format(
+      '%s (5 nodes, L = 5*dx) | %s | a = %s um, k = %s ms | %d curve(s) plotted',
+      [LModeStr, LSchemeStr, FloatText(ABaseCable.RadiusUm, 1),
+      FloatText(ABaseCable.Dt, 4), LPlotted])
+  else
+    lblDelayInfo.Caption := Format(
+      '%s | %s | L = %s mm, a = %s um, k = %s ms | %d curve(s) plotted',
+      [LModeStr, LSchemeStr, FloatText(LLenMm, 2), FloatText(ABaseCable.RadiusUm, 1),
+      FloatText(ABaseCable.Dt, 4), LPlotted]);
 
   LLines := memDelaySummary.Lines;
   LLines.BeginUpdate;
   try
     LLines.Clear;
-    LLines.Add(Format('Mode: %s | Scheme: %s | L = %s mm, a = %s um, k = %s ms',
-      [LModeStr, LSchemeStr, FloatText(LLenMm, 2),
-      FloatText(ABaseCable.RadiusUm, 1), FloatText(ABaseCable.Dt, 4)]));
+    if LFixedNodeMode then
+      LLines.Add(Format('Mode: %s (Fixed 5 segments, L = 5*dx) | %s | a = %s um, k = %s ms',
+        [LModeStr, LSchemeStr, FloatText(ABaseCable.RadiusUm, 1),
+        FloatText(ABaseCable.Dt, 4)]))
+    else
+      LLines.Add(Format('Mode: %s | Scheme: %s | L = %s mm, a = %s um, k = %s ms',
+        [LModeStr, LSchemeStr, FloatText(LLenMm, 2),
+        FloatText(ABaseCable.RadiusUm, 1), FloatText(ABaseCable.Dt, 4)]));
     LLines.Add(Format('D = %s cm2/ms, lambda = %s mm | FTCS k_max(active dx) = %s ms',
       [FloatText(FCable.D, 5), FloatText(FCable.LambdaCm * C_MM_PER_CM, 4),
       FloatText(LKMaxActive, 5)]));
-    LSep := StringOfChar('-', 74);
+    LSep := StringOfChar('-', 78);
     LLines.Add(LSep);
-    LLines.Add('  dx(mm)   N   r=Dk/h2  status   v_peak   v_end  dt_end  dt_tot   A(L)%');
+    LLines.Add('  dx(mm)  L(mm)  N  r=Dk/h2  v_reg   v_end  dt_end  dt_tot   A(L)%');
     LLines.Add(LSep);
     for LIdx := 0 to High(FDelaySweep) do
     begin
@@ -2658,37 +2902,171 @@ begin
       else
         LActiveMark := ' ';
       if FDelaySweep[LIdx].Stable then
-        LStatusStr := 'OK'
+        LStatusStr := FloatText(FDelaySweep[LIdx].VRegMs, 2)
       else
         LStatusStr := 'r>0.5';
-      LLines.Add(Format('%s%7s %3d %9s  %-6s %8s %7s %7s %7s %7s',
+      LLines.Add(Format('%s%6s  %5s %2d  %7s %6s %7s %7s %7s %7s',
         [LActiveMark,
         FloatText(FDelaySweep[LIdx].DxMm, 2),
+        FloatText(FDelaySweep[LIdx].LengthMm, 1),
         FDelaySweep[LIdx].NNodes,
         FloatText(FDelaySweep[LIdx].R, 4),
         LStatusStr,
-        FloatText(FDelaySweep[LIdx].PeakVelMs, 3),
-        FloatText(FDelaySweep[LIdx].VEndMs, 3),
+        FloatText(FDelaySweep[LIdx].VEndMs, 2),
         FloatText(FDelaySweep[LIdx].DtEndMs, 3),
         FloatText(FDelaySweep[LIdx].DtTotMs, 3),
         FloatText(FDelaySweep[LIdx].Curves.RetentionEndPct, 1)]));
     end;
     LLines.Add(LSep);
-    LLines.Add('* = active Tab 5 spatial step. Units: v in m/s, dt in ms, A(L) in %.');
+    LLines.Add('* = active Tab 5 run. v_reg = 1/slope of dt_cum(x). Units: m/s, ms, %.');
     if chkAutoDxSweep.Checked and (ABaseCable.Scheme = csExplicitFTCS) then
     begin
-      if Abs(LLenMm - 2.0) < 0.05 then
+      if LFixedNodeMode then
+        LLines.Add('Note: FTCS requires dx >= 0.376 mm (r <= 0.5 at a = 50 um); switch to CN for 0.20 mm.')
+      else if Abs(LLenMm - 2.0) < 0.05 then
         LLines.Add('Note: dx = 0.10 mm skipped in FTCS (r = 0.706 > 0.5); switch to CN to include.')
+      else if Abs(LLenMm - 50.0) < 0.5 then
+        LLines.Add('Note: dx = 0.50 mm skipped in FTCS (r = 1.345 > 0.5); switch to CN to include.')
       else if Abs(LLenMm - 60.0) < 0.5 then
         LLines.Add('Note: dx = 0.50 mm skipped in FTCS (r = 1.345 > 0.5); switch to CN to include.');
     end;
     if ABaseCable.Mode = cmPassive then
-      LLines.Add('Physics: passive RC cable drops dt at x -> L due to zero-flux reflection (dv/dx = 0).')
+      LLines.Add('Physics: passive RC cable attenuates Vpeak(x) and drops dt_seg at x -> L (dv/dx = 0).')
     else
-      LLines.Add('Physics: active HH regenerates the wave at every node; dt and v_seg stay flat in interior.');
+      LLines.Add('Physics: active HH regenerates the wave at every node; dt_seg and v stay flat in interior.');
+
+    // Node Probe Points for active dx (all nodes when N <= 6; key probes on 50 mm)
+    if (LActiveIdx >= 0) and (FDelaySweep[LActiveIdx].Curves.NNodes >= 2) then
+    begin
+      LLines.Add('');
+      LLines.Add(Format('Node Probe Points (active dx = %s mm, L = %s mm):',
+        [FloatText(FDelaySweep[LActiveIdx].DxMm, 2),
+         FloatText(FDelaySweep[LActiveIdx].LengthMm, 1)]));
+      if FDelaySweep[LActiveIdx].Curves.NNodes <= 6 then
+      begin
+        LLines.Add('Node  x(mm)  Vpeak(mV)  t_peak(ms)  dt_cum(ms)  dt_seg(ms)  v_seg(m/s)');
+        for LJ := 0 to FDelaySweep[LActiveIdx].Curves.NNodes - 1 do
+        begin
+          if LJ = 0 then
+          begin
+            LDtSegStr := '       -';
+            LVSegStr := '        -';
+          end
+          else
+          begin
+            LDtSegStr := Format('%8s', [FloatText(FDelaySweep[LActiveIdx].Curves.DtSegMs[LJ - 1], 3)]);
+            LVSegStr := Format('%9s', [FloatText(FDelaySweep[LActiveIdx].Curves.VSegMs[LJ - 1], 2)]);
+          end;
+          LLines.Add(Format('%3d  %6s   %8s    %8s    %8s    %s   %s',
+            [LJ,
+            FloatText(FDelaySweep[LActiveIdx].Curves.XCumMm[LJ], 2),
+            FloatText(FDelaySweep[LActiveIdx].Curves.FirstPeakVm[LJ], 2),
+            FloatText(FDelaySweep[LActiveIdx].Curves.TPeakMs[LJ], 3),
+            FloatText(FDelaySweep[LActiveIdx].Curves.DtCumMs[LJ], 3),
+            LDtSegStr, LVSegStr]));
+        end;
+      end
+      else
+      begin
+        if Abs(LLenMm - 50.0) < 0.5 then
+        begin
+          SetLength(LProbes, Length(C_PROBES_50));
+          for LP := 0 to High(C_PROBES_50) do
+            LProbes[LP] := C_PROBES_50[LP];
+        end
+        else if Abs(LLenMm - 5.0) < 0.05 then
+        begin
+          SetLength(LProbes, Length(C_PROBES_5));
+          for LP := 0 to High(C_PROBES_5) do
+            LProbes[LP] := C_PROBES_5[LP];
+        end
+        else
+        begin
+          LProbeCount := Min(6, FDelaySweep[LActiveIdx].Curves.NNodes);
+          SetLength(LProbes, LProbeCount);
+          for LP := 0 to LProbeCount - 1 do
+            LProbes[LP] := LLenMm * LP / Max(1, LProbeCount - 1);
+        end;
+        LLines.Add('   x(mm)   Vpeak(mV)   amp(mV)   t_peak(ms)   dt_cum(ms)');
+        for LP := 0 to High(LProbes) do
+        begin
+          LTargetX := LProbes[LP];
+          LBestJ := 0;
+          LBestDist := MaxDouble;
+          for LJ := 0 to FDelaySweep[LActiveIdx].Curves.NNodes - 1 do
+          begin
+            LDist := Abs(FDelaySweep[LActiveIdx].Curves.XCumMm[LJ] - LTargetX);
+            if LDist < LBestDist then
+            begin
+              LBestDist := LDist;
+              LBestJ := LJ;
+            end;
+          end;
+          LAmp := FDelaySweep[LActiveIdx].Curves.FirstPeakVm[LBestJ] - V_REST_ABS;
+          LLines.Add(Format('%8s  %10s  %8s   %10s   %10s',
+            [FloatText(FDelaySweep[LActiveIdx].Curves.XCumMm[LBestJ], 2),
+            FloatText(FDelaySweep[LActiveIdx].Curves.FirstPeakVm[LBestJ], 3),
+            FloatText(LAmp, 3),
+            FloatText(FDelaySweep[LActiveIdx].Curves.TPeakMs[LBestJ], 3),
+            FloatText(FDelaySweep[LActiveIdx].Curves.DtCumMs[LBestJ], 3)]));
+        end;
+      end;
+    end;
   finally
     LLines.EndUpdate;
   end;
+end;
+
+procedure TForm1.cmbPassiveLenChange(Sender: TObject);
+var
+  LCable: TCableParams;
+  LScheme: Integer;
+begin
+  if (csLoading in ComponentState) or FBusy then
+    Exit;
+  LScheme := rgAPPScheme.ItemIndex;
+  case cmbPassiveLen.ItemIndex of
+    0:
+      begin
+        // Fixed 5 segments (Nodes 0..5), a = 50 um (lambda = 3.23 mm),
+        // sweeps dx = 0.4, 0.6, 0.8, 1.0 mm -> L = 2, 3, 4, 5 mm
+        LCable := FixedNodeCableParams;
+      end;
+    2:
+      begin
+        // Fixed 5 mm passive cable at lecturer radius a = 5 um (lambda = 1.021 mm)
+        LCable := LecturerCableParams;
+        LCable.RadiusUm := 5.0;
+        LCable.LengthCm := 0.5;
+        LCable.DxCm := 0.05;
+      end;
+    3:
+      begin
+        // Fixed 50 mm passive cable at squid radius a = 238 um (lambda = 7.045 mm)
+        // so passive peak stays detectable up to x = 50 mm (0, 1, 10..50 mm)
+        LCable := LecturerCableParams;
+        LCable.RadiusUm := 238.0;
+        LCable.LengthCm := 5.0;
+        LCable.DxCm := 0.1;
+      end;
+  else
+    begin
+      // Index 1: fixed 2 mm lecturer passive preset (a = 5 um, dx = 0.4 mm)
+      LCable := LecturerCableParams;
+    end;
+  end;
+  ApplyAPPPreset(LCable, C_MODE_PASSIVE, C_DRIVE_APG, LScheme);
+  chkAutoDxSweep.Checked := True;
+  btnRunAPPClick(nil);
+end;
+
+procedure TForm1.cmbPropYModeChange(Sender: TObject);
+begin
+  if (csLoading in ComponentState) or FBusy then
+    Exit;
+  if Length(FDelaySweep) = 0 then
+    Exit;
+  PlotPropagationCharts;
 end;
 
 procedure TForm1.UpdateAPPFrame;
@@ -2728,10 +3106,15 @@ begin
 end;
 
 procedure TForm1.StopPlay;
+var
+  LWasRunning: Boolean;
 begin
+  LWasRunning := tmrPlay.Enabled;
   tmrPlay.Enabled := False;
   btnPlay.Caption := 'Play';
   StyleFlatButton(btnPlay, bkSuccess);
+  if LWasRunning and FCableValid and (not (csDestroying in ComponentState)) then
+    RefreshSpaceTime;
 end;
 
 procedure TForm1.btnPlayClick(Sender: TObject);
@@ -2897,6 +3280,25 @@ begin
     Exit;
   end;
 
+  // Live playback: draw progressive 3D traces up to FAPPFrame in real time
+  if tmrPlay.Enabled then
+  begin
+    ACanvas.FillRect(Rect(0, 0, AWidth, AHeight));
+    if rgAPPView.ItemIndex = 1 then
+    begin
+      DrawWaterfall(ACanvas, AWidth, AHeight, slSurface);
+      PrepareCanvas(ACanvas);
+      DrawWaterfall(ACanvas, AWidth, AHeight, slOverlay);
+    end
+    else
+    begin
+      DrawMesh(ACanvas, AWidth, AHeight, slSurface);
+      PrepareCanvas(ACanvas);
+      DrawMesh(ACanvas, AWidth, AHeight, slOverlay);
+    end;
+    Exit;
+  end;
+
   // 3D views: the surface depends only on the run, the view angles and the
   // size, not on the time slider. It is rendered once into FSpaceCache and
   // re-used; every frame only copies the cache and draws the moving profile.
@@ -2997,8 +3399,9 @@ const
   C_MAX_LINES = 40;
   C_MAX_POINTS = 300;
 var
-  LCosA, LSinA, LCosB, LSinB, LScale, LTMax, LXMax: Double;
+  LCosA, LSinA, LCosB, LSinB, LScale, LTMax, LXMax, LDxMm: Double;
   LCx, LCy, LNodeStep, LFrameStep, LJ, LK, LN, LLine, LLines: Integer;
+  LMaxFrame, LRightMargin, LLegCount, LLegW, LLegH, LLegX, LLegY, LI, LNodeIdx: Integer;
   LCurve, LPoly: array of TPoint;
   LText: string;
 
@@ -3041,11 +3444,16 @@ begin
   LSinA := Sin(DegToRad(tbYaw.Position));
   LCosB := Cos(DegToRad(tbPitch.Position));
   LSinB := Sin(DegToRad(tbPitch.Position));
+  if AWidth > 460 then
+    LRightMargin := 205
+  else
+    LRightMargin := C_3D_MARGIN_RIGHT;
   FitProjection(LCosA, LSinA, LCosB, LSinB, Rect(C_3D_MARGIN_LEFT,
-    C_3D_MARGIN_TOP, AWidth - C_3D_MARGIN_RIGHT, AHeight - C_3D_MARGIN_BOTTOM),
+    C_3D_MARGIN_TOP, AWidth - LRightMargin, AHeight - C_3D_MARGIN_BOTTOM),
     LScale, LCx, LCy);
   LTMax := Max(1.0E-9, FCable.T[FCable.NSaved - 1]);
   LXMax := Max(1.0E-9, FCable.X[FCable.NNodes - 1]);
+  LDxMm := LXMax * C_MM_PER_CM / Max(1, FCable.NNodes - 1);
 
   if ALayer = slOverlay then
   begin
@@ -3059,28 +3467,38 @@ begin
     ACanvas.Polyline(LCurve);
     ACanvas.Pen.Width := 1;
     ACanvas.Brush.Style := bsClear;
-    LText := Format('Black line: Vm(x) at t = %s ms (time slider)',
-      [FloatText(FCable.T[FAPPFrame], 2)]);
+    if tmrPlay.Enabled then
+      LText := Format('Live playback: t = %s / %s ms (bold line = spatial profile Vm(x))',
+        [FloatText(FCable.T[FAPPFrame], 2), FloatText(LTMax, 1)])
+    else
+      LText := Format('Black line: Vm(x) at t = %s ms (click Play for live sweep)',
+        [FloatText(FCable.T[FAPPFrame], 2)]);
     ACanvas.TextOut(16, AHeight - ACanvas.TextHeight(LText) - 6, LText);
     Exit;
   end;
 
-  // static part (cached): title, axes and the node curves
+  // static part (cached) or progressive live sweep up to FAPPFrame
   ACanvas.Font.Style := [fsBold];
-  ACanvas.TextOut(16, 6, Format('3D waterfall of Vm(x, t)   (yaw %d deg, ' +
-    'pitch %d deg)', [tbYaw.Position, tbPitch.Position]));
+  ACanvas.TextOut(16, 6, Format('3D waterfall of Vm(x, t), dx = %s mm ' +
+    '(%d nodes, L = %s mm), yaw %d deg, pitch %d deg',
+    [FloatText(LDxMm, 2), FCable.NNodes, FloatText(LXMax * C_MM_PER_CM, 1),
+     tbYaw.Position, tbPitch.Position]));
   ACanvas.Font.Style := [];
   LNodeStep := Max(1, Ceil(FCable.NNodes / C_MAX_LINES));
   LFrameStep := Max(1, Ceil(FCable.NSaved / C_MAX_POINTS));
+  if tmrPlay.Enabled then
+    LMaxFrame := EnsureRange(FAPPFrame, 0, FCable.NSaved - 1)
+  else
+    LMaxFrame := FCable.NSaved - 1;
 
   // axes (drawn first so that the curves occlude them)
   ACanvas.Pen.Color := C_LABEL;
   ACanvas.Pen.Width := 1;
   ACanvas.Brush.Style := bsClear;
   AxisLine(Project(-1, -1, C_3D_VBASE), Project(1, -1, C_3D_VBASE),
-    't = ' + FloatText(LTMax, 1) + ' ms');
+    'Time = ' + FloatText(LTMax, 1) + ' ms');
   AxisLine(Project(-1, -1, C_3D_VBASE), Project(-1, 1, C_3D_VBASE),
-    'x = ' + FloatText(LXMax * C_MM_PER_CM, 1) + ' mm');
+    'Delta x: ' + FloatText(LXMax * C_MM_PER_CM, 1) + ' mm');
   AxisLine(Project(-1, -1, C_3D_VBASE), Project(-1, -1, C_3D_VBASE + C_3D_VSPAN),
     'Vm = ' + FloatText(C_VM_HI, 0) + ' mV');
 
@@ -3094,30 +3512,81 @@ begin
     else
       LJ := LLine * LNodeStep;
     LN := 0;
-    SetLength(LCurve, FCable.NSaved div LFrameStep + 2);
+    SetLength(LCurve, LMaxFrame div LFrameStep + 3);
     LK := 0;
-    while LK < FCable.NSaved do
+    while LK <= LMaxFrame do
     begin
       LCurve[LN] := Project(TNorm(LK), XNorm(LJ), VNorm(FCable.Vm[LK][LJ]));
       Inc(LN);
       Inc(LK, LFrameStep);
     end;
+    if (LN = 0) or ((LN - 1) * LFrameStep < LMaxFrame) then
+    begin
+      LCurve[LN] := Project(TNorm(LMaxFrame), XNorm(LJ),
+        VNorm(FCable.Vm[LMaxFrame][LJ]));
+      Inc(LN);
+    end;
     SetLength(LCurve, LN);
-    // filled silhouette (hides the curves behind) + coloured outline
-    SetLength(LPoly, LN + 2);
-    for LK := 0 to LN - 1 do
-      LPoly[LK] := LCurve[LK];
-    LPoly[LN] := Project(TNorm(Min(FCable.NSaved - 1, (LN - 1) * LFrameStep)),
-      XNorm(LJ), C_3D_VBASE);
-    LPoly[LN + 1] := Project(TNorm(0), XNorm(LJ), C_3D_VBASE);
-    ACanvas.Pen.Style := psClear;
+    if LN >= 2 then
+    begin
+      // filled silhouette (hides the curves behind) + coloured outline
+      SetLength(LPoly, LN + 2);
+      for LK := 0 to LN - 1 do
+        LPoly[LK] := LCurve[LK];
+      LPoly[LN] := Project(TNorm(LMaxFrame), XNorm(LJ), C_3D_VBASE);
+      LPoly[LN + 1] := Project(TNorm(0), XNorm(LJ), C_3D_VBASE);
+      ACanvas.Pen.Style := psClear;
+      ACanvas.Brush.Style := bsSolid;
+      ACanvas.Brush.Color := clWhite;
+      ACanvas.Polygon(LPoly);
+      ACanvas.Pen.Style := psSolid;
+      ACanvas.Pen.Width := 2;
+      ACanvas.Pen.Color := OrderedLineColor(LJ, FCable.NNodes);
+      ACanvas.Polyline(LCurve);
+      ACanvas.Pen.Width := 1;
+    end;
+  end;
+
+  // Boxed node legend on the right (shows exact dx and each node position)
+  if AWidth > 460 then
+  begin
+    LLegCount := Min(8, FCable.NNodes);
+    LLegW := 182;
+    LLegH := 30 + LLegCount * 17 + 8;
+    LLegX := AWidth - LLegW - 12;
+    LLegY := 30;
     ACanvas.Brush.Style := bsSolid;
     ACanvas.Brush.Color := clWhite;
-    ACanvas.Polygon(LPoly);
     ACanvas.Pen.Style := psSolid;
+    ACanvas.Pen.Color := TColor($CCCCCC);
     ACanvas.Pen.Width := 1;
-    ACanvas.Pen.Color := OrderedLineColor(LJ, FCable.NNodes);
-    ACanvas.Polyline(LCurve);
+    ACanvas.Rectangle(LLegX, LLegY, LLegX + LLegW, LLegY + LLegH);
+    ACanvas.Brush.Style := bsClear;
+    ACanvas.Font.Style := [fsBold];
+    ACanvas.Font.Size := 8;
+    ACanvas.TextOut(LLegX + 8, LLegY + 6,
+      Format('Nodes (dx = %s mm)', [FloatText(LDxMm, 2)]));
+    ACanvas.Font.Style := [];
+    for LI := 0 to LLegCount - 1 do
+    begin
+      if FCable.NNodes <= 8 then
+        LNodeIdx := LI
+      else
+        LNodeIdx := Round(LI * (FCable.NNodes - 1) / Max(1, LLegCount - 1));
+      ACanvas.Pen.Color := OrderedLineColor(LNodeIdx, FCable.NNodes);
+      ACanvas.Pen.Width := 3;
+      ACanvas.MoveTo(LLegX + 8, LLegY + 32 + LI * 17);
+      ACanvas.LineTo(LLegX + 24, LLegY + 32 + LI * 17);
+      ACanvas.Pen.Width := 1;
+      if LNodeIdx = 0 then
+        LText := Format('Node 0 (%s mm, In)',
+          [FloatText(FCable.X[LNodeIdx] * C_MM_PER_CM, 2)])
+      else
+        LText := Format('Node %d (%s mm)',
+          [LNodeIdx, FloatText(FCable.X[LNodeIdx] * C_MM_PER_CM, 2)]);
+      ACanvas.TextOut(LLegX + 30, LLegY + 25 + LI * 17, LText);
+    end;
+    ACanvas.Font.Size := 9;
   end;
   ACanvas.Brush.Style := bsClear;
 end;
@@ -3129,7 +3598,7 @@ const
   C_MAX_FRAMES = 90;    // mesh lines along x (one per selected t)
 var
   LCosA, LSinA, LCosB, LSinB, LScale, LTMax, LXMax, LVmMean: Double;
-  LCx, LCy, LNodeStep, LFrameStep, LNx, LNt, LI, LJ, LRow, LCol: Integer;
+  LCx, LCy, LNodeStep, LFrameStep, LNx, LNt, LI, LJ, LRow, LCol, LMaxFrame: Integer;
   LNodes, LFrames: array of Integer;
   LGrid: array of array of TPoint;
   LQuad: array[0..3] of TPoint;
@@ -3226,8 +3695,11 @@ begin
 
   // static part (cached): title, axes and the mesh
   ACanvas.Font.Style := [fsBold];
-  ACanvas.TextOut(16, 6, Format('3D mesh of Vm(x, t)   (yaw %d deg, pitch %d deg)',
-    [tbYaw.Position, tbPitch.Position]));
+  ACanvas.TextOut(16, 6, Format('3D mesh of Vm(x, t), dx = %s mm ' +
+    '(%d nodes, L = %s mm), yaw %d deg, pitch %d deg',
+    [FloatText(LXMax * C_MM_PER_CM / Max(1, FCable.NNodes - 1), 2),
+     FCable.NNodes, FloatText(LXMax * C_MM_PER_CM, 1),
+     tbYaw.Position, tbPitch.Position]));
   ACanvas.Font.Style := [];
   SetLength(LNodes, LNx);
   for LI := 0 to LNx - 1 do
@@ -3250,15 +3722,19 @@ begin
   ACanvas.Pen.Style := psSolid;
   ACanvas.Brush.Style := bsClear;
   AxisLine(Project(-1, -1, C_3D_VBASE), Project(1, -1, C_3D_VBASE),
-    't = ' + FloatText(LTMax, 1) + ' ms');
+    'Time = ' + FloatText(LTMax, 1) + ' ms');
   AxisLine(Project(-1, -1, C_3D_VBASE), Project(-1, 1, C_3D_VBASE),
-    'x = ' + FloatText(LXMax * C_MM_PER_CM, 1) + ' mm');
+    'Delta x: ' + FloatText(LXMax * C_MM_PER_CM, 1) + ' mm');
   AxisLine(Project(-1, -1, C_3D_VBASE), Project(-1, -1, C_3D_VBASE + C_3D_VSPAN),
     'Vm = ' + FloatText(C_VM_HI, 0) + ' mV');
 
   // Painter's algorithm for a height field: the depth of a point is
   // z = -t sin(yaw) + x cos(yaw) (independent of Vm), larger z is farther.
   // Rows (x) and columns (t) are therefore visited from far to near.
+  if tmrPlay.Enabled then
+    LMaxFrame := EnsureRange(FAPPFrame, 0, FCable.NSaved - 1)
+  else
+    LMaxFrame := FCable.NSaved - 1;
   LRowUp := LCosA < 0.0;     // x increases towards the viewer
   LColUp := LSinA > 0.0;     // t increases towards the viewer
   ACanvas.Brush.Style := bsSolid;
@@ -3275,6 +3751,8 @@ begin
         LCol := LJ
       else
         LCol := LNt - 2 - LJ;
+      if LFrames[LCol + 1] > LMaxFrame then
+        Continue;
       DrawCell(LRow, LCol);
     end;
   end;
@@ -3347,7 +3825,7 @@ begin
   end;
   LList := TStringList.Create;
   try
-    LList.Add('dx_mm,is_active,stable,r_diff,node,x_mm,dt_seg_ms,dt_cum_ms,v_seg_ms,retention_end_pct');
+    LList.Add('dx_mm,is_active,stable,r_diff,node,x_mm,t_peak_ms,dt_seg_ms,dt_cum_ms,v_seg_ms,retention_end_pct');
     for LIdx := 0 to High(FDelaySweep) do
     begin
       if not FDelaySweep[LIdx].Stable then
@@ -3366,19 +3844,20 @@ begin
         end;
         LDtCum := FDelaySweep[LIdx].Curves.DtCumMs[LJ];
         LPeak := FDelaySweep[LIdx].Curves.RetentionEndPct;
-        LList.Add(Format('%s,%d,1,%s,%d,%s,%s,%s,%s,%s',
+        LList.Add(Format('%s,%d,1,%s,%d,%s,%s,%s,%s,%s,%s',
           [FloatText(FDelaySweep[LIdx].DxMm, 4),
           Ord(FDelaySweep[LIdx].IsActive),
           FloatText(FDelaySweep[LIdx].R, 5),
           LJ,
           FloatText(FDelaySweep[LIdx].Curves.XCumMm[LJ], 4),
+          FloatText(FDelaySweep[LIdx].Curves.TPeakMs[LJ], 5),
           FloatText(LDtSeg, 5),
           FloatText(LDtCum, 5),
           FloatText(LVSeg, 4),
           FloatText(LPeak, 3)]));
       end;
     end;
-    SaveLines(LList, 'APP_delay_dx_sweep.csv');
+    SaveLines(LList, 'APP_propagation_dx_sweep.csv');
   finally
     LList.Free;
   end;
