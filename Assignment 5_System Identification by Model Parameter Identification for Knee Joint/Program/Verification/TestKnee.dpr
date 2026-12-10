@@ -33,6 +33,8 @@ program TestKnee;
          hyperextension, full extension and flexion labels (ISS-160)
     C19  hyperextension stop at -5 deg and optional k1 >= 0 bound (ISS-161)
     C20  target RMSE stopping on measured and synthetic data (ISS-162)
+    C21  release offset (examiner-hand transient removal) and target-RMSE
+         diagnostic warning when stopping above target (ISS-169)
 }
 
 {$IFDEF FPC}{$MODE DELPHI}{$ENDIF}
@@ -839,6 +841,7 @@ begin
     LSynTr[0].Count := 256;
     LSynTr[0].TRelease := 0.0;
     LSynTr[0].Theta0 := GTrials[0].Theta0;
+    LSynTr[0].Omega0 := 0.0;
 
     LSet := DefaultIdentSettings;
     LSet.TargetRmseDeg := 0.5;
@@ -869,6 +872,67 @@ begin
     end;
   finally
     LBase.Free;
+  end;
+end;
+
+procedure C21;
+var
+  LA: TAnthro;
+  LOff, LOneOff: TTrialArray;
+  LP: TParams;
+  LSet: TIdentSettings;
+  LId, LCap: TKneeIdentifier;
+begin
+  LA := MakeAnthro(60, 170, 9.81);
+  LOff := DetectTrials(GData, C_DEFAULT_SAMPLES, C_DEFAULT_RELEASE_OFFSET);
+  Writeln('C21 release offset ', C_DEFAULT_RELEASE_OFFSET, ' (',
+    FmtF(C_DEFAULT_RELEASE_OFFSET * GData.Period, '0.000'), ' s): trial 1 start sample ',
+    LOff[0].Release, ', count ', LOff[0].Count, ', theta0 = ',
+    FmtF(RadToDeg(LOff[0].Theta0), '0.00'), ' deg, omega0 = ',
+    FmtF(LOff[0].Omega0, '0.0000'), ' rad/s');
+  Check('C21 offset 8 shifts trial 1 release to sample 78',
+    (Length(LOff) = 3) and (LOff[0].Release = 78) and (LOff[0].Count = 248), LOff[0].Release);
+  Check('C21 offset 8 initial velocity omega0 > 4 rad/s (rad/s)',
+    (LOff[0].Omega0 > 4.0) and (LOff[0].Omega0 < 6.0), LOff[0].Omega0);
+
+  SetLength(LOneOff, 1);
+  LOneOff[0] := LOff[0];
+  LP := DefaultParams;
+  LP[C_PAR_C] := 0.30;
+  LP[C_PAR_K1] := 4.50;
+  LP[C_PAR_K2] := 0.35;
+  LP[C_PAR_K3] := -5.50;
+  LP[C_PAR_K4] := 0.58;
+  LSet := DefaultIdentSettings;
+  LSet.TargetRmseDeg := 0.5;
+  LId := TKneeIdentifier.Create(GData, LOneOff, LA, LP, DefaultMask, C_DEFAULT_SUBSTEPS, LSet);
+  try
+    while LId.Step do
+      ;
+    Writeln('C21 measured trial 1 offset 8 (tuned start, target 0.5 deg): ', StatusText(LId.Status), ', ',
+      LId.Iter, ' iterations, RMSE = ', FmtF(LId.Eval.RmseDeg, '0.0000'), ' deg, k1 = ',
+      FmtF(LId.Params[C_PAR_K1], '0.00000'));
+    Check('C21 offset 8 tuned RMSE below 1.15 deg (above 0.5 deg floor)',
+      (LId.Status = isConverged) and (LId.Eval.RmseDeg < 1.15) and (LId.Eval.RmseDeg > 0.5), LId.Eval.RmseDeg);
+    Check('C21 offset 8 yields physiological positive k1 > 0 (N m)',
+      LId.Params[C_PAR_K1] > 0.0, LId.Params[C_PAR_K1]);
+    Check('C21 convergence above target triggers diagnostic message',
+      Pos('above target RMSE', LId.Msg) > 0, 1);
+  finally
+    LId.Free;
+  end;
+
+  LSet := DefaultIdentSettings;
+  LSet.TargetRmseDeg := 0.5;
+  LSet.MaxIter := 50;
+  LCap := TKneeIdentifier.Create(GData, LOneOff, LA, DefaultParams, DefaultMask, C_DEFAULT_SUBSTEPS, LSet);
+  try
+    while LCap.Step do
+      ;
+    Check('C21 safety cap reached above target triggers diagnostic message',
+      (LCap.Status = isMaxIter) and (Pos('above target RMSE', LCap.Msg) > 0), LCap.Iter);
+  finally
+    LCap.Free;
   end;
 end;
 
@@ -919,6 +983,7 @@ begin
   C18;
   C19;
   C20;
+  C21;
   Writeln;
   Writeln('Failed checks: ', GFailures);
   Halt(GFailures);

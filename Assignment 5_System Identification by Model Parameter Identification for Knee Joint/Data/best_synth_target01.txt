@@ -1,0 +1,14 @@
+# Passive knee torque parameters (Equation 1.4), Biocybernetics Assignment 5
+# tau_p = -c theta' + k1 exp(-k2 (theta - phi1)) + k3 exp(k4 (theta - phi2)), theta from the horizontal
+# Identified parameters reaching Target RMSE <= 0.1 deg on noiseless synthetic Trial 1 (synth_noise000.DAT)
+# Dataset: synth_noise000.DAT, release offset = 0 samples (0.000 s), theta0 = 7.23 deg, omega0 = 0.0000 rad/s, N = 256
+# Result: RMSE target reached after 50 iterations, target RMSE = 0.10 deg, mu0 = 1.00, final RMSE = 0.0982 deg, J = 0.000376 rad^2
+c (N m s/rad)=0.31827870216
+k1 (N m)=1.44524868361
+k2 (1/rad)=8.37355944925
+k3 (N m)=-2.22981474328
+k4 (1/rad)=1.75555793671
+phi1 (deg)=10
+phi2 (deg)=70
+Body weight BW (kg)=60
+Body height BH (cm)=170

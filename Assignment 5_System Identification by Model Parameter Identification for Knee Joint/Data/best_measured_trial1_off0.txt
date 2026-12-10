@@ -1,0 +1,14 @@
+# Passive knee torque parameters (Equation 1.4), Biocybernetics Assignment 5
+# tau_p = -c theta' + k1 exp(-k2 (theta - phi1)) + k3 exp(k4 (theta - phi2)), theta from the horizontal
+# Reference full-swing fit on measured Trial 1 from t = 0 (offset 0, unconstrained k1 < 0, RMSE = 1.5616 deg)
+# Dataset: passsive2 (1).DAT, release offset = 0 samples (0.000 s), theta0 = 7.23 deg, omega0 = 0.0000 rad/s, N = 256
+# Result: converged after 172 iterations, target RMSE = 0.50 deg, mu0 = 0.50, final RMSE = 1.5616 deg, J = 0.095085 rad^2
+c (N m s/rad)=0.313653719875
+k1 (N m)=-3.3689170482
+k2 (1/rad)=7.20873533243
+k3 (N m)=-2.24693625947
+k4 (1/rad)=1.73070662748
+phi1 (deg)=10
+phi2 (deg)=70
+Body weight BW (kg)=60
+Body height BH (cm)=170

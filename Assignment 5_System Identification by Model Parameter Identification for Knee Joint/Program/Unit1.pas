@@ -304,6 +304,7 @@ type
     FData: TKneeData;
     FHaveData: Boolean;
     FSamplesUsed: Integer;      { samples per trial used by DetectTrials }
+    FOffsetUsed: Integer;       { release offset (samples) used by DetectTrials (ISS-169) }
     FTrials: TTrialArray;       { all trials of the data file }
     FSel: TTrialArray;          { trials of the last run }
     FAnthro: TAnthro;           { subject of the last run }
@@ -417,15 +418,16 @@ uses
 const
   C_KEY_SAMPLES = 'Samples per trial';
   C_KEY_SUB = 'RK4 sub-steps per sample';
+  C_KEY_OFFSET = 'Release offset (samples)';
   C_KEY_BW = 'Body weight BW (kg)';
   C_KEY_BH = 'Body height BH (cm)';
   C_KEY_G = 'Gravity g (m/s^2)';
   C_KEY_MU0 = 'Adaptation mu0 (-)';
   C_KEY_TAU = 'Decay tau (iterations)';
-  C_KEY_MAXIT = 'Maximum iterations';
+  C_KEY_MAXIT = 'Safety cap: max iterations';
   C_KEY_RELTOL = 'Stop: relative change of J';
   C_KEY_CALM = 'Stop: calm iterations';
-  C_KEY_TGTRMSE = 'Stop: target RMSE (deg)';
+  C_KEY_TGTRMSE = 'Target RMSE (deg)';
   C_KEY_CAP = 'Step cap (fraction of |p|)';
   C_KEY_HYPERSTOP = 'Hyperextension stop (deg)';
   C_KEY_FSYS = 'System frequency f_sys (Hz)';
@@ -781,6 +783,7 @@ begin
   pnlGL.OnGLPaint := GLPaint;
   FAnthro := MakeAnthro(60, 170, 9.81);
   FSamplesUsed := C_DEFAULT_SAMPLES;
+  FOffsetUsed := C_DEFAULT_RELEASE_OFFSET;
   FHasHyperStop := True;
   FHyperStopDeg := C_DEFAULT_HYPER_STOP_DEG;
   FParamsFromIdent := False;
@@ -1206,7 +1209,7 @@ end;
   again. }
 function TForm1.ReadTrials(out ASel: TTrialArray; out ASubSteps: Integer): Boolean;
 var
-  LN, LIdx: Integer;
+  LN, LOff, LIdx: Integer;
 begin
   Result := False;
   ASel := nil;
@@ -1215,13 +1218,16 @@ begin
     Fail('Load the data file first (Load data).');
     Exit;
   end;
-  if not (ReadCount(vleData, C_KEY_SAMPLES, 20, 5000, LN) and ReadCount(vleData, C_KEY_SUB, 1, 64, ASubSteps)) then
+  if not (ReadCount(vleData, C_KEY_SAMPLES, 20, 5000, LN) and ReadCount(vleData, C_KEY_SUB, 1, 64, ASubSteps) and
+    ReadCount(vleData, C_KEY_OFFSET, 0, 40, LOff)) then
     Exit;
-  if LN <> FSamplesUsed then
+  if (LN <> FSamplesUsed) or (LOff <> FOffsetUsed) then
   begin
     FSamplesUsed := LN;
-    FTrials := DetectTrials(FData, LN);
-    Log('INFO', 'Trials detected again with at most ' + IntToStr(LN) + ' samples each.');
+    FOffsetUsed := LOff;
+    FTrials := DetectTrials(FData, LN, LOff);
+    Log('INFO', 'Trials updated: up to ' + IntToStr(LN) + ' samples, release offset ' + IntToStr(LOff) +
+      ' samples (' + FmtF(LOff * FData.Period, '0.000') + ' s).');
   end;
   LIdx := rgTrial.ItemIndex;
   if LIdx = 3 then
@@ -1258,8 +1264,9 @@ end;
 function TForm1.LoadDataFile(const AFileName: string; AQuiet: Boolean): Boolean;
 var
   LData: TKneeData;
-  LMsg: string;
-  LN, LI: Integer;
+  LMsg, LBase: string;
+  LN, LOff, LI: Integer;
+  LSynth: Boolean;
 begin
   Result := False;
   if not LoadKneeData(AFileName, LData, LMsg) then
@@ -1274,17 +1281,32 @@ begin
   FHaveData := True;
   if not TryStrToInt(Trim(vleData.Values[C_KEY_SAMPLES]), LN) or (LN < 20) or (LN > 5000) then
     LN := C_DEFAULT_SAMPLES;
+  LBase := LowerCase(ExtractFileName(AFileName));
+  LSynth := Copy(LBase, 1, 6) = 'synth_';
+  if LSynth then
+    LOff := 0
+  else if not TryStrToInt(Trim(vleData.Values[C_KEY_OFFSET]), LOff) or (LOff < 0) or (LOff > 40) then
+    LOff := C_DEFAULT_RELEASE_OFFSET
+  else if not AQuiet then
+    LOff := C_DEFAULT_RELEASE_OFFSET;
+  vleData.Values[C_KEY_OFFSET] := IntToStr(LOff);
   FSamplesUsed := LN;
-  FTrials := DetectTrials(FData, LN);
+  FOffsetUsed := LOff;
+  FTrials := DetectTrials(FData, LN, LOff);
   lblDataFile.Caption := ExtractFileName(AFileName) + ': ' + IntToStr(FData.Count) + ' samples, T = ' +
     FmtF(1000 * FData.Period, '0.000') + ' ms, ' + IntToStr(Length(FTrials)) + ' trial(s)';
   Log('INFO', 'Data: ' + AFileName + ', ' + IntToStr(FData.Count) + ' samples from ' + FmtG(FData.T[0], 6) + ' to ' +
     FmtG(FData.T[FData.Count - 1], 8) + ' s, mean period ' + FmtG(FData.Period, 8) + ' s, ' + IntToStr(FData.Skipped) +
     ' line(s) skipped.');
+  if LSynth then
+    Log('INFO', 'Synthetic data file detected: Release offset set to 0 samples (ideal release at omega0 = 0).')
+  else
+    Log('INFO', 'Release offset = ' + IntToStr(LOff) + ' samples (' + FmtF(LOff * FData.Period, '0.000') +
+      ' s after release to skip examiner-hand transient; set to 0 for full swing from t = 0).');
   for LI := 0 to High(FTrials) do
-    Log('INFO', 'Trial ' + IntToStr(LI + 1) + ': release at t = ' + FmtG(FTrials[LI].TRelease, 6) + ' s (sample ' +
-      IntToStr(FTrials[LI].Release) + '), theta0 = ' + FmtF(RadToDeg(FTrials[LI].Theta0), '0.00') + ' deg, ' +
-      IntToStr(FTrials[LI].Count) + ' samples.');
+    Log('INFO', 'Trial ' + IntToStr(LI + 1) + ': start at t = ' + FmtG(FTrials[LI].TRelease, 6) + ' s (sample ' +
+      IntToStr(FTrials[LI].Release) + '), theta0 = ' + FmtF(RadToDeg(FTrials[LI].Theta0), '0.00') + ' deg, omega0 = ' +
+      FmtF(FTrials[LI].Omega0, '0.000') + ' rad/s, ' + IntToStr(FTrials[LI].Count) + ' samples.');
   if Length(FTrials) = 0 then
     Warn('No release was found (a plateau below 20 deg followed by a rise of more than 1 deg per sample).')
   else if (rgTrial.ItemIndex >= Length(FTrials)) and not ((rgTrial.ItemIndex = 3) and (Length(FTrials) >= 2)) then
@@ -1646,11 +1668,12 @@ begin
     LS.AppendLine('Angle convention: theta = theta_clin (0 deg = full ext., > 0 = flexion, < 0 = hyperext.; ' +
       'theta_v = 90 - theta)');
     for LI := 0 to High(FSel) do
-      LS.AppendLine('Trial: release at t = ' + FmtG(FSel[LI].TRelease, 6) + ' s, theta0 = ' +
-        FmtF(ClinicalAngleDeg(RadToDeg(FSel[LI].Theta0)), '0.00') + ' deg (' +
+      LS.AppendLine('Trial: start at t = ' + FmtG(FSel[LI].TRelease, 6) + ' s (offset ' + IntToStr(FOffsetUsed) +
+        ' samples), theta0 = ' + FmtF(ClinicalAngleDeg(RadToDeg(FSel[LI].Theta0)), '0.00') + ' deg (' +
         AngleRegionText(RadToDeg(FSel[LI].Theta0)) + ', theta_v = ' +
-        FmtF(VerticalAngleDeg(RadToDeg(FSel[LI].Theta0)), '0.00') + ' deg), theta0'' = 0, ' +
-        IntToStr(FSel[LI].Count) + ' samples, T = ' + FmtF(1000 * FData.Period, '0.000') + ' ms');
+        FmtF(VerticalAngleDeg(RadToDeg(FSel[LI].Theta0)), '0.00') + ' deg), omega0 = ' +
+        FmtF(FSel[LI].Omega0, '0.000') + ' rad/s, ' + IntToStr(FSel[LI].Count) + ' samples, T = ' +
+        FmtF(1000 * FData.Period, '0.000') + ' ms');
     LS.Append('Parameters:');
     for LI := 0 to C_NPAR - 1 do
       if LI >= C_PAR_PHI1 then
@@ -1890,7 +1913,10 @@ begin
   PlotRun(FEval, False);
   PlotTorques(FParams);
   ShowResult;
-  if FIdent.Status in [isConverged, isTargetReached, isStalled, isStopped] then
+  if (FIdent.Settings.TargetRmseDeg > 0.0) and (FIdent.Status <> isTargetReached) and
+    (FIdent.Status <> isStopped) then
+    Log('WARNING', FIdentText)
+  else if FIdent.Status in [isConverged, isTargetReached, isStalled, isStopped] then
     Log('INFO', FIdentText)
   else
     Log('WARNING', FIdentText);

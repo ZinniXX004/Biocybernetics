@@ -72,6 +72,7 @@ const
   C_OMEGA_LIMIT = 1000.0;         { rad/s }
   C_DEFAULT_SAMPLES = 256;        { 12 s at 21.33 Hz, inside every trial }
   C_DEFAULT_SUBSTEPS = 4;
+  C_DEFAULT_RELEASE_OFFSET = 8;   { samples after release (~0.375 s) to skip examiner hand transient (ISS-169) }
   C_DEFAULT_HYPER_STOP_DEG = -5.0; { deg, physiological hyperextension stop (ISS-161) }
   C_TORQUE_MIN_DEG = -15.0;        { deg, lower bound of static torque curve (ISS-160) }
   C_TORQUE_MAX_DEG = 130.0;        { deg, upper bound of static torque curve }
@@ -99,12 +100,15 @@ type
   end;
 
   { One pendulum trial: the leg is held near full extension and released.
-    Release is the last sample before the angle starts to rise. }
+    Release is the start sample of the fitted window (release index plus
+    optional ReleaseOffset). When ReleaseOffset > 0, Omega0 is estimated by
+    a central finite difference from the data (ISS-169). }
   TTrial = record
     Release: Integer;
     Count: Integer;
     TRelease: Double;
     Theta0: Double;       { rad }
+    Omega0: Double;       { rad/s }
   end;
 
   TTrialArray = array of TTrial;
@@ -237,6 +241,7 @@ type
     property Rejected: Integer read FRejected;
     property Mu: Double read FMu;
     property MuScale: Double read FMuScale;
+    property Settings: TIdentSettings read FSet;
     property Status: TIdentStatus read FStatus;
     property Msg: string read FMsg;
     property HistJ: TVector read FHistJ;
@@ -252,7 +257,7 @@ function FmtF(AValue: Double; const AFormat: string): string;
 
 { Data }
 function LoadKneeData(const AFileName: string; out AData: TKneeData; out AMsg: string): Boolean;
-function DetectTrials(const AData: TKneeData; AMaxSamples: Integer): TTrialArray;
+function DetectTrials(const AData: TKneeData; AMaxSamples: Integer; AReleaseOffset: Integer = 0): TTrialArray;
 
 { Model }
 function MakeAnthro(ABodyMass, ABodyHeightCm, AGravity: Double): TAnthro;
@@ -441,14 +446,14 @@ end;
   a rise of more than 1 deg per sample. A trial ends after AMaxSamples
   samples, at the next release, or when the leg is lifted again (angle
   below 50 deg more than 6 s after the release). }
-function DetectTrials(const AData: TKneeData; AMaxSamples: Integer): TTrialArray;
+function DetectTrials(const AData: TKneeData; AMaxSamples: Integer; AReleaseOffset: Integer): TTrialArray;
 const
   CLow = 20.0;
   CRise = 1.0;
   CLift = 50.0;
   CQuiet = 128;
 var
-  LI, LJ, LN, LEnd: Integer;
+  LI, LJ, LN, LStart, LEnd, LOff: Integer;
   LPlateau: Boolean;
   LRel: array of Integer;
   LY: TVector;
@@ -456,6 +461,7 @@ begin
   Result := nil;
   LY := AData.ThetaDeg;
   LRel := nil;
+  LOff := Max(0, AReleaseOffset);
   LI := 5;
   while LI < AData.Count - 1 do
   begin
@@ -485,11 +491,19 @@ begin
         LEnd := LJ;
         Break;
       end;
-    LN := LEnd - LRel[LI];
-    Result[LI].Release := LRel[LI];
+    LStart := LRel[LI];
+    if (LOff > 0) and (LEnd - LRel[LI] > 20) then
+      LStart := Min(LRel[LI] + LOff, LEnd - 20);
+    LN := LEnd - LStart;
+    Result[LI].Release := LStart;
     Result[LI].Count := LN;
-    Result[LI].TRelease := AData.T[LRel[LI]];
-    Result[LI].Theta0 := DegToRad(LY[LRel[LI]]);
+    Result[LI].TRelease := AData.T[LStart];
+    Result[LI].Theta0 := DegToRad(LY[LStart]);
+    if (LStart > LRel[LI]) and (LStart > 0) and (LStart < AData.Count - 1) and
+      (AData.T[LStart + 1] > AData.T[LStart - 1]) then
+      Result[LI].Omega0 := DegToRad(LY[LStart + 1] - LY[LStart - 1]) / (AData.T[LStart + 1] - AData.T[LStart - 1])
+    else
+      Result[LI].Omega0 := 0.0;
   end;
 end;
 
@@ -811,7 +825,7 @@ begin
   Result.MaxAbsDeg := 0.0;
   for LT := 0 to High(ATrials) do
   begin
-    LSim := Simulate(AAnthro, AP, ATrials[LT].Theta0, 0.0, AData.Period, ATrials[LT].Count, ASubSteps,
+    LSim := Simulate(AAnthro, AP, ATrials[LT].Theta0, ATrials[LT].Omega0, AData.Period, ATrials[LT].Count, ASubSteps,
       AWithSens, AHasStop, AStopDeg);
     Result.Sims[LT] := LSim;
     Inc(Result.Clamped, LSim.Clamped);
@@ -1207,9 +1221,12 @@ begin
   if FIter >= FSet.MaxIter then
   begin
     FStatus := isMaxIter;
-    FMsg := 'Iteration limit reached (' + IntToStr(FSet.MaxIter) + ').';
     if (FSet.TargetRmseDeg > 0.0) and (FEval.RmseDeg > FSet.TargetRmseDeg) then
-      FMsg := FMsg + ' Target RMSE ' + FmtF(FSet.TargetRmseDeg, '0.####') + ' deg was not reached.';
+      FMsg := 'Safety cap reached (' + IntToStr(FSet.MaxIter) + ' iterations) above target RMSE (' +
+        FmtF(FEval.RmseDeg, '0.0000') + ' deg > target ' + FmtF(FSet.TargetRmseDeg, '0.####') +
+        ' deg): check parameter/mu0 tuning, release offset, or model/sensor noise floor.'
+    else
+      FMsg := 'Safety cap reached (' + IntToStr(FSet.MaxIter) + ' iterations).';
     Exit(False);
   end;
   Inc(FIter);
@@ -1256,10 +1273,14 @@ begin
     else if FCalm >= FSet.Patience then
     begin
       FStatus := isConverged;
-      FMsg := 'Relative change of J below ' + FmtG(FSet.RelTol, 3) + ' in ' + IntToStr(FSet.Patience) +
-        ' accepted iterations.';
       if (FSet.TargetRmseDeg > 0.0) and (FEval.RmseDeg > FSet.TargetRmseDeg) then
-        FMsg := FMsg + ' Target RMSE ' + FmtF(FSet.TargetRmseDeg, '0.####') + ' deg was not reached.';
+        FMsg := 'Converged above target RMSE (' + FmtF(FEval.RmseDeg, '0.0000') + ' deg > target ' +
+          FmtF(FSet.TargetRmseDeg, '0.####') + ' deg; relative change of J below ' + FmtG(FSet.RelTol, 3) + ' in ' +
+          IntToStr(FSet.Patience) + ' accepted iterations): check parameter/mu0 tuning, release offset, or ' +
+          'model/sensor noise floor.'
+      else
+        FMsg := 'Relative change of J below ' + FmtG(FSet.RelTol, 3) + ' in ' + IntToStr(FSet.Patience) +
+          ' accepted iterations.';
     end;
   end
   else
@@ -1273,10 +1294,13 @@ begin
     if FMuScale < 1.0e-9 then
     begin
       FStatus := isStalled;
-      FMsg := 'No step reduces J any more (mu0 reduced below 1e-9 of its start value): a minimum ' +
-        'of J for the ticked parameters.';
       if (FSet.TargetRmseDeg > 0.0) and (FEval.RmseDeg > FSet.TargetRmseDeg) then
-        FMsg := FMsg + ' Target RMSE ' + FmtF(FSet.TargetRmseDeg, '0.####') + ' deg was not reached.';
+        FMsg := 'Stalled above target RMSE (' + FmtF(FEval.RmseDeg, '0.0000') + ' deg > target ' +
+          FmtF(FSet.TargetRmseDeg, '0.####') + ' deg; mu0 reduced below 1e-9 of start): check parameter/mu0 tuning, ' +
+          'release offset, or model/sensor noise floor.'
+      else
+        FMsg := 'No step reduces J any more (mu0 reduced below 1e-9 of its start value): a minimum ' +
+          'of J for the ticked parameters.';
     end;
   end;
   Result := FStatus = isRunning;

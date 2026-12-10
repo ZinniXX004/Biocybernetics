@@ -136,5 +136,13 @@ C20 synthetic noiseless target 0.5 deg (mu0=0.5): RMSE target reached, 38 iterat
 [PASS] C20 synthetic noiseless reaches 0.5 deg target = 38
 C20 synthetic noiseless target 0.1 deg (mu0=0.5): RMSE target reached, 102 iterations, RMSE = 0.0996 deg
 [PASS] C20 synthetic noiseless reaches 0.1 deg target = 102
+C21 release offset 8 (0.375 s): trial 1 start sample 78, count 248, theta0 = 67.58 deg, omega0 = 4.8630 rad/s
+[PASS] C21 offset 8 shifts trial 1 release to sample 78 = 78
+[PASS] C21 offset 8 initial velocity omega0 > 4 rad/s (rad/s) = 4.8629645
+C21 measured trial 1 offset 8 (tuned start, target 0.5 deg): converged, 1096 iterations, RMSE = 1.0980 deg, k1 = 4.65352
+[PASS] C21 offset 8 tuned RMSE below 1.15 deg (above 0.5 deg floor) = 1.0979896
+[PASS] C21 offset 8 yields physiological positive k1 > 0 (N m) = 4.6535167
+[PASS] C21 convergence above target triggers diagnostic message = 1
+[PASS] C21 safety cap reached above target triggers diagnostic message = 50
 
 Failed checks: 0

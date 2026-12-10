@@ -916,7 +916,7 @@ object Form1: TForm1
           Left = 6
           Top = 0
           Width = 312
-          Height = 232
+          Height = 253
           Margins.Left = 0
           Margins.Top = 0
           Margins.Right = 0
@@ -975,16 +975,17 @@ object Form1: TForm1
             Left = 8
             Top = 126
             Width = 296
-            Height = 64
+            Height = 85
             Hint = 
-              'A trial starts at the release (last sample before the angle rise' +
-              's). 256 samples = 12 s. The RK4 step is the sampling period divi' +
-              'ded by the sub-steps.'
+              'A trial starts at release + Release offset (8 samples = 0.375 s ' +
+              'skips examiner-hand transient; 0 = full swing from t = 0). 256 s' +
+              'amples = 12 s.'
             ParentShowHint = False
             ShowHint = True
             Strings.Strings = (
               'Samples per trial=256'
-              'RK4 sub-steps per sample=4')
+              'RK4 sub-steps per sample=4'
+              'Release offset (samples)=8')
             TabOrder = 1
             TitleCaptions.Strings = (
               'Parameter'
@@ -996,7 +997,7 @@ object Form1: TForm1
           object btnLoad: TPanel
             Tag = 6
             Left = 8
-            Top = 194
+            Top = 215
             Width = 120
             Height = 30
             Cursor = crHandPoint
@@ -1021,7 +1022,7 @@ object Form1: TForm1
           Tag = 12
           AlignWithMargins = True
           Left = 6
-          Top = 238
+          Top = 259
           Width = 312
           Height = 158
           Margins.Left = 0
@@ -1108,7 +1109,7 @@ object Form1: TForm1
           Tag = 12
           AlignWithMargins = True
           Left = 6
-          Top = 402
+          Top = 423
           Width = 312
           Height = 336
           Margins.Left = 0
@@ -1390,7 +1391,7 @@ object Form1: TForm1
           Tag = 12
           AlignWithMargins = True
           Left = 6
-          Top = 744
+          Top = 765
           Width = 312
           Height = 294
           Margins.Left = 0
@@ -1410,17 +1411,18 @@ object Form1: TForm1
             Width = 296
             Height = 192
             Hint = 
-              'mu(k) = mu0 / (1 + k / tau). Target RMSE = 0 disables target sto' +
-              'p. Hyperextension stop <= 0 deg (default -5 deg).'
+              'Training goal is Target RMSE (deg); 0 disables target stop. Safe' +
+              'ty cap prevents infinite loops. mu(k) = mu0 / (1 + k / tau). Hyp' +
+              'erextension stop <= 0 deg (default -5 deg).'
             ParentShowHint = False
             ShowHint = True
             Strings.Strings = (
+              'Target RMSE (deg)=0.5'
               'Adaptation mu0 (-)=0.5'
               'Decay tau (iterations)=1000'
-              'Maximum iterations=5000'
+              'Safety cap: max iterations=5000'
               'Stop: relative change of J=1E-7'
               'Stop: calm iterations=10'
-              'Stop: target RMSE (deg)=0'
               'Step cap (fraction of |p|)=0.25'
               'Hyperextension stop (deg)=-5')
             TabOrder = 0
