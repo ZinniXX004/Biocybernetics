@@ -844,6 +844,200 @@ begin
   Writeln('=== R3C DONE ===');
 end;
 
+{ Revision 3d (ISS-190): Unstopped passive frontal dynamics (incl. C=0, k=0) and
+  frontal-frequency Lissajous sweep (f_sag = 0.25 Hz fixed, f_fro = 0.25..1.00 Hz) }
+procedure Revision3d;
+type
+  TFroLissCase = record
+    Tag: string;
+    Ratio: string;
+    FFro: Double;
+    PhaseDeg: Double;
+    Closed: Integer;
+  end;
+const
+  CZetas: array[0..5] of Double = (0.15, 0.30, 0.50, 0.55, 0.76, 1.00);
+  CZTags: array[0..5] of string = ('r3d_z_015', 'r3d_z_030', 'r3d_z_050', 'r3d_z_055', 'r3d_z_076', 'r3d_z_100');
+  CKs: array[0..5] of Double = (10.0, 20.0, 30.0, 50.0, 80.0, 120.0);
+  CKTags: array[0..5] of string = ('r3d_k_10', 'r3d_k_20', 'r3d_k_30', 'r3d_k_50', 'r3d_k_80', 'r3d_k_120');
+  CRels: array[0..2] of Double = (30.0, 90.0, 180.0);
+  CFroLiss: array[0..7] of TFroLissCase = (
+    (Tag: 'r3d_fsw0_25';  Ratio: '1:1'; FFro: 0.25; PhaseDeg: 0.0;  Closed: 0),
+    (Tag: 'r3d_fsw0_50';  Ratio: '1:2'; FFro: 0.50; PhaseDeg: 0.0;  Closed: 1),
+    (Tag: 'r3d_fsw0_75';  Ratio: '1:3'; FFro: 0.75; PhaseDeg: 0.0;  Closed: 0),
+    (Tag: 'r3d_fsw0_100'; Ratio: '1:4'; FFro: 1.00; PhaseDeg: 0.0;  Closed: 1),
+    (Tag: 'r3d_fsw90_25'; Ratio: '1:1'; FFro: 0.25; PhaseDeg: 90.0; Closed: 1),
+    (Tag: 'r3d_fsw90_50'; Ratio: '1:2'; FFro: 0.50; PhaseDeg: 90.0; Closed: 0),
+    (Tag: 'r3d_fsw90_75'; Ratio: '1:3'; FFro: 0.75; PhaseDeg: 90.0; Closed: 1),
+    (Tag: 'r3d_fsw90_100'; Ratio: '1:4'; FFro: 1.00; PhaseDeg: 90.0; Closed: 0)
+  );
+var
+  LSet: TSimSettings;
+  LPas, LPasFro: TPassiveParams;
+  LR: TResponse;
+  LRefSag, LRefFro: TReference;
+  LResSag, LResFro: TTrackResult;
+  LFL: TFroLissCase;
+  LI, LJ, LK, LN: Integer;
+  LC, LKV, LZ, LMinD, LTMin, LTSet, LWn, LZMeas, LLo, LHi, LMid, LC30, LC90, LC180, LCCrit: Double;
+  LStartFro, LMinFro, LMaxFro: Double;
+  LF: TextFile;
+
+  procedure RunOne(AC, AK, ARel: Double; out AMinD, ATMin, ATSet, AWn, AZMeas: Double; const ASaveTag: string);
+  var
+    LIdx: Integer;
+    LLastOut: Double;
+  begin
+    LPas := MakePassive(AC, AK, 0.0, False, C_FRO_STOP_CENTERED);
+    SimulatePassive(GArm, LPas, ARel, 0.0, LSet, LR);
+    AMinD := LR.ThetaDeg[0];
+    ATMin := 0.0;
+    LLastOut := -1.0;
+    for LIdx := 0 to LR.Count - 1 do
+    begin
+      if LR.ThetaDeg[LIdx] < AMinD then
+      begin
+        AMinD := LR.ThetaDeg[LIdx];
+        ATMin := LR.T[LIdx];
+      end;
+      if Abs(LR.ThetaDeg[LIdx]) > 0.75 then
+        LLastOut := LR.T[LIdx];
+    end;
+    if LLastOut < 0 then ATSet := 0.0 else ATSet := LLastOut + LSet.Dt;
+    if not MeasureFreeResponse(LR, AWn, AZMeas) then
+    begin
+      AWn := -1.0;
+      AZMeas := -1.0;
+    end;
+    if ASaveTag <> '' then
+    begin
+      AssignFile(LF, IncludeTrailingPathDelimiter(GDir) + ASaveTag + '.csv');
+      Rewrite(LF);
+      Writeln(LF, 't_s,th_deg');
+      for LIdx := 0 to LR.Count - 1 do
+        if (LIdx mod 2 = 0) or (LIdx = LR.Count - 1) then
+          Writeln(LF, F(LR.T[LIdx]), ',', F(LR.ThetaDeg[LIdx]));
+      CloseFile(LF);
+    end;
+  end;
+
+  function FindCMin(AK, ARel: Double): Double;
+  var
+    LIter: Integer;
+    LM, LTM, LTS, LWM, LZM: Double;
+  begin
+    LLo := 0.1;
+    LHi := DampingForZeta(GArm, AK, 1.05);
+    for LIter := 1 to 28 do
+    begin
+      LMid := 0.5 * (LLo + LHi);
+      RunOne(LMid, AK, ARel, LM, LTM, LTS, LWM, LZM, '');
+      if LM > C_FRO_STOP_CENTERED then
+        LHi := LMid
+      else
+        LLo := LMid;
+    end;
+    Result := LHi;
+  end;
+
+begin
+  Writeln('=== R3D: UNSTOPPED PASSIVE FRONTAL C/k ANALYSIS (ISS-190) ===');
+  LSet := DefaultSettings;
+  LSet.TEnd := 3.0;
+  OpenCsv('r3d_unstopped_summary', 'group,k_Nm_rad,C_Nms_rad,zeta_lin,rel_deg,min_deg,t_min_s,t_settle_s,wn_meas,zeta_meas,clear_neg45');
+  { Pure undamped gravity pendulum (C = 0, k = 0, no body stop): severe trunk collision }
+  for LJ := 0 to High(CRels) do
+  begin
+    if LJ = 0 then
+      RunOne(0.0, 0.0, CRels[LJ], LMinD, LTMin, LTSet, LWn, LZMeas, 'r3d_ck0')
+    else
+      RunOne(0.0, 0.0, CRels[LJ], LMinD, LTMin, LTSet, LWn, LZMeas, '');
+    if LMinD > C_FRO_STOP_CENTERED then LK := 1 else LK := 0;
+    Writeln(GOut, 'ck_zero,0.000000,0.000000,0.000000,',
+      F(CRels[LJ]), ',', F(LMinD), ',', F(LTMin), ',', F(LTSet), ',', F(LWn), ',', F(LZMeas), ',', LK);
+  end;
+  for LI := 0 to High(CZetas) do
+  begin
+    LC := DampingForZeta(GArm, GPas[plFrontal].K, CZetas[LI]);
+    for LJ := 0 to High(CRels) do
+    begin
+      if (LJ = 0) and (LI in [0, 2, 4, 5]) then
+        RunOne(LC, GPas[plFrontal].K, CRels[LJ], LMinD, LTMin, LTSet, LWn, LZMeas, CZTags[LI])
+      else
+        RunOne(LC, GPas[plFrontal].K, CRels[LJ], LMinD, LTMin, LTSet, LWn, LZMeas, '');
+      if LMinD > C_FRO_STOP_CENTERED then LK := 1 else LK := 0;
+      Writeln(GOut, 'zeta_sweep,', F(GPas[plFrontal].K), ',', F(LC), ',', F(CZetas[LI]), ',',
+        F(CRels[LJ]), ',', F(LMinD), ',', F(LTMin), ',', F(LTSet), ',', F(LWn), ',', F(LZMeas), ',', LK);
+    end;
+  end;
+  for LI := 0 to High(CKs) do
+  begin
+    LZ := GPas[plFrontal].C / (2.0 * Sqrt((CKs[LI] + GArm.GravMoment) * GArm.Io));
+    if LI in [0, 2, 3, 4] then
+      RunOne(GPas[plFrontal].C, CKs[LI], 30.0, LMinD, LTMin, LTSet, LWn, LZMeas, CKTags[LI])
+    else
+      RunOne(GPas[plFrontal].C, CKs[LI], 30.0, LMinD, LTMin, LTSet, LWn, LZMeas, '');
+    if LMinD > C_FRO_STOP_CENTERED then LK := 1 else LK := 0;
+    Writeln(GOut, 'k_sweep,', F(CKs[LI]), ',', F(GPas[plFrontal].C), ',', F(LZ), ',30.000000,',
+      F(LMinD), ',', F(LTMin), ',', F(LTSet), ',', F(LWn), ',', F(LZMeas), ',', LK);
+  end;
+  CloseFile(GOut);
+
+  OpenCsv('r3d_boundary', 'k_Nm_rad,C_min_30,C_min_90,C_min_180,C_crit');
+  for LI := 0 to 24 do
+  begin
+    LKV := 2.0 + LI * 5.0;
+    LC30 := FindCMin(LKV, 30.0);
+    LC90 := FindCMin(LKV, 90.0);
+    LC180 := FindCMin(LKV, 180.0);
+    LCCrit := DampingForZeta(GArm, LKV, 1.0);
+    Writeln(GOut, F(LKV), ',', F(LC30), ',', F(LC90), ',', F(LC180), ',', F(LCCrit));
+  end;
+  CloseFile(GOut);
+
+  { Frontal-frequency Lissajous sweep (f_sag = 0.25 Hz fixed, f_fro = 0.25..1.00 Hz,
+    Phase front. = 0 deg vs 90 deg, stop-free default HasStop = False) }
+  OpenCsv('r3d_liss_fro_summary',
+    'tag,ratio,phase_deg,closed,f_sag,f_fro,start_fro,rmse_sag,rmse_fro,min_fro,max_fro,max_tau_sag,max_tau_fro');
+  for LI := 0 to High(CFroLiss) do
+  begin
+    LFL := CFroLiss[LI];
+    LSet := DefaultSettings;
+    LSet.TEnd := 8.0;
+    LSet.MaxStored := 8000;
+    LRefSag := DefaultReference(plSagittal);
+    LRefSag.FrequencyHz := 0.25;
+    LPasFro := GPas[plFrontal];
+    LPasFro.HasStop := False;
+    LPasFro.StopDeg := C_FRO_STOP_CENTERED;
+    LRefFro := CenteredFrontalReference(C_FRO_AMP_CENTERED, LFL.PhaseDeg, LFL.FFro);
+    LStartFro := ReferenceDeg(LRefFro, 0.0);
+    SimulateTracking(GArm, GPas[plSagittal], LRefSag, DefaultGains(plSagittal), LSet, DefaultAdaptSettings, LResSag, 0.0);
+    SimulateTracking(GArm, LPasFro, LRefFro, DefaultGains(plFrontal), LSet, DefaultAdaptSettings, LResFro, LStartFro);
+    LMinFro := 1.0e9;
+    LMaxFro := -1.0e9;
+    LN := Min(LResSag.Response.Count, LResFro.Response.Count);
+    AssignFile(LF, IncludeTrailingPathDelimiter(GDir) + LFL.Tag + '.csv');
+    Rewrite(LF);
+    Writeln(LF, 't_s,ref_fro,ref_sag,th_fro,th_sag');
+    for LJ := 0 to LN - 1 do
+    begin
+      if LResFro.Response.ThetaDeg[LJ] < LMinFro then LMinFro := LResFro.Response.ThetaDeg[LJ];
+      if LResFro.Response.ThetaDeg[LJ] > LMaxFro then LMaxFro := LResFro.Response.ThetaDeg[LJ];
+      if LResSag.Response.T[LJ] >= 4.0 - 1.0e-9 then
+        Writeln(LF, F(LResSag.Response.T[LJ]), ',', F(LResFro.Response.RefDeg[LJ]), ',',
+          F(LResSag.Response.RefDeg[LJ]), ',', F(LResFro.Response.ThetaDeg[LJ]), ',',
+          F(LResSag.Response.ThetaDeg[LJ]));
+    end;
+    CloseFile(LF);
+    Writeln(GOut, LFL.Tag, ',', LFL.Ratio, ',', F(LFL.PhaseDeg), ',', LFL.Closed, ',0.250000,',
+      F(LFL.FFro), ',', F(LStartFro), ',', F(LResSag.Metrics.RMSE), ',', F(LResFro.Metrics.RMSE), ',',
+      F(LMinFro), ',', F(LMaxFro), ',', F(LResSag.Metrics.MaxAbsTau), ',', F(LResFro.Metrics.MaxAbsTau));
+  end;
+  CloseFile(GOut);
+  Writeln('=== R3D DONE ===');
+end;
+
 begin
   FormatSettings.DecimalSeparator := '.';
   GDir := 'data';
@@ -858,4 +1052,5 @@ begin
   Revision2;
   Revision3;
   Revision3c;
+  Revision3d;
 end.

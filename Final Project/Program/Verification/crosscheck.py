@@ -368,6 +368,21 @@ def main():
         abs(rmse_c0 - ref_c0) < 1e-4 and cnt_c0 == 0,
         f"{rmse_c0:.6f} vs {ref_c0:.6f} deg, contacts={cnt_c0}",
     )
+    # C16 (ISS-190): unstopped passive frontal clearance governed purely by C and k
+    lit180_low, _ = passive_lowest(arm, c, k, None, release_deg=180.0)
+    ref_lit180 = -number(r"C16 unstopped lit .*?min\(180\) = -([\d.]+)", out)
+    check(
+        "Unstopped frontal lit 180 deg clears -4.5 deg",
+        lit180_low > -4.5 and abs(lit180_low - ref_lit180) < 1e-3,
+        f"{lit180_low:.6f} vs {ref_lit180:.6f} deg",
+    )
+    c_crit = 2.0 * 1.0 * math.sqrt((k + arm.gm) * arm.io)
+    crit30_low, _ = passive_lowest(arm, c_crit, k, None, release_deg=30.0)
+    check(
+        "Unstopped frontal critical damping (zeta=1.0) stays >= 0 deg",
+        crit30_low >= -1e-6,
+        f"{crit30_low:.6f} deg",
+    )
     print(f"Failures: {len(FAILURES)}")
     return len(FAILURES)
 

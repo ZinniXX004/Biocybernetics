@@ -39,8 +39,8 @@
 | #   | Problem                                                             | Report                               | Code                                                                                            |
 | --- | ------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------- |
 | 1   | Motion equation of the shoulder joint (single pendulum, Lagrangian) | Sections 1.2, 1.3 and 2.2.1          | `BuildArm`, `JointAccel`, `RKNStep`, `ApplyBodyStop`, `PlaneROMDeg`                             |
-| 2   | Passive joint torque by an iterative computational experiment       | Sections 1.4 and 2.2.2, 2.3.2, 2.3.9 | `SimulatePassive`, `MeasureFreeResponse`, `IdentifyPassive`, `DampingForZeta`                   |
-| 3   | Active joint torque by PID control                                  | Sections 1.6 and 2.2.3, 2.3.3, 2.3.10 to 2.3.13, R.2 | `DefaultReference`, `CenteredFrontalReference`, `FrontalStopDeg`, `ReferenceDegAtPhase`, `TTrackStepper`, `SimulateTracking`, `GridSearchGains` |
+| 2   | Passive joint torque by an iterative computational experiment       | Sections 1.4 and 2.2.2, 2.3.2, 2.3.9, R.3 | `SimulatePassive`, `MeasureFreeResponse`, `IdentifyPassive`, `DampingForZeta`, `UpdateBodyStopControls`, `btnPasCritDampClick` |
+| 3   | Active joint torque by PID control                                  | Sections 1.6 and 2.2.3, 2.3.3, 2.3.10 to 2.3.13, R.2, R.3 | `DefaultReference`, `CenteredFrontalReference`, `FrontalStopDeg`, `ReferenceDegAtPhase`, `TTrackStepper`, `SimulateTracking`, `GridSearchGains` |
 | 4   | Other movement speeds and adaptation of the controller parameters   | Sections 1.7 and 2.2.4, 2.3.5, 2.3.6 | `TTrackStepper.CloseCycle`, `ClampGains`, `SimulateTracking`                                    |
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
@@ -57,7 +57,7 @@ m=\frac{(p_{ua}+p_{la}+p_h)\,BW}{100},\qquad l=\frac{(17.20+15.70+5.75)\,BH}{100
 I_o\ddot\theta=\tau-mg\frac l2\sin\theta-C\dot\theta-k(\theta-\theta_0)
 ```
 
-The angle is 0 when the arm hangs. In the sagittal plane a negative angle is extension. In the frontal plane the default centered symmetric mode places the rigid body stop at -4.5° (calibrated analytically against the 3D upper limb so the middle finger first touches the trunk at -4.512°, leaving +0.332 cm clearance at -4.0°). The backward-compatible shifted 1-cos mode (ISS-116) keeps the body stop at 0°. The rigid stop is applied after every frontal step with a Newtonian restitution coefficient e in [0, 1) (default e = 0, inelastic). Release and active start angles are bounded by the AAOS (1965) normative shoulder range of motion, from -60° to 180° in the sagittal plane and from the active body stop (-4.5° centered or 0° shifted) to 180° in the frontal plane.
+The angle is 0 when the arm hangs. In the sagittal plane a negative angle is extension. In the frontal plane the default centered symmetric mode calibrates 3D trunk clearance so the middle finger first touches the torso at -4.512° (leaving +0.332 cm clearance at -4.0°). By default the rigid body stop is disabled (`cbBodyStop` unchecked, ISS-190) so passive and active frontal swings are governed purely by physical stiffness k, damping C, gravity, and PID torque without artificial clamping, while the UI logs a non-clamping warning whenever the frontal angle drops below -4.5°. Checking `cbBodyStop` re-enables the Newtonian rigid stop with restitution e in [0, 1) (default e = 0) at -4.5° in Centered sym. mode or 0° in backward-compatible Shifted 1-cos mode (ISS-116). Release and active start angles are bounded by the AAOS (1965) normative shoulder range of motion, from -60° to 180° in the sagittal plane and from -4.5° (or 0° in Shifted 1-cos mode) to 180° in the frontal plane.
 
 ```math
 \theta<\theta_{\text{stop}}\ \Rightarrow\ \theta=\theta_{\text{stop}},\quad \dot\theta^{+}=-e\,\dot\theta^{-}\ \ (\dot\theta^{-}<0),\quad e\in[0,1),\quad \theta_{\text{stop}}\in\{-4.5^{\circ},0^{\circ}\}\qquad\text{(frontal plane only)}
@@ -102,6 +102,8 @@ The integration is the Runge-Kutta-Nyström method of the lecture with h = 1 ms.
 | Live edits avoid phase jumps and derivative spikes   | Anchoring phase at t = 3.5 s prevents an 8.79° sagittal jump. Single-step derivative reset at t = 6.5 s suppresses a 1060.7 N m impulse kick on an amplitude step. Raising Kp to 25 at t = 9.5 s restores steady RMSE below 0.75°. |
 | Unequal frequencies produce closed Lissajous curves  | Holding f_sag = 0.25 Hz while sweeping f_fro from 0.10 to 1.00 Hz in Shifted 1-cos mode leaves sagittal RMSE strictly invariant (0.4005° over 8 s, 0.3986° over 20 s) because the two planes are uncoupled, while the transversal plot shifts from a 1:1 ellipse to 5:2, 1:2 (parabolic) and 1:4 curves. |
 | Centered symmetric mode centres (0, 0) with 0 hits   | Calibrating 3D clearance to StopDeg = -4.5° (trimmed medial elbow pin -3.5 cm, -3°/phalanx finger curl, C_SHOULDER_X = 21.2 cm, pelvis Rx = 14.2 cm) gives +0.332 cm clearance at -4.0° and first contact at -4.512°. Across 9 harmonic ratios (1:1 to 9:8) and a 4-frequency sagittal sweep (0.25 to 1.00 Hz at f_fro = 0.25 Hz), frontal RMSE drops to 0.189° (vs 0.537° shifted), peak torque drops from 14.15 to 2.78 N m, and every run records zero body-stop contacts. |
+| Physical (C, k) alone clears the trunk without stops | Disabling the rigid frontal stop (`cbBodyStop` off) exposes pure passive physics. At C = 0 and k = 0, undamped gravity swings symmetrically to -30.00° from a 30° release and visibly penetrates the 3D torso. With literature defaults (k = 30.0001 N m/rad, C = 7.2298 N m s/rad, ζ = 0.76), unstopped release clears -4.512° across the full AAOS ROM (-0.752° from 30°, -2.049° from 90°, -3.184° from 180°), while critical damping (Crit. damp z = 1, C = 9.5129) eliminates undershoot completely (0.000°). Raising k at fixed C = 7.2298 lowers ζ and causes trunk penetration above k = 78.6 N m/rad (-4.563° at k = 80, -6.744° at k = 120). |
+| Frontal sweep obeys an exact phase-closure parity    | Holding f_sag = 0.25 Hz while sweeping f_fro across 0.25, 0.50, 0.75 and 1.00 Hz in stop-free Centered sym. mode closes even ratios (1:2 and 1:4) at Phase front. = 0° and odd ratios (1:1 and 1:3) at Phase front. = 90°, while open curves occur at the complementary phase. Every run stays clear of -4.5° (min frontal angle -3.79° to -3.74°, frontal RMSE 0.187° to 0.204°). |
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 
@@ -119,7 +121,7 @@ The integration is the Runge-Kutta-Nyström method of the lecture with h = 1 ms.
 | Part                          | Controls                                                                                                                                                                  | Shows                                                                                                      |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | 3D column (always visible)    | planes of the run (sagittal only, frontal only, both), Start active, Start passive, Stop, Replay, Pause, Apply live, adaptation (locks PID boxes read-only), target arm, planes, labels, see-through body, camera | the left arm beside a closed elliptic-cylinder trunk calibrated to -4.5° abduction clearance (+0.821 cm at 0°, +0.332 cm at -4.0°), target arm, time and run state |
-| Tab 1, Model and Passive Test | subject, segment table, per-plane release angles (AAOS ROM), restitution e, C and k, Identify, Low damp. demo, Codman pendulum, Lit. default                                                                      | arm parameters, free response, iterations of C and k                                                             |
+| Tab 1, Model and Passive Test | subject, segment table, per-plane release angles (AAOS ROM), optional frontal body stop checkbox (default off), restitution e, C and k, Identify, Low damp. demo, Codman pendulum, Crit. damp (z=1), Lit. default | arm parameters, free response, non-clamping trunk-clearance diagnostics, iterations of C and k |
 | Tab 2, PID Tracking           | frontal mode selector (Centered sym. or Shifted 1-cos), per-plane amplitudes, frontal phase phi_fro, independent f_sag and f_fro, auto-synced per-plane start angles (AAOS ROM), gains (editable live), settings, grid search                                                                                | flexion, abduction, joint torque, error with running RMSE, performance card                                      |
 | Tab 3, Speed and Adaptation   | speed sweep, adaptation mode, rates, bounds                                                                                                                               | RMSE per speed, RMSE and gains per cycle, target and realized angle                                        |
 | Tab 4, Phase Plots            |                                                                                                                                                                           | centered (0, 0) transversal Lissajous phase plot (full-resolution TLineSeries with x = 0 and y = 0 crosshairs) and phase plane of both planes                                                     |
@@ -194,13 +196,34 @@ Centered symmetric 4-frequency sagittal sweep with f_fro = 0.25 Hz fixed (A_sag 
 | 0.75       | 3 to 1           | 90 (3-lobe)        | 0 (cubic S)      | 1.0020         | 0.1890         | 42.75                |
 | 1.00       | 4 to 1           | 90 (4-lobe)        | 22.5 (quartic W) | 1.3243         | 0.1890         | 56.45                |
 
+Stop-free passive frontal release from 30°, 90° and 180° (`cbBodyStop` off, 3D trunk contact at -4.512°).
+
+| Case | k (N m/rad) | C (N m s/rad) | ζ | Min angle 30° (deg) | Min angle 90° (deg) | Min angle 180° (deg) | Trunk status |
+| ---- | ----------- | ------------- | - | ------------------- | ------------------- | -------------------- | ------------ |
+| Undamped gravity | 0.00 | 0.0000 | 0.000 | -30.000 | -90.000 | 180.000 | Penetrates torso |
+| Low damp. demo | 30.00 | 1.4269 | 0.150 | -18.674 | -54.054 | -89.840 | Penetrates torso |
+| Min C (30° limit) | 30.00 | 4.9040 | 0.516 | -4.500 | -12.662 | -20.539 | Safe at 30° only |
+| Min C (180° limit) | 30.00 | 6.9430 | 0.730 | -0.996 | -2.729 | -4.500 | Safe full ROM |
+| Lit. default | 30.00 | 7.2298 | 0.760 | -0.752 | -2.049 | -3.184 | Safe full ROM |
+| Crit. damp (z=1) | 30.00 | 9.5129 | 1.000 | 0.000 | 0.000 | 0.000 | Monotonic, zero undershoot |
+| High k (fixed C) | 120.00 | 7.2298 | 0.391 | -6.744 | -20.303 | -38.948 | Penetrates torso |
+
+Stop-free frontal-frequency Lissajous sweep with f_sag = 0.25 Hz fixed (A_sag = 30°, A_fro = 4°, Start front. synced to r_fro(0), all runs clear -4.5°).
+
+| f_fro (Hz) | Ratio sag to fro | Phase 0° shape | Phase 90° shape | RMSE fro at 0° (deg) | RMSE fro at 90° (deg) | Min fro (deg) |
+| ---------- | ---------------- | -------------- | --------------- | -------------------- | --------------------- | ------------- |
+| 0.25       | 1 to 1           | Open diagonal  | Closed ellipse  | 0.1867               | 0.1890                | -3.79         |
+| 0.50       | 1 to 2           | Closed bow-tie | Open parabola   | 0.1866               | 0.1912                | -3.77         |
+| 0.75       | 1 to 3           | Open cubic S   | Closed 3-lobe   | 0.1886               | 0.1948                | -3.76         |
+| 1.00       | 1 to 4           | Closed 4-lobe  | Open quartic W  | 0.1940               | 0.2037                | -3.74         |
+
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 
 ## Build and run
 
 1. Open `Program/Project1.dproj` in RAD Studio Delphi 13 Florence CE.
 2. Build (Shift+F9) and run (F9). The program needs OpenGL 1.1, which every Windows graphics driver provides.
-3. The numerical test runs without Delphi (15 cases C1 to C15, 84 PASS checks, 25 independent RK4 cross-checks, add `-CfSSE2` on 32-bit Windows Free Pascal to match Linux x86_64 double rounding bit-for-bit):
+3. The numerical test runs without Delphi (16 cases C1 to C16, 93 PASS checks, 27 independent RK4 cross-checks, add `-CfSSE2` on 32-bit Windows Free Pascal to match Linux x86_64 double rounding bit-for-bit):
 
 ```bash
 cd "Final Project/Program/Verification"
@@ -210,12 +233,12 @@ diff --strip-trailing-cr TestShoulder_output.txt actual.txt
 python crosscheck.py actual.txt
 ```
 
-The first version of the report was built from Markdown by `Report/source/build_report.py`. Since then the Word file of `Report/` is the master copy, edited by hand, and revisions are patched into it in place by scripts such as `Report/source/revisions/rev2_patch.py`, `rev3_patch.py`, `rev3b_append_screenshots.py`, and `rev3c_patch.py`.
+The first version of the report was built from Markdown by `Report/source/build_report.py`. Since then the Word file of `Report/` is the master copy, edited by hand, and revisions are patched into it in place by scripts such as `Report/source/revisions/rev2_patch.py`, `rev3_patch.py`, `rev3b_append_screenshots.py`, `rev3c_patch.py`, and `rev3d_patch.py`.
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>
 
 ## Notes and issues
 
-The changes of every session are in [CHANGELOG.md](../CHANGELOG.md) and the problems with their resolution in [ISSUES.md](../ISSUES.md), mainly ISS-111 (3D view in the left column and real-time run), ISS-112 (passive real-time run, running RMSE, reference figures, report fixes), ISS-116 (lecturer revision with body stop at 0° abduction, shifted frontal target, see-through trunk, equation numbers flush right), ISS-170 to ISS-177 (round 2 revision with passive restitution and oscillation presets, active start angles, AAOS shoulder ROM limits and CheckRun fix, live parameter editing with phase continuity, closed elliptic-cylinder 3D trunk, independent sagittal and frontal frequencies, strict DFM validation, and Section R.1 live screenshots), and ISS-178 to ISS-179 (round 2c centered symmetric frontal mode with calibrated -4.5° 3D trunk clearance, editable frontal phase, auto-synced Start front., centered full-resolution Lissajous phase plots, expanded 23-trial Lissajous sweep, and Section R.2 report addendum).
+The changes of every session are in [CHANGELOG.md](../CHANGELOG.md) and the problems with their resolution in [ISSUES.md](../ISSUES.md), mainly ISS-111 (3D view in the left column and real-time run), ISS-112 (passive real-time run, running RMSE, reference figures, report fixes), ISS-116 (lecturer revision with body stop at 0° abduction, shifted frontal target, see-through trunk, equation numbers flush right), ISS-170 to ISS-177 (round 2 revision with passive restitution and oscillation presets, active start angles, AAOS shoulder ROM limits and CheckRun fix, live parameter editing with phase continuity, closed elliptic-cylinder 3D trunk, independent sagittal and frontal frequencies, strict DFM validation, and Section R.1 live screenshots), ISS-178 to ISS-179 (round 2c centered symmetric frontal mode with calibrated -4.5° 3D trunk clearance, editable frontal phase, auto-synced Start front., centered full-resolution Lissajous phase plots, expanded 23-trial Lissajous sweep, and Section R.2 report addendum), and ISS-190 (round 2d optional stop-free frontal mode with default off, Crit. damp z = 1 preset, non-clamping trunk-clearance diagnostics, C = 0 and k = 0 collision proof, frontal-frequency Lissajous phase-parity sweep, Section R.3 report addendum, and 5-page Demo Handout PDF).
 
 <p align="right"><sub><a href="#top">Back to top</a></sub></p>

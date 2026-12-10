@@ -226,6 +226,7 @@ type
     edtCFro: TEdit;
     lblKFro: TLabel;
     edtKFro: TEdit;
+    cbBodyStop: TCheckBox;
     lblRestit: TLabel;
     edtRestit: TEdit;
     lblWn: TLabel;
@@ -237,6 +238,7 @@ type
     btnPasLowDamp: TPanel;
     btnPasLitDef: TPanel;
     btnPasCodman: TPanel;
+    btnPasCritDamp: TPanel;
     gpPassive: TGridPanel;
     chtPassive: TChart;
     serPasSag: TFastLineSeries;
@@ -428,9 +430,11 @@ type
     procedure btnIdentFroClick(Sender: TObject);
     procedure btnPasSagClick(Sender: TObject);
     procedure btnPasFroClick(Sender: TObject);
+    procedure cbBodyStopClick(Sender: TObject);
     procedure btnPasLowDampClick(Sender: TObject);
     procedure btnPasLitDefClick(Sender: TObject);
     procedure btnPasCodmanClick(Sender: TObject);
+    procedure btnPasCritDampClick(Sender: TObject);
     procedure ChartDblClick(Sender: TObject);
     procedure ChartAfterDraw(Sender: TObject);
     procedure InputChanged(Sender: TObject);
@@ -503,6 +507,7 @@ type
     FLiveSetSum: array[TPlane] of Double;   { sum of e^2 since |e| last left the band }
     FLiveSetN: array[TPlane] of Int64;
     FLiveStartGains: array[TPlane] of TPIDGains;  { pre-run gains restored after live adaptation }
+    FLiveMinThetaDeg: array[TPlane] of Double;    { lowest angle reached during live run (ISS-190) }
     FUpdatingLiveEdits: Boolean;
     FLastLiveWarn: string;
     procedure AppException(Sender: TObject; E: Exception);
@@ -530,6 +535,7 @@ type
     function CurrentFrontalStopDeg: Double;
     procedure SyncFrontalStartAngle;
     procedure ApplyCenteredPhaseAxes(AChart: TChart);
+    procedure UpdateBodyStopControls;
     function ReadGains(APlane: TPlane; out AGains: TPIDGains): Boolean;
     function CheckRun(APlane: TPlane; const ASettings: TSimSettings; const APas: TPassiveParams;
       const ARef: TReference): Boolean;
@@ -1018,6 +1024,7 @@ begin
   FPasMass[plFrontal] := LDefaultArm.Mass;
   if ReadModel then
     ShowArm;
+  UpdateBodyStopControls;
   UpdatePeakSpeed;
   Log('INFO', 'Ready. Left: 3D arm; Start active or Start passive runs the sagittal plane, the frontal plane or ' +
     'both in real time until Stop. Tab 1: arm ' +
@@ -1666,9 +1673,10 @@ var
   LE: Double;
 begin
   APas.Theta0Deg := 0.0;
-  { Body stop for frontal plane: -4.5 deg in centered mode (calibrated to
-    3D trunk clearance, ISS-178) or 0 deg in shifted 1-cos mode (ISS-116). }
-  APas.HasStop := PlaneHasBodyStop(APlane);
+  { Optional frontal body stop (ISS-190): unchecked by default so passive
+    frontal clearance is governed purely by C, k and gravity; checking
+    cbBodyStop re-enables the rigid stop at -4.5 deg (centered) or 0 deg (1-cos). }
+  APas.HasStop := PlaneHasBodyStop(APlane) and cbBodyStop.Checked;
   if APlane = plFrontal then
     APas.StopDeg := CurrentFrontalStopDeg
   else
@@ -1680,10 +1688,13 @@ begin
   else
   begin
     Result := ReadNumber(edtCFro, 'C frontal', 0, 1.0e4, APas.C) and
-      ReadNumber(edtKFro, 'k frontal', 0, 1.0e5, APas.K) and
-      ReadNumber(edtRestit, 'Stop restitution e', 0, C_MAX_RESTITUTION, LE);
-    if Result then
-      APas.Restitution := LE;
+      ReadNumber(edtKFro, 'k frontal', 0, 1.0e5, APas.K);
+    if Result and cbBodyStop.Checked then
+    begin
+      Result := ReadNumber(edtRestit, 'Stop restitution e', 0, C_MAX_RESTITUTION, LE);
+      if Result then
+        APas.Restitution := LE;
+    end;
   end;
   if Result and (APas.C = 0) then
     Log('WARNING', 'C ' + C_PLANE_SHORT[APlane] + ' = 0: the passive arm is undamped.');
@@ -2009,7 +2020,20 @@ begin
         else
           LiveWarn(LErr);
       end;
-      if Wants(edtRestit) then
+      if Wants(cbBodyStop) then
+      begin
+        if LPas.HasStop <> cbBodyStop.Checked then
+        begin
+          LPas.HasStop := cbBodyStop.Checked;
+          if LPas.HasStop then
+            Log('INFO', LStamp + ' Live update (frontal): rigid body stop enabled at ' +
+              Fmt(LPas.StopDeg, '0.#') + ' deg.')
+          else
+            Log('INFO', LStamp + ' Live update (frontal): rigid body stop disabled (clearance governed by C and k).');
+          LChanged := True;
+        end;
+      end;
+      if Wants(edtRestit) and cbBodyStop.Checked then
       begin
         if ReadNumberSilent(edtRestit, 'Stop restitution e', 0, C_MAX_RESTITUTION, LVal, LErr) then
         begin
@@ -2490,7 +2514,7 @@ procedure TForm1.RunPassive(APlane: TPlane);
 var
   LPas, LPasFree: TPassiveParams;
   LSet: TSimSettings;
-  LRelease, LWn, LZeta: Double;
+  LRelease, LWn, LZeta, LMinDeg: Double;
   LResp, LRespFree: TResponse;
   LSeries: TChartSeries;
   LI: Integer;
@@ -2501,9 +2525,12 @@ begin
   WarnLargeAngle(APlane, LRelease, 'release angle', True);
   LSet.TEnd := Max(LSet.TEnd, 6.0);
   SimulatePassive(FArm, LPas, LRelease, 0.0, LSet, LResp);
-  { wn and zeta belong to the free pendulum. The body stop ends the frontal
-    swing at 0 deg, so they are measured on the same release without the
-    stop, as in the identification (ISS-116). }
+  LMinDeg := LRelease;
+  for LI := 0 to LResp.Count - 1 do
+    if LResp.ThetaDeg[LI] < LMinDeg then
+      LMinDeg := LResp.ThetaDeg[LI];
+  { wn and zeta belong to the free pendulum. When the optional body stop is
+    checked, measure wn and zeta on the same release without the stop. }
   if LPas.HasStop then
   begin
     LPasFree := LPas;
@@ -2526,7 +2553,18 @@ begin
     LSeries.EndUpdate;
   end;
   ResetChart(chtPassive);
-  if LResp.Contacts > 0 then
+  if (APlane = plFrontal) and (not LPas.HasStop) then
+  begin
+    if LMinDeg < C_FRO_STOP_CENTERED then
+      Log('WARNING', 'Passive test frontal (no body stop): arm reached ' + Fmt(LMinDeg, '0.00') +
+        ' deg (< ' + Fmt(C_FRO_STOP_CENTERED, '0.#') + ' deg trunk contact). Raise C frontal or lower k ' +
+        'frontal (e.g. Lit. default zeta = 0.76 or Crit. damp zeta = 1.0) to prevent trunk penetration.')
+    else
+      Log('INFO', 'Passive test frontal (no body stop): lowest angle ' + Fmt(LMinDeg, '0.000') +
+        ' deg (>= ' + Fmt(C_FRO_STOP_CENTERED, '0.#') + ' deg trunk contact); zero trunk penetration ' +
+        'achieved purely through C and k.');
+  end
+  else if LResp.Contacts > 0 then
   begin
     if LPas.Restitution > 0.0 then
       Log('INFO', 'Passive test ' + C_PLANE_SHORT[APlane] + ': the arm hit the body stop at ' +
@@ -2543,15 +2581,20 @@ begin
     edtWn.Text := Fmt(LWn);
     edtZeta.Text := Fmt(LZeta);
     Log('INFO', 'Passive test ' + C_PLANE_SHORT[APlane] + ' (C = ' + Fmt(LPas.C) + ', k = ' + Fmt(LPas.K) +
-      '): wn = ' + Fmt(LWn) + ' rad/s, zeta = ' + Fmt(LZeta) + ', final angle ' +
-      Fmt(LResp.ThetaDeg[LResp.Count - 1], '0.000') + ' deg.');
+      '): wn = ' + Fmt(LWn) + ' rad/s, zeta = ' + Fmt(LZeta) + ', min ' + Fmt(LMinDeg, '0.000') +
+      ' deg, final ' + Fmt(LResp.ThetaDeg[LResp.Count - 1], '0.000') + ' deg.');
   end
   else
   begin
     edtWn.Text := '';
     edtZeta.Text := '';
-    Log('WARNING', 'Passive test ' + C_PLANE_SHORT[APlane] + ': the arm does not swing through the ' +
-      'rest angle twice (zeta >= 1 or a too short run), so wn and zeta cannot be measured.');
+    if LMinDeg >= -1.0e-6 then
+      Log('INFO', 'Passive test ' + C_PLANE_SHORT[APlane] + ' (C = ' + Fmt(LPas.C) + ', k = ' + Fmt(LPas.K) +
+        '): critically damped or overdamped (zeta >= 1.0), monotonic return with zero negative undershoot ' +
+        '(min ' + Fmt(LMinDeg, '0.000') + ' deg, final ' + Fmt(LResp.ThetaDeg[LResp.Count - 1], '0.000') + ' deg).')
+    else
+      Log('WARNING', 'Passive test ' + C_PLANE_SHORT[APlane] + ': the arm does not swing through the ' +
+        'rest angle twice (zeta >= 1 or a too short run), so wn and zeta cannot be measured.');
   end;
 end;
 
@@ -2645,6 +2688,63 @@ end;
   k = 2.0 N m/rad, zeta = 0.15 and frontal stop restitution e = 0.50, giving
   a slower, longer free oscillation (~4.5 s sagittal, ~2.0 s frontal).
   Literature targets stay unchanged. }
+procedure TForm1.UpdateBodyStopControls;
+begin
+  edtRestit.Enabled := cbBodyStop.Checked;
+  edtRestit.ReadOnly := not cbBodyStop.Checked;
+  if cbBodyStop.Checked then
+    edtRestit.Color := C_COLOR_EDIT
+  else
+    edtRestit.Color := C_COLOR_READONLY;
+end;
+
+procedure TForm1.cbBodyStopClick(Sender: TObject);
+begin
+  UpdateBodyStopControls;
+  if not FReady then
+    Exit;
+  if FLiveRunning then
+    ApplyLiveParams(cbBodyStop, True)
+  else if cbBodyStop.Checked then
+    Log('INFO', 'Frontal rigid body stop enabled at ' + Fmt(CurrentFrontalStopDeg, '0.#') +
+      ' deg (restitution e is now editable).')
+  else
+    Log('INFO', 'Frontal rigid body stop disabled (ISS-190): passive and active motion are governed ' +
+      'purely by C, k and gravity; tune C and k so passive release clears ' +
+      Fmt(C_FRO_STOP_CENTERED, '0.#') + ' deg.');
+end;
+
+{ Critically damped preset (ISS-190): sets C from Equation 1.9a for zeta = 1.0
+  using the current k and arm so passive frontal release decays monotonically
+  with zero negative undershoot (theta >= 0 deg) without any body stop. }
+procedure TForm1.btnPasCritDampClick(Sender: TObject);
+var
+  LKSag, LKFro, LCSag, LCFro: Double;
+  LErr: string;
+begin
+  if (not FLiveRunning) and (not ReadModel) then
+    Exit;
+  if not ReadNumberSilent(edtKSag, 'k sagittal', 0, 1.0e5, LKSag, LErr) then
+    LKSag := LiteratureTargets(plSagittal, FArm).KLit;
+  if not ReadNumberSilent(edtKFro, 'k frontal', 0, 1.0e5, LKFro, LErr) then
+    LKFro := LiteratureTargets(plFrontal, FArm).KLit;
+  LCSag := DampingForZeta(FArm, LKSag, 1.0);
+  LCFro := DampingForZeta(FArm, LKFro, 1.0);
+  FUpdatingLiveEdits := True;
+  try
+    edtCSag.Text := Fmt(LCSag);
+    edtCFro.Text := Fmt(LCFro);
+  finally
+    FUpdatingLiveEdits := False;
+  end;
+  if FLiveRunning then
+    ApplyLiveParams(nil, False)
+  else
+    Log('INFO', 'Critical damping preset applied (zeta = 1.0, zero negative undershoot without a body stop): ' +
+      'C sag. = ' + Fmt(LCSag) + ' (k = ' + Fmt(LKSag) + '), C front. = ' + Fmt(LCFro) +
+      ' N m s/rad (k = ' + Fmt(LKFro) + ' N m/rad).');
+end;
+
 procedure TForm1.btnPasCodmanClick(Sender: TObject);
 var
   LC: Double;
@@ -3520,9 +3620,9 @@ begin
         LOn := False
       else if FLiveRunning then
         LOn := (LBtn = btnLiveStop) or (LBtn = btnLiveApply) or (LBtn = btnPasLowDamp) or
-          (LBtn = btnPasLitDef) or (LBtn = btnPasCodman) or (LBtn = btnCamReset) or
-          (LBtn = btnEquations) or (LBtn = btnRefFigures) or (LBtn = btnExportCSV) or
-          (LBtn = btnExportPNG)
+          (LBtn = btnPasLitDef) or (LBtn = btnPasCodman) or (LBtn = btnPasCritDamp) or
+          (LBtn = btnCamReset) or (LBtn = btnEquations) or (LBtn = btnRefFigures) or
+          (LBtn = btnExportCSV) or (LBtn = btnExportPNG)
       else
         LOn := (LBtn <> btnLiveStop) and (LBtn <> btnLiveApply);
       if LBtn.Enabled <> LOn then
@@ -3667,6 +3767,7 @@ begin
     FLiveLast[LPlane] := Default(TTrackSample);
     FLiveSetSum[LPlane] := 0.0;
     FLiveSetN[LPlane] := 0;
+    FLiveMinThetaDeg[LPlane] := LInitDeg[LPlane];
     if not (LPlane in LPlanes) then
       Continue;
     FLiveStartGains[LPlane] := LGains[LPlane];
@@ -3767,7 +3868,9 @@ begin
             Fmt(FLive[LPlane].Gains.Ki, '0.###') + ', Kd ' + Fmt(FLive[LPlane].Gains.Kd, '0.###');
       end;
       if FLive[LPlane].Contacts > 0 then
-        LText := LText + ', ' + IntToStr(FLive[LPlane].Contacts) + ' step(s) on the body stop';
+        LText := LText + ', ' + IntToStr(FLive[LPlane].Contacts) + ' step(s) on the body stop'
+      else if (LPlane = plFrontal) and (not FLive[LPlane].PassiveParams.HasStop) then
+        LText := LText + ', min ' + Fmt(FLiveMinThetaDeg[plFrontal], '0.00') + ' deg (no stop)';
       LText := LText + '.';
     end;
   if FLivePassive then
@@ -3776,6 +3879,11 @@ begin
     LMode := 'Active real-time run (' + LivePlaneText + ')';
   Log('INFO', LMode + ' stopped (' + AReason + ') at t = ' + Fmt(FLiveLast[plSagittal].T, '0.000') +
     ' s.' + LText);
+  if (FLive[plFrontal] <> nil) and (not FLive[plFrontal].PassiveParams.HasStop) and
+    (FLiveMinThetaDeg[plFrontal] < C_FRO_STOP_CENTERED) then
+    Log('WARNING', 'Frontal run without body stop reached ' + Fmt(FLiveMinThetaDeg[plFrontal], '0.00') +
+      ' deg (< ' + Fmt(C_FRO_STOP_CENTERED, '0.#') + ' deg trunk contact). Raise C frontal or lower k frontal ' +
+      'to prevent trunk penetration.');
   if FLiveAdapt then
   begin
     SetGainEditsLocked(False);
@@ -4070,6 +4178,8 @@ begin
             Continue;
           end;
           FLive[LPlane].Step(True, LS[LPlane]);
+          if LS[LPlane].ThetaDeg < FLiveMinThetaDeg[LPlane] then
+            FLiveMinThetaDeg[LPlane] := LS[LPlane].ThetaDeg;
           if Abs(LS[LPlane].ErrDeg) > FLiveBand then
           begin
             FLiveSetSum[LPlane] := 0.0;

@@ -148,4 +148,15 @@ C15 centered frontal 0 deg (A=4, f=0.25 Hz, start=0, stop=-4.5): RMSE = 0.186622
 [PASS] C15 centered 0 deg RMSE below criterion = 0.18662191
 C15 live phase edit 90->0 deg at 1.5 s: |delta tau| = 56.7659 N m
 [PASS] C15 live phase edit suppresses derivative spike = 56.765885
+C16 unstopped lit (k=30, zeta=0.76): min(30) = -0.7518 deg, min(90) = -2.0489 deg, min(180) = -3.1843 deg
+[PASS] C16 lit 30 deg unstopped clears -4.5 deg = -0.75180174
+[PASS] C16 lit 90 deg unstopped clears -4.5 deg = -2.0489297
+[PASS] C16 lit 180 deg unstopped clears -4.5 deg = -3.1843174
+C16 unstopped crit (k=30, zeta=1.0, C=9.5129): min(30) = 0.0000 deg, min(180) = 0.0000 deg
+[PASS] C16 crit 30 deg unstopped stays >= 0 deg = 1.6436781E-20
+[PASS] C16 crit 180 deg unstopped stays >= 0 deg = 2.241206E-19
+[PASS] C16 zeta=0.50 at 30 deg penetrates -4.5 deg = -4.857802
+[PASS] C16 zeta=0.55 at 30 deg clears -4.5 deg = -3.7612067
+[PASS] C16 k=80 at fixed C penetrates -4.5 deg = -4.5633974
+[PASS] C16 k=10 at fixed C stays >= 0 deg = 4.7397755E-11
 Failures: 0

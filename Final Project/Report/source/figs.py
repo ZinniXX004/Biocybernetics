@@ -814,6 +814,128 @@ def placeholder(name, text):
     save(fig, name)
 
 
+def fig_r2d_unstopped_ck():
+    """Round 2d (ISS-190): Unstopped passive frontal clearance governed purely by C and k."""
+    style()
+    fig, axes = plt.subplots(1, 3, figsize=(8.2, 2.95))
+
+    # Panel (a): zeta sweep (incl. C=0, k=0) at release 30 deg, no body stop
+    ax = axes[0]
+    ax.axhspan(-34, -4.5, color=RED, alpha=0.09, zorder=0)
+    ax.axhline(-4.5, color=RED, ls="--", lw=1.0, label="trunk (-4.5 deg)")
+    ax.axhline(0.0, color=GREY, ls=":", lw=0.8)
+    z_specs = [
+        ("r3d_ck0", RED, "C=0, k=0 (-30.0 deg)"),
+        ("r3d_z_015", ORANGE, r"$\zeta=0.15$ (C=1.43)"),
+        ("r3d_z_050", PURPLE, r"$\zeta=0.50$ (C=4.76)"),
+        ("r3d_z_076", BLUE, r"$\zeta=0.76$ (Lit., 7.23)"),
+        ("r3d_z_100", GREEN, r"$\zeta=1.00$ (Crit., 9.51)"),
+    ]
+    for tag, col, lbl in z_specs:
+        d = load(tag)
+        ls = "-." if tag == "r3d_ck0" else "-"
+        ax.plot(d["t_s"], d["th_deg"], color=col, ls=ls, lw=1.2, label=lbl)
+    ax.set_xlim(0, 1.8)
+    ax.set_ylim(-33, 33)
+    ax.set_xlabel("t (s)")
+    ax.set_ylabel(r"abduction $\theta_{fro}$ (deg)")
+    ax.set_title("(a) Vary C (and C=0, k=0)", fontsize=8.5)
+    ax.legend(loc="upper right", fontsize=5.8, frameon=True, facecolor="white", framealpha=0.92, edgecolor="none")
+
+    # Panel (b): k sweep at fixed C = 7.23 N m s/rad, release 30 deg, no body stop
+    ax = axes[1]
+    ax.axhspan(-8, -4.5, color=RED, alpha=0.09, zorder=0)
+    ax.axhline(-4.5, color=RED, ls="--", lw=1.0, label="trunk (-4.5 deg)")
+    ax.axhline(0.0, color=GREY, ls=":", lw=0.8)
+    k_specs = [
+        ("r3d_k_10", GREEN, r"k=10 ($\zeta=1.05$)"),
+        ("r3d_k_30", BLUE, r"k=30 ($\zeta=0.76$)"),
+        ("r3d_k_50", PURPLE, r"k=50 ($\zeta=0.63$)"),
+        ("r3d_k_80", ORANGE, r"k=80 ($\zeta=0.51$)"),
+    ]
+    for tag, col, lbl in k_specs:
+        d = load(tag)
+        ax.plot(d["t_s"], d["th_deg"], color=col, lw=1.25, label=lbl)
+    ax.set_xlim(0, 1.8)
+    ax.set_ylim(-7.5, 32)
+    ax.set_xlabel("t (s)")
+    ax.set_title("(b) Vary k (C = 7.23 fixed)", fontsize=8.5)
+    ax.legend(loc="upper right", fontsize=6.4, frameon=True, facecolor="white", framealpha=0.9, edgecolor="none")
+
+    # Panel (c): (k, C) clearance design map without body stop
+    ax = axes[2]
+    b = load("r3d_boundary")
+    kv = b["k_Nm_rad"]
+    ax.fill_between(kv, 0.0, b["C_min_30"], color=RED, alpha=0.11, label="penetrates at 30 deg")
+    ax.fill_between(kv, b["C_min_180"], b["C_crit"], color=BLUE, alpha=0.10, label="clear 30..180 deg")
+    ax.fill_between(kv, b["C_crit"], 21.0, color=GREEN, alpha=0.10, label=r"$\theta\geq 0^\circ$ ($\zeta\geq 1$)")
+    ax.plot(kv, b["C_min_30"], color=ORANGE, ls="--", lw=1.1, label="min C (30 deg)")
+    ax.plot(kv, b["C_min_180"], color=BLUE, lw=1.2, label="min C (180 deg)")
+    ax.plot(kv, b["C_crit"], color=GREEN, lw=1.2, label=r"$C_{crit}$ ($\zeta=1$)")
+    ax.scatter([30.0, 30.0, 30.0, 80.0], [7.2298, 9.5129, 1.4269, 7.2298],
+               c=[BLUE, GREEN, ORANGE, RED], s=26, zorder=5, edgecolors="white", linewidths=0.5)
+    ax.annotate("Lit.", (30.0, 7.23), xytext=(36, 6.0), fontsize=6.8, color=BLUE, fontweight="bold")
+    ax.annotate("Crit.", (30.0, 9.51), xytext=(36, 9.1), fontsize=6.8, color=GREEN, fontweight="bold")
+    ax.annotate("Low", (30.0, 1.43), xytext=(36, 1.1), fontsize=6.8, color=ORANGE, fontweight="bold")
+    ax.annotate("k=80", (80.0, 7.23), xytext=(84, 5.5), fontsize=6.8, color=RED, fontweight="bold")
+    ax.set_xlim(2, 122)
+    ax.set_ylim(0, 20.5)
+    ax.set_xlabel("stiffness k (N m/rad)")
+    ax.set_ylabel("damping C (N m s/rad)")
+    ax.set_title("(c) Stop-free (k, C) safe map", fontsize=8.5)
+    ax.legend(loc="upper left", fontsize=5.5, frameon=True, facecolor="white", framealpha=0.92, edgecolor="none")
+
+    fig.suptitle("Unstopped passive frontal clearance governed purely by damping C and stiffness k (ISS-190)",
+                 fontsize=9.2, y=0.97)
+    fig.tight_layout(rect=[0, 0, 1, 0.93])
+    save(fig, "fig2_r2d_unstopped_ck.png")
+
+
+def fig_r2d_liss_fro_sweep():
+    """Round 2d (ISS-190): Frontal-frequency Lissajous sweep (f_sag = 0.25 Hz fixed,
+    f_fro = 0.25, 0.50, 0.75, 1.00 Hz) comparing Phase front. = 0 deg vs 90 deg."""
+    style()
+    fig, axes = plt.subplots(2, 4, figsize=(8.2, 4.35), sharex=True, sharey=True)
+    rows = [
+        (0, [
+            ("r3d_fsw0_25", "1:1 (0.25 Hz) OPEN"),
+            ("r3d_fsw0_50", "1:2 (0.50 Hz) CLOSED"),
+            ("r3d_fsw0_75", "1:3 (0.75 Hz) OPEN"),
+            ("r3d_fsw0_100", "1:4 (1.00 Hz) CLOSED"),
+        ], r"Phase front. = 0 deg"),
+        (1, [
+            ("r3d_fsw90_25", "1:1 (0.25 Hz) CLOSED"),
+            ("r3d_fsw90_50", "1:2 (0.50 Hz) OPEN"),
+            ("r3d_fsw90_75", "1:3 (0.75 Hz) CLOSED"),
+            ("r3d_fsw90_100", "1:4 (1.00 Hz) OPEN"),
+        ], r"Phase front. = 90 deg"),
+    ]
+    for r_idx, specs, row_lbl in rows:
+        for c_idx, (tag, title) in enumerate(specs):
+            ax = axes[r_idx, c_idx]
+            d = load(tag)
+            is_closed = "CLOSED" in title
+            ax.axhline(0.0, color=GREY, ls=":", lw=0.7)
+            ax.axvline(0.0, color=GREY, ls=":", lw=0.7)
+            ax.axvline(-4.5, color=RED, ls="--", lw=0.7, alpha=0.55)
+            ax.plot(d["ref_fro"], d["ref_sag"], color=GREY, ls="--", lw=0.85, label="target")
+            ax.plot(d["th_fro"], d["th_sag"], color=BLUE if is_closed else ORANGE, lw=1.15, label="realized")
+            ax.set_xlim(-4.8, 4.8)
+            ax.set_ylim(-34, 34)
+            ax.set_title(title, fontsize=7.6, color=BLUE if is_closed else "#9A4A00",
+                         fontweight="bold" if is_closed else "normal")
+            if r_idx == 1:
+                ax.set_xlabel(r"$\theta_{fro}$ (deg)", fontsize=7.6)
+            if c_idx == 0:
+                ax.set_ylabel(row_lbl + "\n" + r"$\theta_{sag}$ (deg)", fontsize=7.6)
+            if r_idx == 0 and c_idx == 0:
+                ax.legend(loc="upper left", fontsize=6.0, frameon=True, facecolor="white", framealpha=0.9, edgecolor="none")
+    fig.suptitle(r"Frontal-frequency Lissajous sweep ($f_{sag}=0.25$ Hz fixed, $A_{sag}=30^\circ$, $A_{fro}=4^\circ$, no stop)",
+                 fontsize=9.0, y=0.98)
+    fig.tight_layout(rect=[0, 0, 1, 0.94])
+    save(fig, "fig2_r2d_liss_fro_sweep.png")
+
+
 PLACEHOLDERS = {
     "ph_main.png": "Whole window during Start active, defaults, about 20 s after Start,\n"
     "tab 2 (PID Tracking) open: 3D arm on the left, four charts scrolling",
@@ -858,6 +980,10 @@ if __name__ == "__main__":
         fig_r2c_lissajous_grid()
         fig_r2c_lissajous_sweep()
         fig_r2c_lissajous_modes()
+    if (DATA / "r3d_unstopped_summary.csv").exists():
+        fig_r2d_unstopped_ck()
+    if (DATA / "r3d_liss_fro_summary.csv").exists():
+        fig_r2d_liss_fro_sweep()
     for n, t in PLACEHOLDERS.items():
         placeholder(n, t)
     print("figures written to", FIG)

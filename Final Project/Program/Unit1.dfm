@@ -779,7 +779,7 @@ object Form1: TForm1
               Left = 0
               Top = 0
               Width = 300
-              Height = 1268
+              Height = 1294
               Align = alTop
               BevelOuter = bvNone
               Color = 16117996
@@ -1680,7 +1680,7 @@ object Form1: TForm1
                 Left = 6
                 Top = 6
                 Width = 288
-                Height = 330
+                Height = 356
                 Margins.Left = 0
                 Margins.Top = 0
                 Margins.Right = 0
@@ -1857,9 +1857,30 @@ object Form1: TForm1
                   OnExit = LiveParamExit
                   OnKeyDown = LiveParamKeyDown
                 end
+                object cbBodyStop: TCheckBox
+                  Left = 12
+                  Top = 140
+                  Width = 264
+                  Height = 19
+                  Hint =
+                    'Optional rigid stop at -4.5 deg (centered) or 0 deg (1-cos' +
+                    '). Leave unchecked so C and k govern frontal clearance (IS' +
+                    'S-190)'
+                  Caption = 'Rigid body stop (frontal, optional)'
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -12
+                  Font.Name = 'Segoe UI'
+                  Font.Style = []
+                  ParentFont = False
+                  ParentShowHint = False
+                  ShowHint = True
+                  TabOrder = 5
+                  OnClick = cbBodyStopClick
+                end
                 object lblRestit: TLabel
                   Left = 12
-                  Top = 142
+                  Top = 168
                   Width = 160
                   Height = 15
                   Caption = 'Stop restitution e (-)'
@@ -1872,44 +1893,6 @@ object Form1: TForm1
                   Transparent = True
                 end
                 object edtRestit: TEdit
-                  Left = 176
-                  Top = 138
-                  Width = 100
-                  Height = 23
-                  Alignment = taRightJustify
-                  Color = 15269119
-                  Font.Charset = DEFAULT_CHARSET
-                  Font.Color = 3682854
-                  Font.Height = -13
-                  Font.Name = 'Consolas'
-                  Font.Style = [fsBold]
-                  ParentFont = False
-                  ParentShowHint = False
-                  ShowHint = True
-                  Hint =
-                    'Frontal body-stop restitution e in [0, 0.95] (0 = inelasti' +
-                    'c, 0.5 = demo bounce, live editable)'
-                  TabOrder = 5
-                  Text = '0'
-                  OnChange = InputChanged
-                  OnExit = LiveParamExit
-                  OnKeyDown = LiveParamKeyDown
-                end
-                object lblWn: TLabel
-                  Left = 12
-                  Top = 168
-                  Width = 160
-                  Height = 15
-                  Caption = 'Measured wn (rad/s)'
-                  Font.Charset = DEFAULT_CHARSET
-                  Font.Color = 3682854
-                  Font.Height = -12
-                  Font.Name = 'Segoe UI'
-                  Font.Style = []
-                  ParentFont = False
-                  Transparent = True
-                end
-                object edtWn: TEdit
                   Left = 176
                   Top = 164
                   Width = 100
@@ -1925,16 +1908,21 @@ object Form1: TForm1
                   ParentShowHint = False
                   ReadOnly = True
                   ShowHint = True
-                  Hint = 'Natural frequency of the last passive test'
+                  Hint =
+                    'Frontal body-stop restitution e in [0, 0.95] (active only ' +
+                    'when Rigid body stop is checked)'
                   TabOrder = 6
-                  Text = ''
+                  Text = '0'
+                  OnChange = InputChanged
+                  OnExit = LiveParamExit
+                  OnKeyDown = LiveParamKeyDown
                 end
-                object lblZeta: TLabel
+                object lblWn: TLabel
                   Left = 12
                   Top = 194
                   Width = 160
                   Height = 15
-                  Caption = 'Measured zeta (-)'
+                  Caption = 'Measured wn (rad/s)'
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = 3682854
                   Font.Height = -12
@@ -1943,7 +1931,7 @@ object Form1: TForm1
                   ParentFont = False
                   Transparent = True
                 end
-                object edtZeta: TEdit
+                object edtWn: TEdit
                   Left = 176
                   Top = 190
                   Width = 100
@@ -1959,13 +1947,47 @@ object Form1: TForm1
                   ParentShowHint = False
                   ReadOnly = True
                   ShowHint = True
-                  Hint = 'Damping ratio of the last passive test'
+                  Hint = 'Natural frequency of the last passive test'
                   TabOrder = 7
+                  Text = ''
+                end
+                object lblZeta: TLabel
+                  Left = 12
+                  Top = 220
+                  Width = 160
+                  Height = 15
+                  Caption = 'Measured zeta (-)'
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -12
+                  Font.Name = 'Segoe UI'
+                  Font.Style = []
+                  ParentFont = False
+                  Transparent = True
+                end
+                object edtZeta: TEdit
+                  Left = 176
+                  Top = 216
+                  Width = 100
+                  Height = 23
+                  Alignment = taRightJustify
+                  Color = 15855596
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = 3682854
+                  Font.Height = -13
+                  Font.Name = 'Consolas'
+                  Font.Style = [fsBold]
+                  ParentFont = False
+                  ParentShowHint = False
+                  ReadOnly = True
+                  ShowHint = True
+                  Hint = 'Damping ratio of the last passive test'
+                  TabOrder = 8
                   Text = ''
                 end
                 object btnPasSag: TPanel
                   Left = 12
-                  Top = 222
+                  Top = 248
                   Width = 128
                   Height = 30
                   BevelOuter = bvNone
@@ -1982,13 +2004,13 @@ object Form1: TForm1
                   ParentShowHint = False
                   ShowHint = True
                   Hint = 'Release the sagittal arm with the C and k above'
-                  TabOrder = 8
+                  TabOrder = 9
                   Tag = 8
                   OnClick = btnPasSagClick
                 end
                 object btnPasFro: TPanel
                   Left = 148
-                  Top = 222
+                  Top = 248
                   Width = 128
                   Height = 30
                   BevelOuter = bvNone
@@ -2004,14 +2026,14 @@ object Form1: TForm1
                   ParentFont = False
                   ParentShowHint = False
                   ShowHint = True
-                  Hint = 'Release the frontal arm with the C, k and e above'
-                  TabOrder = 9
+                  Hint = 'Release the frontal arm with the C and k above'
+                  TabOrder = 10
                   Tag = 9
                   OnClick = btnPasFroClick
                 end
                 object btnPasLowDamp: TPanel
                   Left = 12
-                  Top = 258
+                  Top = 284
                   Width = 128
                   Height = 28
                   BevelOuter = bvNone
@@ -2028,15 +2050,15 @@ object Form1: TForm1
                   ParentShowHint = False
                   ShowHint = True
                   Hint =
-                    'Set C for zeta = 0.15 and frontal stop restitution e = 0.5' +
-                    ' to show visible passive oscillations (applies live)'
-                  TabOrder = 10
+                    'Set C for zeta = 0.15 and e = 0.50 (shows trunk penetratio' +
+                    'n when stop is off, or damped bounce when stop is on)'
+                  TabOrder = 11
                   Tag = 6
                   OnClick = btnPasLowDampClick
                 end
                 object btnPasLitDef: TPanel
                   Left = 148
-                  Top = 258
+                  Top = 284
                   Width = 128
                   Height = 28
                   BevelOuter = bvNone
@@ -2053,19 +2075,19 @@ object Form1: TForm1
                   ParentShowHint = False
                   ShowHint = True
                   Hint =
-                    'Restore literature C and k (zeta = 0.76) and inelastic sto' +
-                    'p (e = 0) for the current arm (applies live)'
-                  TabOrder = 11
+                    'Restore literature C and k (zeta = 0.76) for the current a' +
+                    'rm (clears -4.5 deg across 30..180 deg without a stop)'
+                  TabOrder = 12
                   Tag = 4
                   OnClick = btnPasLitDefClick
                 end
                 object btnPasCodman: TPanel
                   Left = 12
-                  Top = 292
-                  Width = 264
+                  Top = 318
+                  Width = 128
                   Height = 28
                   BevelOuter = bvNone
-                  Caption = 'Codman pendulum (k=2, zeta=0.15)'
+                  Caption = 'Codman (k=2)'
                   Color = 8096000
                   Cursor = crHandPoint
                   Font.Charset = DEFAULT_CHARSET
@@ -2078,11 +2100,37 @@ object Form1: TForm1
                   ParentShowHint = False
                   ShowHint = True
                   Hint =
-                    'Slow relaxed pendulum demo: k = 2.0 N m/rad, zeta = 0.15, ' +
-                    'frontal stop e = 0.50 (applies live during a run)'
-                  TabOrder = 12
+                    'Slow relaxed pendulum demo: k = 2.0 N m/rad, zeta = 0.15 (' +
+                    'applies live during a run)'
+                  TabOrder = 13
                   Tag = 2
                   OnClick = btnPasCodmanClick
+                end
+                object btnPasCritDamp: TPanel
+                  Left = 148
+                  Top = 318
+                  Width = 128
+                  Height = 28
+                  BevelOuter = bvNone
+                  Caption = 'Crit. damp (z=1)'
+                  Color = 5346326
+                  Cursor = crHandPoint
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = clWhite
+                  Font.Height = -12
+                  Font.Name = 'Segoe UI'
+                  Font.Style = [fsBold]
+                  ParentBackground = False
+                  ParentFont = False
+                  ParentShowHint = False
+                  ShowHint = True
+                  Hint =
+                    'Set C for critical damping (zeta = 1.0) at current k so pa' +
+                    'ssive frontal stays >= 0 deg with zero undershoot (applies' +
+                    ' live)'
+                  TabOrder = 14
+                  Tag = 2
+                  OnClick = btnPasCritDampClick
                 end
               end
             end

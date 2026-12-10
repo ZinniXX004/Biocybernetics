@@ -877,6 +877,78 @@ begin
   end;
 end;
 
+{ C16: Unstopped passive frontal clearance governed purely by C and k (ISS-190).
+  Verifies that without any rigid body stop (HasStop = False), literature C and k
+  (zeta = 0.76) clear the calibrated -4.5 deg trunk boundary across 30..180 deg,
+  critical damping (zeta = 1.0) stays strictly >= 0 deg, and insufficient damping
+  (zeta = 0.50) or excessive stiffness at fixed C (k = 80) penetrates -4.5 deg. }
+procedure CaseC16;
+var
+  LSet: TSimSettings;
+  LPas: TPassiveParams;
+  LResp: TResponse;
+  LCrit, CLow50, CLow55, LMinLit30, LMinLit90, LMinLit180, LMinCrit30, LMinCrit180: Double;
+  LMin50, LMin55, LMinK80, LMinK10: Double;
+
+  function MinAngleDeg(const AResp: TResponse): Double;
+  var
+    LI: Integer;
+  begin
+    Result := AResp.ThetaDeg[0];
+    for LI := 1 to AResp.Count - 1 do
+      if AResp.ThetaDeg[LI] < Result then
+        Result := AResp.ThetaDeg[LI];
+  end;
+
+begin
+  LSet := DefaultSettings;
+  LSet.TEnd := 6.0;
+
+  LPas := MakePassive(GPas[plFrontal].C, GPas[plFrontal].K, 0.0, False, C_FRO_STOP_CENTERED);
+  SimulatePassive(GArm, LPas, 30.0, 0.0, LSet, LResp);
+  LMinLit30 := MinAngleDeg(LResp);
+  SimulatePassive(GArm, LPas, 90.0, 0.0, LSet, LResp);
+  LMinLit90 := MinAngleDeg(LResp);
+  SimulatePassive(GArm, LPas, 180.0, 0.0, LSet, LResp);
+  LMinLit180 := MinAngleDeg(LResp);
+  Writeln('C16 unstopped lit (k=30, zeta=0.76): min(30) = ', F4(LMinLit30),
+    ' deg, min(90) = ', F4(LMinLit90), ' deg, min(180) = ', F4(LMinLit180), ' deg');
+  Check('C16 lit 30 deg unstopped clears -4.5 deg', LMinLit30 > C_FRO_STOP_CENTERED, LMinLit30);
+  Check('C16 lit 90 deg unstopped clears -4.5 deg', LMinLit90 > C_FRO_STOP_CENTERED, LMinLit90);
+  Check('C16 lit 180 deg unstopped clears -4.5 deg', LMinLit180 > C_FRO_STOP_CENTERED, LMinLit180);
+
+  LCrit := DampingForZeta(GArm, GPas[plFrontal].K, 1.0);
+  LPas := MakePassive(LCrit, GPas[plFrontal].K, 0.0, False, C_FRO_STOP_CENTERED);
+  SimulatePassive(GArm, LPas, 30.0, 0.0, LSet, LResp);
+  LMinCrit30 := MinAngleDeg(LResp);
+  SimulatePassive(GArm, LPas, 180.0, 0.0, LSet, LResp);
+  LMinCrit180 := MinAngleDeg(LResp);
+  Writeln('C16 unstopped crit (k=30, zeta=1.0, C=', F4(LCrit), '): min(30) = ', F4(LMinCrit30),
+    ' deg, min(180) = ', F4(LMinCrit180), ' deg');
+  Check('C16 crit 30 deg unstopped stays >= 0 deg', LMinCrit30 >= -1.0e-6, LMinCrit30);
+  Check('C16 crit 180 deg unstopped stays >= 0 deg', LMinCrit180 >= -1.0e-6, LMinCrit180);
+
+  CLow50 := DampingForZeta(GArm, GPas[plFrontal].K, 0.50);
+  CLow55 := DampingForZeta(GArm, GPas[plFrontal].K, 0.55);
+  LPas := MakePassive(CLow50, GPas[plFrontal].K, 0.0, False, C_FRO_STOP_CENTERED);
+  SimulatePassive(GArm, LPas, 30.0, 0.0, LSet, LResp);
+  LMin50 := MinAngleDeg(LResp);
+  LPas := MakePassive(CLow55, GPas[plFrontal].K, 0.0, False, C_FRO_STOP_CENTERED);
+  SimulatePassive(GArm, LPas, 30.0, 0.0, LSet, LResp);
+  LMin55 := MinAngleDeg(LResp);
+  Check('C16 zeta=0.50 at 30 deg penetrates -4.5 deg', LMin50 < C_FRO_STOP_CENTERED, LMin50);
+  Check('C16 zeta=0.55 at 30 deg clears -4.5 deg', LMin55 > C_FRO_STOP_CENTERED, LMin55);
+
+  LPas := MakePassive(GPas[plFrontal].C, 80.0, 0.0, False, C_FRO_STOP_CENTERED);
+  SimulatePassive(GArm, LPas, 30.0, 0.0, LSet, LResp);
+  LMinK80 := MinAngleDeg(LResp);
+  LPas := MakePassive(GPas[plFrontal].C, 10.0, 0.0, False, C_FRO_STOP_CENTERED);
+  SimulatePassive(GArm, LPas, 30.0, 0.0, LSet, LResp);
+  LMinK10 := MinAngleDeg(LResp);
+  Check('C16 k=80 at fixed C penetrates -4.5 deg', LMinK80 < C_FRO_STOP_CENTERED, LMinK80);
+  Check('C16 k=10 at fixed C stays >= 0 deg', LMinK10 >= -1.0e-6, LMinK10);
+end;
+
 var
   LI: Integer;
 begin
@@ -899,6 +971,7 @@ begin
   CaseC13;
   CaseC14;
   CaseC15;
+  CaseC16;
   Writeln('Failures: ', GFailures);
   Halt(GFailures);
 end.
