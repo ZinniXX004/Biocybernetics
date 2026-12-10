@@ -178,12 +178,13 @@ type
   TIdentSettings = record
     Mu0: Double;          { adaptation coefficient at k = 0 }
     Tau: Double;          { decay constant of mu(k) (iterations) }
-    MaxIter: Integer;     { accepted plus rejected iterations }
-    RelTol: Double;       { stop when (J_old - J_new) / J_old < RelTol ... }
+    MaxIter: Integer;     { 0 = unlimited (Target RMSE or manual Stop); > 0 = cap }
+    RelTol: Double;       { plateau threshold: (J_old - J_new) / J_old < RelTol ... }
     Patience: Integer;    { ... in this many accepted iterations in a row }
     Scaled: Boolean;      { D_i = 1 / sum s_i^2 instead of 1 }
     StepCap: Double;      { |dp_i| <= StepCap max(|p_i|, floor_i) }
     TargetRmseDeg: Double; { stop when RMSE <= TargetRmseDeg, 0 = disabled (ISS-162) }
+    StopOnPlateau: Boolean; { True = stop on calm/stall; False = warn and keep running (ISS-169) }
     NonNegK1: Boolean;    { enforce k1 >= 0 extension-resisting bound (ISS-161) }
     HasHyperStop: Boolean; { enforce rigid inelastic hyperextension stop (ISS-161) }
     HyperStopDeg: Double; { hyperextension limit in deg, <= 0 (ISS-161) }
@@ -222,6 +223,9 @@ type
     FMu: Double;
     FStatus: TIdentStatus;
     FMsg: string;
+    FPlateauReached: Boolean;
+    FPlateauIter: Integer;
+    FPlateauMsg: string;
     FHistJ: TVector;
     FHistRmse: TVector;
     FHistMu: TVector;
@@ -244,6 +248,9 @@ type
     property Settings: TIdentSettings read FSet;
     property Status: TIdentStatus read FStatus;
     property Msg: string read FMsg;
+    property PlateauReached: Boolean read FPlateauReached;
+    property PlateauIter: Integer read FPlateauIter;
+    property PlateauMsg: string read FPlateauMsg;
     property HistJ: TVector read FHistJ;
     property HistRmse: TVector read FHistRmse;
     property HistMu: TVector read FHistMu;
@@ -553,6 +560,7 @@ begin
   Result.Scaled := True;
   Result.StepCap := 0.25;
   Result.TargetRmseDeg := 0.0;
+  Result.StopOnPlateau := True;
   Result.NonNegK1 := False;
   Result.HasHyperStop := True;
   Result.HyperStopDeg := C_DEFAULT_HYPER_STOP_DEG;
@@ -1133,6 +1141,9 @@ begin
   FMu := FSet.Mu0;
   FStatus := isRunning;
   FMsg := '';
+  FPlateauReached := False;
+  FPlateauIter := 0;
+  FPlateauMsg := '';
   LAny := False;
   for LI := 0 to C_NPAR - 1 do
     LAny := LAny or FMask[LI];
@@ -1160,10 +1171,10 @@ begin
     FStatus := isFailed;
     FMsg := 'The initial parameters do not give a valid simulation. ' + FEval.Msg;
   end
-  else if (FSet.Mu0 <= 0.0) or (FSet.Tau <= 0.0) or (FSet.MaxIter < 1) then
+  else if (FSet.Mu0 <= 0.0) or (FSet.Tau <= 0.0) or (FSet.MaxIter < 0) then
   begin
     FStatus := isFailed;
-    FMsg := 'mu0 and tau must be positive and the iteration limit at least 1.';
+    FMsg := 'mu0 and tau must be positive and MaxIter must be >= 0 (0 = unlimited).';
   end
   else if (FSet.TargetRmseDeg > 0.0) and (FEval.RmseDeg <= FSet.TargetRmseDeg) then
   begin
@@ -1218,7 +1229,7 @@ begin
   Result := FStatus = isRunning;
   if not Result then
     Exit;
-  if FIter >= FSet.MaxIter then
+  if (FSet.MaxIter > 0) and (FIter >= FSet.MaxIter) then
   begin
     FStatus := isMaxIter;
     if (FSet.TargetRmseDeg > 0.0) and (FEval.RmseDeg > FSet.TargetRmseDeg) then
@@ -1272,15 +1283,28 @@ begin
     end
     else if FCalm >= FSet.Patience then
     begin
-      FStatus := isConverged;
-      if (FSet.TargetRmseDeg > 0.0) and (FEval.RmseDeg > FSet.TargetRmseDeg) then
-        FMsg := 'Converged above target RMSE (' + FmtF(FEval.RmseDeg, '0.0000') + ' deg > target ' +
-          FmtF(FSet.TargetRmseDeg, '0.####') + ' deg; relative change of J below ' + FmtG(FSet.RelTol, 3) + ' in ' +
-          IntToStr(FSet.Patience) + ' accepted iterations): check parameter/mu0 tuning, release offset, or ' +
-          'model/sensor noise floor.'
-      else
-        FMsg := 'Relative change of J below ' + FmtG(FSet.RelTol, 3) + ' in ' + IntToStr(FSet.Patience) +
-          ' accepted iterations.';
+      if FSet.StopOnPlateau or (FSet.TargetRmseDeg <= 0.0) then
+      begin
+        FStatus := isConverged;
+        if (FSet.TargetRmseDeg > 0.0) and (FEval.RmseDeg > FSet.TargetRmseDeg) then
+          FMsg := 'Converged above target RMSE (' + FmtF(FEval.RmseDeg, '0.0000') + ' deg > target ' +
+            FmtF(FSet.TargetRmseDeg, '0.####') + ' deg; relative change of J below ' + FmtG(FSet.RelTol, 3) + ' in ' +
+            IntToStr(FSet.Patience) + ' accepted iterations): check parameter/mu0 tuning, release offset, or ' +
+            'model/sensor noise floor.'
+        else
+          FMsg := 'Relative change of J below ' + FmtG(FSet.RelTol, 3) + ' in ' + IntToStr(FSet.Patience) +
+            ' accepted iterations.';
+      end
+      else if not FPlateauReached then
+      begin
+        FPlateauReached := True;
+        FPlateauIter := FIter;
+        FPlateauMsg := 'Convergence plateau reached at iteration ' + IntToStr(FIter) + ' (RMSE = ' +
+          FmtF(FEval.RmseDeg, '0.0000') + ' deg > target ' + FmtF(FSet.TargetRmseDeg, '0.####') +
+          ' deg; relative dJ < ' + FmtG(FSet.RelTol, 3) + ' for ' + IntToStr(FSet.Patience) +
+          ' accepted iterations). Solver keeps running live; press Stop manually when ready to inspect or retune ' +
+          'parameters/mu0.';
+      end;
     end;
   end
   else
@@ -1293,14 +1317,30 @@ begin
       FMsg := 'Step rejected (J would grow, mu0 halved).';
     if FMuScale < 1.0e-9 then
     begin
-      FStatus := isStalled;
-      if (FSet.TargetRmseDeg > 0.0) and (FEval.RmseDeg > FSet.TargetRmseDeg) then
-        FMsg := 'Stalled above target RMSE (' + FmtF(FEval.RmseDeg, '0.0000') + ' deg > target ' +
-          FmtF(FSet.TargetRmseDeg, '0.####') + ' deg; mu0 reduced below 1e-9 of start): check parameter/mu0 tuning, ' +
-          'release offset, or model/sensor noise floor.'
+      if FSet.StopOnPlateau or (FSet.TargetRmseDeg <= 0.0) then
+      begin
+        FStatus := isStalled;
+        if (FSet.TargetRmseDeg > 0.0) and (FEval.RmseDeg > FSet.TargetRmseDeg) then
+          FMsg := 'Stalled above target RMSE (' + FmtF(FEval.RmseDeg, '0.0000') + ' deg > target ' +
+            FmtF(FSet.TargetRmseDeg, '0.####') + ' deg; mu0 reduced below 1e-9 of start): check parameter/mu0 tuning, ' +
+            'release offset, or model/sensor noise floor.'
+        else
+          FMsg := 'No step reduces J any more (mu0 reduced below 1e-9 of its start value): a minimum ' +
+            'of J for the ticked parameters.';
+      end
       else
-        FMsg := 'No step reduces J any more (mu0 reduced below 1e-9 of its start value): a minimum ' +
-          'of J for the ticked parameters.';
+      begin
+        FMuScale := 1.0e-9;
+        if not FPlateauReached then
+        begin
+          FPlateauReached := True;
+          FPlateauIter := FIter;
+          FPlateauMsg := 'Convergence plateau reached at iteration ' + IntToStr(FIter) + ' (RMSE = ' +
+            FmtF(FEval.RmseDeg, '0.0000') + ' deg > target ' + FmtF(FSet.TargetRmseDeg, '0.####') +
+            ' deg; adaptive step scale reached 1e-9). Solver keeps running live; press Stop manually when ready to ' +
+            'inspect or retune parameters/mu0.';
+        end;
+      end;
     end;
   end;
   Result := FStatus = isRunning;

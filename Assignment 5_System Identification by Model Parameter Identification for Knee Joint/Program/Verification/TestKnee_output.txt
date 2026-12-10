@@ -144,5 +144,11 @@ C21 measured trial 1 offset 8 (tuned start, target 0.5 deg): converged, 1096 ite
 [PASS] C21 offset 8 yields physiological positive k1 > 0 (N m) = 4.6535167
 [PASS] C21 convergence above target triggers diagnostic message = 1
 [PASS] C21 safety cap reached above target triggers diagnostic message = 50
+C22 locked-iter plateau mode (off=8, target 0.5 deg): plateau at iter 1096, kept running to iter 1105, RMSE = 1.0980 deg
+[PASS] C22 plateau detected and solver keeps running live until manual Stop = 1105
+[PASS] C22 plateau RMSE matches measured floor (~1.10 deg > 0.5 deg target) = 1.0979891
+[PASS] C22 manual Stop transitions running plateau cleanly to isStopped = 1105
+C22 locked-iter synthetic target 0.5 deg: RMSE target reached, 35 iterations, RMSE = 0.4976 deg
+[PASS] C22 locked-iter mode auto-stops when Target RMSE 0.5 deg is reached = 35
 
 Failed checks: 0

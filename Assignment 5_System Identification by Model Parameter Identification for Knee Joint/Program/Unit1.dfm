@@ -1409,20 +1409,20 @@ object Form1: TForm1
             Left = 8
             Top = 32
             Width = 296
-            Height = 192
+            Height = 172
             Hint = 
-              'Training goal is Target RMSE (deg); 0 disables target stop. Safe' +
-              'ty cap prevents infinite loops. mu(k) = mu0 / (1 + k / tau). Hyp' +
-              'erextension stop <= 0 deg (default -5 deg).'
+              'Training goal is Target RMSE (deg); 0 disables target stop. Iter' +
+              'ations are locked (no cap): solver stops automatically only when' +
+              ' Target RMSE is reached, or manually via Stop. mu(k) = mu0 / (1 ' +
+              '+ k / tau).'
             ParentShowHint = False
             ShowHint = True
             Strings.Strings = (
               'Target RMSE (deg)=0.5'
               'Adaptation mu0 (-)=0.5'
               'Decay tau (iterations)=1000'
-              'Safety cap: max iterations=5000'
-              'Stop: relative change of J=1E-7'
-              'Stop: calm iterations=10'
+              'Plateau detect: rel. dJ=1E-7'
+              'Plateau detect: calm iters=10'
               'Step cap (fraction of |p|)=0.25'
               'Hyperextension stop (deg)=-5')
             TabOrder = 0
@@ -1432,6 +1432,20 @@ object Form1: TForm1
             ColWidths = (
               170
               120)
+          end
+          object lblIterCount: TLabel
+            Left = 10
+            Top = 208
+            Width = 296
+            Height = 16
+            AutoSize = False
+            Caption = 'Iterations (locked): 0 | Target RMSE or manual Stop'
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = 3682854
+            Font.Height = -11
+            Font.Name = 'Segoe UI'
+            Font.Style = [fsBold]
+            ParentFont = False
           end
           object chkScaled: TCheckBox
             Left = 10

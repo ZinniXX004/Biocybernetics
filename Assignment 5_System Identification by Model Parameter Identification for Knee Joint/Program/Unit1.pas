@@ -160,6 +160,7 @@ type
     btnLoadParams: TPanel;
     cardParams: TPanel;
     vleOpt: TValueListEditor;
+    lblIterCount: TLabel;
     chkScaled: TCheckBox;
     chkNonNegK1: TCheckBox;
     chkHyperStop: TCheckBox;
@@ -310,6 +311,7 @@ type
     FAnthro: TAnthro;           { subject of the last run }
     FIdent: TKneeIdentifier;    { running identification, nil otherwise }
     FStopRequest: Boolean;
+    FPlateauWarned: Boolean;
     FTickCount: Integer;
     FPlotted: Integer;          { history points already in the J and parameter charts }
     FEval: TEvaluation;         { last simulation or identification result }
@@ -372,6 +374,7 @@ type
     procedure PlotRun(const AEval: TEvaluation; AStart: Boolean);
     procedure PlotTorques(const AP: TParams);
     procedure UpdateIdentCharts;
+    procedure UpdateIterLabel(AIter: Integer; const ADetail: string; AColor: TColor);
     procedure FinishIdent;
     function ResultText: string;
     procedure ShowResult;
@@ -424,9 +427,8 @@ const
   C_KEY_G = 'Gravity g (m/s^2)';
   C_KEY_MU0 = 'Adaptation mu0 (-)';
   C_KEY_TAU = 'Decay tau (iterations)';
-  C_KEY_MAXIT = 'Safety cap: max iterations';
-  C_KEY_RELTOL = 'Stop: relative change of J';
-  C_KEY_CALM = 'Stop: calm iterations';
+  C_KEY_RELTOL = 'Plateau detect: rel. dJ';
+  C_KEY_CALM = 'Plateau detect: calm iters';
   C_KEY_TGTRMSE = 'Target RMSE (deg)';
   C_KEY_CAP = 'Step cap (fraction of |p|)';
   C_KEY_HYPERSTOP = 'Hyperextension stop (deg)';
@@ -787,8 +789,13 @@ begin
   FHasHyperStop := True;
   FHyperStopDeg := C_DEFAULT_HYPER_STOP_DEG;
   FParamsFromIdent := False;
+  FPlateauWarned := False;
   FLseActive := False;
   FRTLseReady := False;
+  lblIterCount.Hint := 'Read-only live iteration counter (no editable cap). Stops automatically only when ' +
+    'Target RMSE is reached, or manually via Stop.';
+  lblIterCount.ShowHint := True;
+  UpdateIterLabel(0, ' | Target RMSE or manual Stop', RGB(38, 50, 56));
   Log('INFO', 'Ready. Load data (or the file found next to the program), choose a trial, then Simulate or ' +
     'Identify. Play animates the result in the 3D view.');
   Log('INFO', 'Angle convention (horizontal thigh): theta = theta_clin (0 deg = full extension, > 0 = flexion, ' +
@@ -1185,12 +1192,11 @@ end;
 
 function TForm1.ReadSettings(out ASet: TIdentSettings): Boolean;
 var
-  LMaxIt, LCalm: Integer;
+  LCalm: Integer;
 begin
   ASet := DefaultIdentSettings;
   Result := ReadRange(vleOpt, C_KEY_MU0, 1.0e-12, 1.0e6, ASet.Mu0) and
     ReadRange(vleOpt, C_KEY_TAU, 1.0e-6, 1.0e12, ASet.Tau) and
-    ReadCount(vleOpt, C_KEY_MAXIT, 1, 1000000, LMaxIt) and
     ReadRange(vleOpt, C_KEY_RELTOL, 0, 1, ASet.RelTol) and
     ReadCount(vleOpt, C_KEY_CALM, 1, 100000, LCalm) and
     ReadRange(vleOpt, C_KEY_TGTRMSE, 0, 180, ASet.TargetRmseDeg) and
@@ -1198,7 +1204,10 @@ begin
     ReadHyperStop(ASet.HasHyperStop, ASet.HyperStopDeg);
   if Result then
   begin
-    ASet.MaxIter := LMaxIt;
+    { Iteration count is locked (no cap); when Target RMSE > 0, plateau emits a live
+      warning and keeps running until Target RMSE is reached or Stop is pressed. }
+    ASet.MaxIter := 0;
+    ASet.StopOnPlateau := ASet.TargetRmseDeg <= 0.0;
     ASet.Patience := LCalm;
     ASet.Scaled := chkScaled.Checked;
     ASet.NonNegK1 := chkNonNegK1.Checked;
@@ -1437,6 +1446,8 @@ begin
   redResult.Clear;
   tbAnim.Max := 1;
   FAnimIndex := 0;
+  FPlateauWarned := False;
+  UpdateIterLabel(0, ' | Target RMSE or manual Stop', RGB(38, 50, 56));
   lblAnim.Caption := 't = 0.000 s';
   pnlGL.Invalidate;
 end;
@@ -1653,6 +1664,12 @@ begin
   FPlotted := Length(LJ);
 end;
 
+procedure TForm1.UpdateIterLabel(AIter: Integer; const ADetail: string; AColor: TColor);
+begin
+  lblIterCount.Caption := 'Iterations (locked): ' + IntToStr(AIter) + ADetail;
+  lblIterCount.Font.Color := AColor;
+end;
+
 function TForm1.ResultText: string;
 var
   LS: TStringBuilder;
@@ -1813,6 +1830,8 @@ begin
   FPlotted := 0;
   FTickCount := 0;
   FStopRequest := False;
+  FPlateauWarned := False;
+  tmrIdent.Interval := 40;
   FParams := LP;
   FEval := FIdent.Eval;
   FHaveEval := True;
@@ -1822,9 +1841,10 @@ begin
   PlotRun(FEval, False);
   PlotTorques(FParams);
   UpdateIdentCharts;
-  Log('INFO', 'Identification started: J0 = ' + FmtG(FEval.J, 8) + ' rad^2, RMSE0 = ' + FmtF(FEval.RmseDeg, '0.000') +
-    ' deg, mu0 = ' + FmtG(LSet.Mu0, 6) + ', tau = ' + FmtG(LSet.Tau, 6) + ', scaling ' +
-    BoolToStr(LSet.Scaled, True) + ', target RMSE = ' + FmtG(LSet.TargetRmseDeg, 5) + ' deg, k1>=0 ' +
+  UpdateIterLabel(0, ' | running (target ' + FmtG(LSet.TargetRmseDeg, 4) + ' deg)', RGB(13, 71, 161));
+  Log('INFO', 'Identification started (iterations locked, no cap): J0 = ' + FmtG(FEval.J, 8) + ' rad^2, RMSE0 = ' +
+    FmtF(FEval.RmseDeg, '0.000') + ' deg, mu0 = ' + FmtG(LSet.Mu0, 6) + ', tau = ' + FmtG(LSet.Tau, 6) +
+    ', scaling ' + BoolToStr(LSet.Scaled, True) + ', target RMSE = ' + FmtG(LSet.TargetRmseDeg, 5) + ' deg, k1>=0 ' +
     BoolToStr(LSet.NonNegK1, True) + '.');
   if FIdent.Status <> isRunning then
   begin
@@ -1864,21 +1884,57 @@ begin
     if FStopRequest then
       FIdent.Stop('Stopped by the user after ' + IntToStr(FIdent.Iter) + ' iterations.');
     LRunning := FIdent.Status = isRunning;
-    LStart := GetTickCount;
-    while LRunning and (GetTickCount - LStart < C_TICK_BUDGET_MS) do
-      LRunning := FIdent.Step;
+    if LRunning then
+    begin
+      if FIdent.PlateauReached then
+      begin
+        { On plateau, pace at 1 step per 250 ms so charts stay visibly live with zero CPU spike }
+        LRunning := FIdent.Step;
+        tmrIdent.Interval := 250;
+      end
+      else
+      begin
+        LStart := GetTickCount;
+        while LRunning and (not FIdent.PlateauReached) and (GetTickCount - LStart < C_TICK_BUDGET_MS) do
+          LRunning := FIdent.Step;
+      end;
+    end;
     UpdateIdentCharts;
     Inc(FTickCount);
-    if FTickCount mod 5 = 0 then
+    if FIdent.PlateauReached and not FPlateauWarned then
+    begin
+      FPlateauWarned := True;
+      tmrIdent.Interval := 250;
+      Log('WARNING', FIdent.PlateauMsg);
+      FParams := FIdent.Params;
+      FEval := FIdent.Eval;
+      PlotRun(FEval, False);
+      PlotTorques(FParams);
+      ShowParams(FParams);
+      ShowResult;
+      pnlGL.Invalidate;
+    end
+    else if FTickCount mod 5 = 0 then
     begin
       FParams := FIdent.Params;
       FEval := FIdent.Eval;
       PlotRun(FEval, False);
+      PlotTorques(FParams);
       ShowParams(FParams);
+      pnlGL.Invalidate;
     end;
-    SetStatus('Iteration ' + IntToStr(FIdent.Iter) + ' (' + IntToStr(FIdent.Rejected) + ' rejected), J = ' +
-      FmtG(FIdent.Eval.J, 7) + ' rad^2, RMSE = ' + FmtF(FIdent.Eval.RmseDeg, '0.0000') + ' deg, mu = ' +
-      FmtG(FIdent.Mu, 4));
+    if FIdent.PlateauReached then
+      UpdateIterLabel(FIdent.Iter, ' | PLATEAU > target (press Stop)', RGB(230, 81, 0))
+    else
+      UpdateIterLabel(FIdent.Iter, ' | RMSE ' + FmtF(FIdent.Eval.RmseDeg, '0.000') + ' deg', RGB(13, 71, 161));
+    if FIdent.PlateauReached then
+      SetStatus('PLATEAU at iter ' + IntToStr(FIdent.Iter) + ' (started iter ' + IntToStr(FIdent.PlateauIter) +
+        '): RMSE = ' + FmtF(FIdent.Eval.RmseDeg, '0.0000') + ' deg > target ' +
+        FmtG(FIdent.Settings.TargetRmseDeg, 4) + ' deg. Running live; press Stop manually.')
+    else
+      SetStatus('Iteration ' + IntToStr(FIdent.Iter) + ' (' + IntToStr(FIdent.Rejected) + ' rejected), J = ' +
+        FmtG(FIdent.Eval.J, 7) + ' rad^2, RMSE = ' + FmtF(FIdent.Eval.RmseDeg, '0.0000') + ' deg, mu = ' +
+        FmtG(FIdent.Mu, 4));
     if not LRunning then
       FinishIdent;
   except
@@ -1899,6 +1955,7 @@ var
 begin
   if FIdent = nil then
     Exit;
+  tmrIdent.Interval := 40;
   UpdateIdentCharts;
   FParams := FIdent.Params;
   FEval := FIdent.Eval;
@@ -1908,14 +1965,21 @@ begin
     IntToStr(FIdent.Accepted) + ' accepted, ' + IntToStr(FIdent.Rejected) + ' rejected), J0 = ' + FmtG(LJ0, 7) +
     ' -> J = ' + FmtG(FEval.J, 7) + ' rad^2 (' + FmtF(100 * FEval.J / LJ0, '0.00') + ' %), last mu = ' +
     FmtG(FIdent.Mu, 4) + '. ' + FIdent.Msg;
+  if FIdent.Status = isTargetReached then
+    UpdateIterLabel(FIdent.Iter, ' | TARGET REACHED (' + FmtF(FEval.RmseDeg, '0.000') + ' deg)', RGB(46, 125, 50))
+  else if (FIdent.Settings.TargetRmseDeg > 0.0) and (FEval.RmseDeg > FIdent.Settings.TargetRmseDeg) then
+    UpdateIterLabel(FIdent.Iter, ' | stopped > target (' + FmtF(FEval.RmseDeg, '0.000') + ' deg)', RGB(230, 81, 0))
+  else
+    UpdateIterLabel(FIdent.Iter, ' | ' + StatusText(FIdent.Status) + ' (' + FmtF(FEval.RmseDeg, '0.000') + ' deg)',
+      RGB(38, 50, 56));
   ShowParams(FParams);
   FParamsFromIdent := True;
   PlotRun(FEval, False);
   PlotTorques(FParams);
   ShowResult;
-  if (FIdent.Settings.TargetRmseDeg > 0.0) and (FIdent.Status <> isTargetReached) and
-    (FIdent.Status <> isStopped) then
-    Log('WARNING', FIdentText)
+  if (FIdent.Settings.TargetRmseDeg > 0.0) and (FEval.RmseDeg > FIdent.Settings.TargetRmseDeg) then
+    Log('WARNING', FIdentText + ' Target RMSE ' + FmtG(FIdent.Settings.TargetRmseDeg, 4) + ' deg not reached (final ' +
+      FmtF(FEval.RmseDeg, '0.0000') + ' deg).')
   else if FIdent.Status in [isConverged, isTargetReached, isStalled, isStopped] then
     Log('INFO', FIdentText)
   else
@@ -2351,6 +2415,7 @@ begin
   ClearChart(chtJ);
   ClearChart(chtParam);
   FPlotted := 0;
+  FPlateauWarned := False;
   FIdentText := '';
   if LUpdate then
   begin
@@ -2363,6 +2428,7 @@ begin
     end;
     FEval := FIdent.Eval;
     UpdateIdentCharts;
+    UpdateIterLabel(FIdent.Iter, ' | RT (target ' + FmtG(LSet.TargetRmseDeg, 4) + ' deg)', RGB(13, 71, 161));
     if FIdent.Status <> isRunning then
       Log('INFO', FIdent.Msg);
   end
@@ -2571,6 +2637,15 @@ begin
     FEval := FIdent.Eval;
     ShowParams(FParams);
     PlotTorques(FParams);
+    if FIdent.PlateauReached and not FPlateauWarned then
+    begin
+      FPlateauWarned := True;
+      Log('WARNING', FIdent.PlateauMsg);
+    end;
+    if FIdent.PlateauReached then
+      UpdateIterLabel(FIdent.Iter, ' | PLATEAU > target (press STOP)', RGB(230, 81, 0))
+    else
+      UpdateIterLabel(FIdent.Iter, ' | RT RMSE ' + FmtF(FEval.RmseDeg, '0.000') + ' deg', RGB(13, 71, 161));
     if FIdent.Status <> isRunning then
     begin
       FinishIdent;

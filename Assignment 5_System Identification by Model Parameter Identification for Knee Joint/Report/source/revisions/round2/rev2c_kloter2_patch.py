@@ -178,7 +178,7 @@ def make_image_para(rid, docpr_id, pic_id, img_path, descr, max_w_in=6.20, max_h
     )
 
 
-def make_table(headers, rows, widths, aligns=None, sz_halfpt=22, bold_rows=None):
+def make_table(headers, rows, widths, aligns=None, sz_halfpt=22, bold_rows=None, pad_tb=52):
     assert sum(widths) == TEXT_WIDTH, f"widths sum {sum(widths)} != {TEXT_WIDTH}"
     if aligns is None:
         aligns = ["left"] * len(headers)
@@ -222,7 +222,7 @@ def make_table(headers, rows, widths, aligns=None, sz_halfpt=22, bold_rows=None)
                 f'<w:tcW w:w="{w}" w:type="dxa"/>'
                 f'<w:tcBorders>{bot}</w:tcBorders>'
                 f'{shd}'
-                f'<w:tcMar><w:top w:w="52" w:type="dxa"/><w:bottom w:w="52" w:type="dxa"/>'
+                f'<w:tcMar><w:top w:w="{pad_tb}" w:type="dxa"/><w:bottom w:w="{pad_tb}" w:type="dxa"/>'
                 f'<w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tcMar>'
                 f'<w:vAlign w:val="top"/>'
                 f'</w:tcPr>'
@@ -255,9 +255,9 @@ def make_table(headers, rows, widths, aligns=None, sz_halfpt=22, bold_rows=None)
 
 REV_ROW_169 = [
     "Batch-2 demo revision (2026-12-10)",
-    "Drive training by Target RMSE (0.5 and 0.1 deg) instead of iteration count; tune c, k1 to k4, phi1, phi2, mu0; prepare pre-saved best presets",
-    "Promoted Target RMSE (deg) to row 1 of vleOpt (default 0.5 deg), relabelled Maximum iterations to Safety cap: max iterations (5000), and logged a bold orange WARNING whenever identification converges or stalls above Target RMSE. Added Release offset (samples) in vleData (default 8 = 0.375 s on measured data, auto-0 on synth_*.DAT) with central-difference omega0 in DetectTrials: removing the examiner-hand transient drops Trial 1 RMSE from 1.5616 to 1.0980 deg and restores physiological k1 = +4.6535 N m > 0. Verified global ODE floor (1.0979 deg 5p, 1.0945 deg free BH/state), Coulomb friction diagnosis (0.4878 deg at fc = 0.1493 N m), resting noise (0.118 deg), synthetic target hits (32 iter <= 0.5 deg, 50 iter <= 0.1 deg), TestKnee C21, 5 presets in Data/, and 4 live captures (ISS-169).",
-    "Sec. R.2, Tables R.3 to R.6, Figs. R.11 to R.14, ISS-169",
+    "Drive training strictly by Target RMSE (0.5 and 0.1 deg) with locked iteration counter and live plateau warning; vary c, k1 to k4, phi1, phi2, mu0; prepare pre-saved presets",
+    "Promoted Target RMSE (deg) to row 1 of vleOpt (default 0.5 deg), removed the editable iteration cap completely, and added a locked read-only live counter caption (lblIterCount). With Target RMSE > 0, TKneeIdentifier (MaxIter = 0, StopOnPlateau = False) stops automatically only when RMSE <= Target RMSE; on plateau above target it logs a bold orange WARNING and keeps running live (250 ms pace in Identify and across passes in START REAL-TIME) until manual Stop. Added Release offset (samples) in vleData (default 8 = 0.375 s, auto-0 on synth_*.DAT) with central-difference omega0, cutting Trial 1 RMSE from 1.5616 to 1.0980 deg with physiological k1 = +4.6535 N m > 0. Added full 48-run parameter-variation comparison tables (c, k1 to k4, phi1, phi2, mu0, tau), global TRF floor (1.0979 deg) and Coulomb proof (0.4878 deg), TestKnee C21 to C22 (66 PASS, 0 FAIL), 5 presets in Data/, and 4 live captures (ISS-169).",
+    "Sec. R.2, Tables R.3 to R.7, Figs. R.11 to R.14, ISS-169",
 ]
 
 SHOTS_R2C = [
@@ -265,32 +265,33 @@ SHOTS_R2C = [
         "Figure R.11",
         "fig2_r2c_gui_measured_off8_top.png",
         "image_r2c_11_meas_off8_top.png",
-        "(Kloter 2 revision, ISS-169) Tab 1 on passsive2 (1).DAT with the new Release offset (samples) = 8 row "
-        "visible in Data and trials (t0 = 3.656 s, theta0 = 67.58 deg, omega0 = 4.863 rad/s, N = 248) after "
-        "loading Data/best_measured_trial1_off8.txt and running Identify: the fit locks onto the physiological "
-        "global minimum (RMSE = 1.0980 deg, k1 = +4.6657 N m > 0, rest angle 73.48 deg) and raises a bold orange "
-        "WARNING in Messages and warnings because convergence occurs above Target RMSE = 0.5 deg",
-        "Measured T1 off=8 preset + WARNING above target",
+        "(Kloter 2 revision, ISS-169) Live capture of Tab 1 on passsive2 (1).DAT with Release offset (samples) = 8 "
+        "(t0 = 3.656 s, theta0 = 67.58 deg, omega0 = 4.863 rad/s, N = 248) while Identify is running live past the "
+        "convergence plateau (iter 360, Stop button active): the fit locks onto the physiological global minimum "
+        "(RMSE = 1.0980 deg, k1 = +4.6657 N m > 0, rest angle 73.48 deg) and displays a bold orange WARNING in "
+        "Messages and warnings stating that plateau was reached above Target RMSE = 0.5 deg while keeping the "
+        "solver live until manual Stop",
+        "Measured T1 off=8 live plateau + orange WARNING",
     ),
     (
         "Figure R.12",
         "fig2_r2c_gui_measured_off8_analysis.png",
         "image_r2c_12_meas_off8_analysis.png",
-        "(Kloter 2 revision, ISS-169) Tab 2 (Torque, phase plane and residual) for the Release offset = 8 "
-        "physiological fit, with the left column scrolled to Gradient descent showing Target RMSE (deg) = 0.5 "
-        "in row 1 and Safety cap: max iterations = 5000 in row 4. Unlike the t = 0 fit in Figure R.4, the "
-        "extension torque k1 exp(-k2(theta - phi1)) stays strictly positive (+5 N m near 0 deg) and the net "
-        "static torque remains positive across [-15, 0] deg while residuals drop to max |e| = 2.52 deg",
-        "Tab 2 positive k1 torque + reordered vleOpt",
+        "(Kloter 2 revision, ISS-169) Live capture of Tab 2 (Torque, phase plane and residual) during the same "
+        "plateau run (iter 366), with the left column scrolled to Gradient descent confirming that the editable "
+        "iteration cap has been removed (7 rows in vleOpt, Target RMSE (deg) = 0.5 in row 1) and replaced by the "
+        "locked bold orange live caption Iterations (locked): 366 | PLATEAU > target (press Stop). The extension "
+        "torque k1 exp(-k2(theta - phi1)) stays strictly positive (+5 N m near 0 deg) with max |e| = 2.517 deg",
+        "Tab 2 positive k1 torque + locked lblIterCount",
     ),
     (
         "Figure R.13",
         "fig2_r2c_gui_synth_target05.png",
         "image_r2c_13_synth_target05.png",
         "(Kloter 2 revision, ISS-169) Tab 1 on Data/synth_noise000.DAT (auto-switched to Release offset = 0, "
-        "Target RMSE = 0.5 deg, mu0 = 1, default start parameters): stops immediately upon meeting the error "
-        "goal with status RMSE target reached after 32 iterations (31 accepted, 1 rejected, J = 0.008706 rad^2, "
-        "final RMSE = 0.4725 deg <= 0.5 deg, max |e| = 2.165 deg) and zero warning",
+        "Target RMSE = 0.5 deg, mu0 = 1, default start parameters): stops automatically upon meeting the error "
+        "goal with green caption Iterations (locked): 32 | TARGET REACHED (0.473 deg) after 32 iterations "
+        "(31 accepted, 1 rejected, J = 0.008706 rad^2, final RMSE = 0.4725 deg <= 0.5 deg, max |e| = 2.165 deg)",
         "Synthetic noiseless hits 0.5 deg target (32 iter)",
     ),
     (
@@ -298,9 +299,9 @@ SHOTS_R2C = [
         "fig2_r2c_gui_synth_target01.png",
         "image_r2c_14_synth_target01.png",
         "(Kloter 2 revision, ISS-169) Tab 1 on Data/synth_noise000.DAT scrolled to the top to confirm automatic "
-        "Release offset (samples) = 0 with Target RMSE = 0.1 deg and mu0 = 1: reaches RMSE target reached after "
-        "50 iterations (49 accepted, 1 rejected, J = 0.000376 rad^2, final RMSE = 0.0982 deg <= 0.1 deg, "
-        "max |e| = 0.302 deg), with measured and model curves visually indistinguishable",
+        "Release offset (samples) = 0 with Target RMSE = 0.1 deg and mu0 = 1: stops automatically with status "
+        "RMSE target reached after 50 iterations (49 accepted, 1 rejected, J = 0.000376 rad^2, final RMSE = "
+        "0.0982 deg <= 0.1 deg, max |e| = 0.302 deg), with measured and model curves visually indistinguishable",
         "Synthetic noiseless hits 0.1 deg target (50 iter)",
     ),
 ]
@@ -328,18 +329,23 @@ def apply(in_docx, out_docx):
     )
 
     p_r21 = (
-        "In earlier workflows, specifying a fixed iteration budget as the primary stopping input obscured the "
-        "true objective of system identification: a run that converged after 172 iterations could still exhibit "
-        "an unacceptable angular error without alerting the operator. In Program/Unit1.dfm and Program/Unit1.pas, "
-        "I promoted Target RMSE (deg) to the first row of the Gradient descent editor (vleOpt) with a default of "
-        "0.5 deg and relabelled Maximum iterations to Safety cap: max iterations (5000) so the iteration bound "
-        "acts strictly as a safeguard against non-terminating loops. Inside TKneeIdentifier.Step (Program/KneeModel.pas), "
-        "whenever identification terminates via convergence (isConverged), step collapse (isStalled), or the "
-        "iteration safety cap (isMaxIter) while TargetRmseDeg > 0 and final RMSE > TargetRmseDeg, the diagnostic "
-        "message now states explicitly that training stopped above the target error and prompts the user to inspect "
-        "parameter or mu0 tuning, the release offset, or the underlying model and sensor noise floor. In "
-        "TForm1.FinishIdent, this condition is rendered as a bold orange WARNING line in Messages and warnings "
-        "and echoed in the status bar, whereas reaching RMSE <= TargetRmseDeg logs a clean INFO confirmation."
+        "In earlier workflows, displaying an editable maximum-iteration input (even when relabelled as a safety "
+        "cap) gave the impression that training still terminates on an iteration limit rather than on the error "
+        "goal. In Program/Unit1.dfm and Program/Unit1.pas, I therefore removed the editable iteration-cap row "
+        "completely from vleOpt (leaving 7 configuration rows with Target RMSE (deg) = 0.5 in row 1 and plateau "
+        "detection thresholds Plateau detect: rel. dJ and Plateau detect: calm iters in rows 4 and 5) and added "
+        "a locked read-only live caption lblIterCount directly beneath vleOpt. Inside Program/KneeModel.pas, "
+        "TIdentSettings now accepts MaxIter = 0 (unlimited) and StopOnPlateau: Boolean, while TKneeIdentifier "
+        "exposes read-only PlateauReached, PlateauIter, and PlateauMsg properties. Whenever Target RMSE > 0 is "
+        "active in the GUI (MaxIter = 0, StopOnPlateau = False), the solver stops automatically if and only if "
+        "RMSE <= Target RMSE (turning lblIterCount bold green with TARGET REACHED and logging a clean INFO "
+        "confirmation). If convergence plateau is reached while RMSE still exceeds Target RMSE (either relative "
+        "dJ < RelTol for Patience accepted iterations or step-scale reduction reaching 1e-9), TKneeIdentifier "
+        "keeps running live without stopping, logs a single bold orange WARNING in Messages and warnings, turns "
+        "lblIterCount bold orange (PLATEAU > target (press Stop)), and continues updating the real-time charts "
+        "and 3D OpenGL view (paced at 250 ms per step during Identify, or pass-by-pass during START REAL-TIME) "
+        "until the operator explicitly presses Stop. This coupling makes plateau behavior immediately visible "
+        "on the live curves instead of hiding behind an automatic iteration cutoff."
     )
 
     p_r22 = (
@@ -364,86 +370,116 @@ def apply(in_docx, out_docx):
     )
 
     p_r23a = (
-        "To determine whether further tuning of c, k1 to k4, phi1, phi2, mu0, or an adaptive mu decay plus "
-        "Save/Recall checkpoint loop could push measured passsive2 (1).DAT below 0.5 deg or 0.1 deg, I ran a "
-        "complete Free Pascal sweep using KneeModel.pas across release offsets (0, 4, 6, 8 samples), adaptation "
-        "gains (mu0 = 0.2, 0.5, 1.0), default versus tuned starting parameters (c = 0.30, k1 = 4.50, k2 = 0.35, "
-        "k3 = -5.50, k4 = 0.58), 5-parameter versus 7-parameter identification (including phi1 and phi2), and all "
-        "three measured trials (Trial 1, Trial 2, Trial 3, and All-3 combined), summarized in Table R.3. At "
-        "offset 8 on Trial 1, the tuned start converges to 1.0980 deg in 1096 iterations at mu0 = 0.5 (754 "
-        "iterations at mu0 = 0.2, and 525 iterations with 7 parameters). Trial 2, Trial 3, and All-3 converge "
-        "to 1.1502 deg, 1.0594 deg, and 1.1219 deg respectively, all with physiological k1 > 0."
+        "To evaluate systematically how every starting parameter and adaptation hyperparameter affects "
+        "convergence and target-RMSE attainment, I compiled a 48-run Free Pascal sweep directly against "
+        "Program/KneeModel.pas varying all eight inputs: damping c (0.10 to 1.50), extension stiffness k1 "
+        "(-2.0 to 10.0, plus k1 >= 0 bound), extension rate k2 (0.35 to 12.0), flexion stiffness k3 (-0.50 to "
+        "-10.0), flexion rate k4 (0.58 to 6.00), phase offsets phi1 (0, 10, 20 deg) and phi2 (60, 70, 80 deg) "
+        "in both 5-parameter fixed and 7-parameter unlocked modes, adaptation gain mu0 (0.05 to 5.00), decay "
+        "constant tau (300, 1000, 3000), diagonal scaling versus unscaled gradient descent, and all measured "
+        "trials (Trial 1 at offset 0 and 8, Trial 2, Trial 3, and All-3 combined). Table R.3 summarizes the "
+        "measured-data variations and Table R.4 summarizes the matched-model synthetic variations on "
+        "Data/synth_noise000.DAT. Across all 38 measured combinations (Table R.3), every convergent start "
+        "reaches the exact same 1.0979 to 1.0987 deg plateau at offset 8 (with far starts in k1 to k4 gliding "
+        "monotonically down the curved exponential valley to 1.0982 to 1.1121 deg by 5000 iterations), and zero "
+        "of 38 measured runs reach 0.5 deg. Varying phi1 or phi2 in 5-parameter mode (or unlocking all 7 "
+        "parameters) produces the same 1.0979 to 1.0981 deg floor because k1 and k3 automatically rescale to "
+        "absorb phase shifts (s_phi1 = k1 k2 s_k1, s_phi2 = -k3 k4 s_k3). By contrast, on the matched synthetic "
+        "plant (Table R.4), 9 of 10 variations reach <= 0.5 deg (in 29 to 718 iterations) or <= 0.1 deg (in 50 "
+        "to 1706 iterations), while setting mu0 = 0.1 too small stalls at 1.0892 deg, cleanly illustrating the "
+        "difference between a fixable hyperparameter tuning fault and a physical model-plant lower bound."
     )
 
     p_r23b = (
         "Crucially, independent verification with a second-order Trust-Region Reflective nonlinear least-squares "
-        "solver (Table R.4) proves that the 1.0980 deg plateau is a hard structural lower bound of Equations "
-        "(1.3) and (1.4), not an optimizer or step-size limitation. Our scaled gradient-descent solver already "
-        "sits within 0.0001 deg of the exact 5-parameter global minimum (1.0979 deg). Freeing all nine variables "
-        "(c, k1 to k4, phi1, phi2, theta0, omega0) lowers the global minimum by only 0.0033 deg to 1.0946 deg, "
-        "and additionally freeing the anthropometric ratio m g lc / I (equivalent to searching over arbitrary "
-        "body heights) still stalls at 1.0945 deg. Because TKneeIdentifier already implements backtracking "
-        "adaptive mu scaling (halving mu on rejected steps and growing 1.1x on accepted steps) plus Save/Load "
-        "parameter checkpointing, repeatedly recalling the saved parameters with smaller mu cannot reduce "
-        "Equation (1.4) below 1.0979 deg. Residual diagnostics explain the physical cause: the optimal residual "
-        "at 1.0979 deg is strongly structured rather than white noise (lag-1 autocorrelation 0.952, dominant "
-        "spectral peaks at 0.86 to 1.12 Hz matching the pendulum frequency, and segment RMS rising from 0.999 deg "
-        "over 2 to 5 s to 1.461 deg over 5 to 8 s before settling to 0.636 deg over 8 to 12 s). Linear viscous "
-        "damping (-c theta') predicts a slow exponential envelope decay, whereas the real pendulum test "
-        "exhibits amplitude-independent dry Coulomb friction in the joint capsule and electrogoniometer. Adding "
-        "a single diagnostic Coulomb term -fc tanh(theta' / 0.1) with fc = 0.1493 N m (only 1.6 % of gravity "
-        "torque m g lc = 9.10 N m) cuts Trial 1 RMSE by more than half from 1.0979 deg to 0.4878 deg (strictly "
-        "below 0.5 deg). I intentionally keep Equation (1.4) unmodified in the Delphi program to remain faithful "
-        "to the course specification while reporting this structural proof transparently. For the 0.1 deg target, "
-        "the measured resting-tail standard deviation over the final 2 s is already 0.118 deg (Trial 1), "
-        "0.138 deg (Trial 2), and 0.125 deg (Trial 3), placing 0.1 deg strictly below the sensor noise floor. "
-        "Conversely, on matched-model synthetic datasets (Data/synth_noise000.DAT and synth_noise005.DAT, "
-        "offset 0, mu0 = 1.0), the identical program hits both <= 0.5 deg (32 iterations, 0.4725 deg) and "
-        "<= 0.1 deg (50 iterations, 0.0982 deg) cleanly."
+        "solver (Table R.5) proves that the 1.0980 deg plateau in Table R.3 is a hard structural lower bound of "
+        "Equations (1.3) and (1.4), not an optimizer or step-size limitation. Our scaled gradient-descent solver "
+        "already sits within 0.0001 deg of the exact 5-parameter global minimum (1.0979 deg). Freeing all nine "
+        "variables (c, k1 to k4, phi1, phi2, theta0, omega0) lowers the global minimum by only 0.0033 deg to "
+        "1.0946 deg, and additionally freeing the anthropometric ratio m g lc / I (equivalent to searching over "
+        "arbitrary body heights) still stalls at 1.0945 deg. Because TKneeIdentifier already implements "
+        "backtracking adaptive mu scaling plus Save/Load parameter checkpointing, repeatedly recalling saved "
+        "parameters with smaller mu cannot reduce Equation (1.4) below 1.0979 deg. Residual diagnostics explain "
+        "the physical cause: the optimal residual at 1.0979 deg is strongly structured rather than white noise "
+        "(lag-1 autocorrelation 0.952, dominant spectral peaks at 0.86 to 1.12 Hz matching the pendulum "
+        "frequency, and segment RMS rising from 0.999 deg over 2 to 5 s to 1.461 deg over 5 to 8 s before "
+        "settling to 0.636 deg over 8 to 12 s). Linear viscous damping (-c theta') predicts a slow exponential "
+        "envelope decay, whereas the real pendulum test exhibits amplitude-independent dry Coulomb friction in "
+        "the joint capsule and electrogoniometer. Adding a single diagnostic Coulomb term -fc tanh(theta' / 0.1) "
+        "with fc = 0.1493 N m (only 1.6 % of gravity torque m g lc = 9.10 N m) cuts Trial 1 RMSE by more than "
+        "half from 1.0979 deg to 0.4878 deg (strictly below 0.5 deg). I intentionally keep Equation (1.4) "
+        "unmodified in the Delphi program to remain faithful to the course specification while reporting this "
+        "structural proof transparently. For the 0.1 deg target, the measured resting-tail standard deviation "
+        "over the final 2 s is already 0.118 deg (Trial 1), 0.138 deg (Trial 2), and 0.125 deg (Trial 3), "
+        "placing 0.1 deg strictly below the sensor noise floor."
     )
 
     p_r24 = (
         "To make live demonstration straightforward and reproducible, I generated and round-trip verified five "
-        "native parameter files in Data/ using KneeModel.ParamFileLines and ParseParamFile. Table R.5 lists "
+        "native parameter files in Data/ using KneeModel.ParamFileLines and ParseParamFile. Table R.6 lists "
         "the complete identified parameter vectors (c, k1, k2, k3, k4, phi1, phi2) stored in those presets, "
-        "and Table R.6 maps every preset file and the four updated live Delphi 13 CE screenshots (Figures R.11 "
-        "to R.14) to its demonstration role alongside Free Pascal regression case C21 (TestKnee.dpr, 0 failures "
-        "across C1 to C21). Loading Data/best_measured_trial1_off8.txt (also mirrored to Data/knee_parameters.txt) "
-        "immediately displays the 1.0980 deg physiological fit (k1 = +4.6535 N m > 0) and reproduces the orange "
-        "target-RMSE warning on Identify, while loading Data/synth_noise000.DAT with Target RMSE = 0.5 deg or "
-        "0.1 deg (or recalling Data/best_synth_target05.txt and Data/best_synth_target01.txt) demonstrates "
-        "exact target-error termination in 32 and 50 iterations."
+        "and Table R.7 maps every preset file and the four updated live Delphi 13 CE screenshots (Figures R.11 "
+        "to R.14) to its demonstration role alongside Free Pascal regression cases C21 and C22 (TestKnee.dpr, "
+        "66 PASS and 0 FAIL across C1 to C22, verifying both offset-8 physiological recovery and locked-iteration "
+        "live plateau continuation until manual Stop). Loading Data/best_measured_trial1_off8.txt (mirrored to "
+        "Data/knee_parameters.txt) and pressing Identify immediately demonstrates live plateau warning at "
+        "1.0980 deg (k1 = +4.6535 N m > 0) while remaining live until manual Stop, whereas loading "
+        "Data/synth_noise000.DAT with mu0 = 1.0 demonstrates automatic Target RMSE termination in 32 iterations "
+        "(0.4725 deg <= 0.5 deg) and 50 iterations (0.0982 deg <= 0.1 deg)."
     )
 
-    # Table R.3: Comprehensive tuning sweep (FPC KneeModel.pas, 11 pt Times New Roman)
-    t3_headers = ["Case (Dataset, Trial, Offset)", "Start / Mask", "mu0", "Iter", "RMSE (deg)", "k1 (N m)", "Status / Target"]
-    t3_widths = [2446, 1280, 560, 760, 1080, 1020, 1880]  # sum = 9026
-    t3_aligns = ["left", "left", "right", "right", "right", "right", "left"]
+    # Table R.3: Full parameter-variation sweep on measured passsive2 (1).DAT (c, k1..k4, phi1, phi2, mu0, tau) [11 pt TNR]
+    t3_headers = ["Parameter Varied / Case (Target 0.5 deg)", "mu0", "Iter", "RMSE0->Fin", "k1_f", "Convergence", "Hit?"]
+    t3_widths = [2766, 760, 960, 1520, 800, 1620, 600]  # sum = 9026
+    t3_aligns = ["left", "right", "right", "right", "right", "left", "center"]
     t3_rows = [
-        ["Meas. T1, off=0 (t=0 s, N=256)", "Default (5p)", "0.5", "172", "1.5616", "-3.369", "Converged (>0.5, k1<0)"],
-        ["Meas. T1, off=0 (k1 >= 0)", "Default (5p)", "0.5", "58", "3.4672", "0.000", "Converged (>0.5, bound)"],
-        ["Meas. T1, off=4 (0.187 s, N=252)", "Global TRF (5p)", "N/A", "TRF", "1.3778", "+5.450", "Floor (>0.5, k1>0)"],
-        ["Meas. T1, off=6 (0.281 s, N=250)", "Global TRF (5p)", "N/A", "TRF", "1.1294", "+4.854", "Floor (>0.5, k1>0)"],
-        ["Meas. T1, off=8 (0.375 s, N=248)", "Default (5p)", "0.5", "1500*", "1.1204", "+4.078", "Above target (k1>0)"],
-        ["Meas. T1, off=8 (0.375 s, N=248)", "Default (5p)", "1.0", "1500*", "1.1165", "+4.103", "Above target (k1>0)"],
-        ["Meas. T1, off=8 (0.375 s, N=248)", "Default (5p)", "0.2", "1500*", "1.3449", "+1.341", "Above target (slow mu)"],
-        ["Meas. T1, off=8 (0.375 s, N=248)", "Tuned (5p)", "0.5", "1096", "1.0980", "+4.654", "Best phys. (WARNING)"],
-        ["Meas. T1, off=8 (0.375 s, N=248)", "Tuned (5p)", "0.2", "754", "1.0981", "+4.626", "Converged (WARNING)"],
-        ["Meas. T1, off=8 (p1=12.9, p2=69.8)", "Tuned (7p)", "0.5", "525", "1.0980", "+4.581", "Converged (WARNING)"],
-        ["Meas. T2, off=8 (N=248)", "Tuned (5p)", "0.5", "1500*", "1.1502", "+5.359", "Above target (k1>0)"],
-        ["Meas. T3, off=8 (N=248)", "Tuned (5p)", "0.5", "1500*", "1.0594", "+4.798", "Above target (k1>0)"],
-        ["Meas. All-3, off=8 (N=744)", "Tuned (5p)", "0.5", "1500*", "1.1219", "+4.946", "Above target (k1>0)"],
-        ["Synth. noise000, off=0 (tgt 0.5)", "Default (5p)", "1.0", "32", "0.4725", "+0.797", "Target 0.5 deg HIT"],
-        ["Synth. noise000, off=0 (tgt 0.1)", "Default (5p)", "1.0", "50", "0.0982", "+1.445", "Target 0.1 deg HIT"],
-        ["Synth. noise005, off=0 (tgt 0.5)", "Default (5p)", "1.0", "32", "0.4759", "+0.791", "Target 0.5 deg HIT"],
-        ["Synth. noise005, off=0 (tgt 0.1)", "Default (5p)", "1.0", "53", "0.0977", "+1.469", "Target 0.1 deg HIT"],
+        ["T1 off=8: Tuned base (c=0.3,k1=4.5,k2=0.35,k3=-5.5,k4=0.58)", "0.5", "1096", "1.29->1.0980", "+4.65", "Converged (plateau)", "No"],
+        ["T1 off=8: Default start (c=0.5,k1=0.1,k2=5,k3=-1,k4=3)", "0.5", "5000*", "7.49->1.1090", "+4.08", "Slow valley (>0.5)", "No"],
+        ["T1 off=8: Tuned base with k1 >= 0 bound", "0.5", "1096", "1.29->1.0980", "+4.65", "Converged (plateau)", "No"],
+        ["T1 off=8: Vary c0 = 0.10 (low damping)", "0.5", "27", "10.3->1.0979", "+4.72", "Converged (plateau)", "No"],
+        ["T1 off=8: Vary c0 = 0.50 / 1.50 (high damping)", "0.5", "1460/1749", "7.78->1.0980", "+4.63", "Converged (plateau)", "No"],
+        ["T1 off=8: Vary k1_0 = -2.0 (negative start)", "0.5", "5000*", "29.1->1.1082", "+4.06", "Slow valley (>0.5)", "No"],
+        ["T1 off=8: Vary k1_0 = 0.10 / 10.0", "0.5", "5000*", "15.1->1.1009", "+5.84", "Slow valley (>0.5)", "No"],
+        ["T1 off=8: Vary k2_0 = 1.50 / 5.00 / 12.0", "0.5", "5000*", "10.0->1.0987", "+4.16", "Slow valley (>0.5)", "No"],
+        ["T1 off=8: Vary k3_0 = -0.50 / -2.00", "0.5", "5000*", "21.2->1.1015", "+3.81", "Slow valley (>0.5)", "No"],
+        ["T1 off=8: Vary k3_0 = -10.0 (strong flexion)", "0.5", "3628", "19.4->1.0984", "+5.79", "Converged (plateau)", "No"],
+        ["T1 off=8: Vary k4_0 = 1.50 / 3.00", "0.5", "5000*", "12.8->1.0982", "+4.24", "Slow valley (>0.5)", "No"],
+        ["T1 off=8: Vary k4_0 = 6.00 (steep flexion)", "0.5", "4122", "12.8->1.0982", "+4.19", "Converged (plateau)", "No"],
+        ["T1 off=8: Vary phi1 = 0 deg (5p fixed)", "0.5", "2912", "1.81->1.0981", "+4.89", "Converged (plateau)", "No"],
+        ["T1 off=8: Vary phi1 = 20 deg (5p fixed)", "0.5", "19", "1.30->1.0979", "+4.45", "Converged (plateau)", "No"],
+        ["T1 off=8: Vary phi2 = 60 deg / 80 deg (5p fixed)", "0.5", "2291/911", "3.02->1.0980", "+4.43", "Converged (plateau)", "No"],
+        ["T1 off=8: All 7p unlocked (phi1=12.9, phi2=69.8)", "0.5", "525", "1.29->1.0980", "+4.58", "Converged (plateau)", "No"],
+        ["T1 off=8: Vary mu0 = 0.05 / 0.20 (small gain)", "0.05/0.2", "145/754", "1.29->1.0981", "+4.63", "Converged (plateau)", "No"],
+        ["T1 off=8: Vary mu0 = 1.00 / 2.00 / 5.00 (halved)", "1..5", "1085-1105", "1.29->1.0980", "+4.66", "Converged (plateau)", "No"],
+        ["T1 off=8: Vary tau = 300 / 3000 (decay)", "0.5", "762/1210", "1.29->1.0980", "+4.66", "Converged (plateau)", "No"],
+        ["T1 off=8: Plain GD unscaled (mu0 = 0.001)", "0.001", "411", "1.29->1.0987", "+4.51", "Converged (plateau)", "No"],
+        ["T1 off=0: Default start (free vs k1 >= 0)", "0.5", "172/58", "9.12->1.56/3.47", "-3.37/0", "Converged (hand trans.)", "No"],
+        ["T1 off=0: Tuned start / 7p unlocked", "0.5", "5000*", "9.12->1.5625", "-0.46", "Slow valley (off=0)", "No"],
+        ["T2 / T3 / All-3 off=8: Tuned start (5p)", "0.5", "5000*", "1.28->1.0586", "+4.92", "T2 1.14, T3 1.06, All 1.12", "No"],
     ]
 
-    # Table R.4: Global floor proof & structural residual diagnosis (11 pt Times New Roman)
-    t4_headers = ["Model / Verification Case (T1, off=8)", "Free Vars", "RMSE (deg)", "Physical Interpretation"]
-    t4_widths = [2686, 1460, 1100, 3780]  # sum = 9026
-    t4_aligns = ["left", "center", "right", "left"]
+    # Table R.4: Matched synthetic parameter-variation comparison (Data/synth_noise000.DAT) [11 pt TNR]
+    t4_headers = ["Synthetic Case (synth_noise000.DAT, off=0)", "Target", "mu0", "Iter", "RMSE0->Fin", "Status", "Hit?"]
+    t4_widths = [3086, 840, 660, 740, 1460, 1640, 600]  # sum = 9026
+    t4_aligns = ["left", "right", "right", "right", "right", "left", "center"]
     t4_rows = [
+        ["Default start (5p, mu0 = 0.1 too small)", "0.5", "0.1", "5000*", "6.92->1.0892", "Slow (tuning fault)", "No"],
+        ["Default start (5p, mu0 = 0.5)", "0.5", "0.5", "490", "6.92->0.4814", "Target reached", "Yes"],
+        ["Default start (5p, mu0 = 1.0)", "0.5", "1.0", "32", "6.92->0.4725", "Target reached", "Yes"],
+        ["Default start (5p, mu0 = 2.0)", "0.5", "2.0", "29", "6.92->0.4655", "Target reached", "Yes"],
+        ["Default start (5p, mu0 = 0.5)", "0.1", "0.5", "590", "6.92->0.0999", "Target reached", "Yes"],
+        ["Default start (5p, mu0 = 1.0)", "0.1", "1.0", "50", "6.92->0.0982", "Target reached", "Yes"],
+        ["High damping start c0 = 1.20 (5p)", "0.5", "0.5", "31", "10.6->0.4946", "Target reached", "Yes"],
+        ["Far stiffness start k1=3, k2=1.5, k3=-4, k4=1.2", "0.1", "0.5", "1706", "6.41->0.0998", "Target reached", "Yes"],
+        ["Mismatched phi1 = 20 deg, phi2 = 60 deg (5p)", "0.5", "0.5", "718", "6.98->0.4759", "Target reached", "Yes"],
+        ["Mismatched phi1 = 20 deg, phi2 = 60 deg (7p)", "0.5", "0.5", "478", "6.98->0.4982", "Target reached", "Yes"],
+    ]
+
+    # Table R.5: Global floor proof & structural residual diagnosis (11 pt Times New Roman)
+    t5_headers = ["Model / Verification Case (T1, off=8)", "Free Vars", "RMSE (deg)", "Physical Interpretation"]
+    t5_widths = [2686, 1460, 1100, 3780]  # sum = 9026
+    t5_aligns = ["left", "center", "right", "left"]
+    t5_rows = [
         ["Delphi / FPC TKneeIdentifier (preset)", "5 (c, k1..k4)", "1.0980", "Within 0.0001 deg of exact 5p global optimum; adaptive mu + Recall cannot break floor"],
         ["2nd-order TRF global minimum (Winter)", "5 (c, k1..k4)", "1.0979", "Exact lower bound of Eq. (1.3)-(1.4) for fixed BW=60 kg, BH=170 cm"],
         ["2nd-order TRF + free phi1, phi2, th0, w0", "9", "1.0946", "Freeing phase offsets and initial release state saves only 0.0033 deg"],
@@ -452,30 +488,30 @@ def apply(in_docx, out_docx):
         ["Diagnostic: Winter + Coulomb friction", "6 (fc=0.149)", "0.4878", "Single dry-friction term (1.6 % of m g lc) halves RMSE below 0.5 deg; proves viscous-only undermodelling"],
     ]
 
-    # Table R.5: Complete identified parameter vectors of the pre-saved presets in Data/ (11 pt TNR)
-    t5_headers = ["Preset (in Data/)", "c", "k1 (N m)", "k2", "k3 (N m)", "k4", "RMSE (deg)"]
-    t5_widths = [3166, 860, 1080, 820, 1080, 820, 1200]  # sum = 9026
-    t5_aligns = ["left", "right", "right", "right", "right", "right", "right"]
-    t5_rows = [
+    # Table R.6: Complete identified parameter vectors of the pre-saved presets in Data/ (11 pt TNR)
+    t6_headers = ["Preset (in Data/)", "c", "k1 (N m)", "k2", "k3 (N m)", "k4", "RMSE (deg)"]
+    t6_widths = [3166, 860, 1080, 820, 1080, 820, 1200]  # sum = 9026
+    t6_aligns = ["left", "right", "right", "right", "right", "right", "right"]
+    t6_rows = [
         ["best_measured_trial1_off8.txt*", "0.2942", "+4.6535", "0.3612", "-5.5020", "0.5962", "1.0980"],
         ["best_measured_trial1_off0.txt", "0.3137", "-3.3689", "7.2087", "-2.2469", "1.7307", "1.5616"],
         ["best_synth_target05.txt (32 it)", "0.3149", "+0.7967", "4.8431", "-2.2040", "1.7917", "0.4725"],
         ["best_synth_target01.txt (50 it)", "0.3183", "+1.4453", "8.3736", "-2.2298", "1.7556", "0.0982"],
     ]
 
-    # Table R.6: Pre-saved presets + Figures R.11 to R.14 index (11 pt Times New Roman)
-    t6_headers = ["Preset File (Data/) / Figure", "Dataset (Offset)", "Target / RMSE", "Role in Live Demonstration"]
-    t6_widths = [2886, 2120, 1340, 2680]  # sum = 9026
-    t6_aligns = ["left", "left", "left", "left"]
-    t6_rows = [
-        ["best_measured_trial1_off8.txt, knee_parameters.txt", "passsive2 (1).DAT (off=8)", "0.5 / 1.0980 deg", "Primary demo preset: best physiological fit (k1=+4.654 > 0); triggers orange WARNING on Identify"],
+    # Table R.7: Pre-saved presets + Figures R.11 to R.14 index (11 pt Times New Roman)
+    t7_headers = ["Preset File (Data/) / Figure", "Dataset (Offset)", "Target / RMSE", "Role in Live Demonstration"]
+    t7_widths = [3026, 1940, 1240, 2820]  # sum = 9026
+    t7_aligns = ["left", "left", "left", "left"]
+    t7_rows = [
+        ["best_measured_trial1_off8.txt*", "passsive2 (1).DAT (off=8)", "0.5 / 1.0980 deg", "Primary demo preset (k1=+4.654 > 0); triggers live orange plateau WARNING until manual Stop"],
         ["best_measured_trial1_off0.txt", "passsive2 (1).DAT (off=0)", "0.5 / 1.5616 deg", "Full-swing baseline from t=0 (k1=-3.369 < 0) for side-by-side offset comparison"],
-        ["best_synth_target05.txt", "synth_noise000.DAT (off=0)", "0.5 / 0.4725 deg", "Pre-saved solution hitting <= 0.5 deg target (32 iter, mu0=1.0, k1=+0.797 > 0)"],
-        ["best_synth_target01.txt", "synth_noise000.DAT (off=0)", "0.1 / 0.0982 deg", "Pre-saved solution hitting <= 0.1 deg target (50 iter, mu0=1.0, k1=+1.445 > 0)"],
-        ["Figure R.11 (Tab 1, off=8)", "passsive2 (1).DAT (off=8)", "0.5 / 1.0980 deg", "Live Delphi 13 CE capture: Release offset=8, 1.0980 deg fit, and bold orange WARNING"],
-        ["Figure R.12 (Tab 2, vleOpt)", "passsive2 (1).DAT (off=8)", "0.5 / 1.0980 deg", "Positive extension torque on [-15, 0] deg + Target RMSE row 1 and Safety cap row 4"],
-        ["Figure R.13 (Tab 1, synth)", "synth_noise000.DAT (off=0)", "0.5 / 0.4725 deg", "Live capture of RMSE target reached (<= 0.5 deg) in 32 iterations at mu0 = 1.0"],
-        ["Figure R.14 (Tab 1, synth)", "synth_noise000.DAT (off=0)", "0.1 / 0.0982 deg", "Live capture of automatic Release offset=0 and RMSE target reached (<= 0.1 deg) in 50 iter"],
+        ["best_synth_target05.txt", "synth_noise000.DAT (off=0)", "0.5 / 0.4725 deg", "Pre-saved solution hitting <= 0.5 deg target automatically (32 iter, mu0=1.0, k1=+0.797)"],
+        ["best_synth_target01.txt", "synth_noise000.DAT (off=0)", "0.1 / 0.0982 deg", "Pre-saved solution hitting <= 0.1 deg target automatically (50 iter, mu0=1.0, k1=+1.445)"],
+        ["Figure R.11 (Tab 1, off=8, live)", "passsive2 (1).DAT (off=8)", "0.5 / 1.0980 deg", "Live Delphi 13 CE capture during plateau (iter 360): Stop active + orange plateau WARNING"],
+        ["Figure R.12 (Tab 2, locked iter)", "passsive2 (1).DAT (off=8)", "0.5 / 1.0980 deg", "Positive ext. torque + 7-row vleOpt (no cap) + bold orange Iterations (locked): 366 caption"],
+        ["Figure R.13 (Tab 1, synth)", "synth_noise000.DAT (off=0)", "0.5 / 0.4725 deg", "Automatic stop with green caption Iterations (locked): 32 | TARGET REACHED (0.473 deg)"],
+        ["Figure R.14 (Tab 1, synth)", "synth_noise000.DAT (off=0)", "0.1 / 0.0982 deg", "Automatic Release offset=0 and RMSE target reached (<= 0.1 deg) in 50 iter (0.0982 deg)"],
     ]
 
     # Verify zero em/en dashes across all injected strings
@@ -486,6 +522,7 @@ def apply(in_docx, out_docx):
         + t4_headers + [c for r in t4_rows for c in r]
         + t5_headers + [c for r in t5_rows for c in r]
         + t6_headers + [c for r in t6_rows for c in r]
+        + t7_headers + [c for r in t7_rows for c in r]
         + [x for s in SHOTS_R2C for x in s]
     )
     joined = " ".join(all_texts)
@@ -663,70 +700,83 @@ def apply(in_docx, out_docx):
         )
         elems.append(make_body_para(p_intro, space_after=110))
 
-        elems.append(make_subhead("R.2.1 Target-RMSE Stopping Logic and Diagnostic Warning", space_before=100, space_after=60))
+        elems.append(make_subhead("R.2.1 Target-RMSE Stopping, Locked Iteration Counter, and Live Plateau Warning", space_before=100, space_after=60))
         elems.append(make_body_para(p_r21, space_after=110))
 
         elems.append(make_subhead("R.2.2 Examiner-Hand Release Transient and Release Offset", space_before=100, space_after=60))
         elems.append(make_body_para(p_r22, space_after=110))
 
-        elems.append(make_subhead("R.2.3 Parameter Tuning, Global Floor Proof, and Residual Diagnosis", space_before=100, space_after=60))
+        elems.append(make_subhead("R.2.3 Parameter-Variation Sweep (c, k1 to k4, phi1, phi2, mu0) and Floor Proof", space_before=100, space_after=60))
         elems.append(make_body_para(p_r23a, space_after=100))
 
-        # Table R.3 (11 pt Times New Roman)
+        # Table R.3 (11 pt Times New Roman): Full measured parameter variation sweep (23 rows)
         elems.append(
             make_caption(
                 "Table R.3",
-                "Release-offset and parameter/mu0 tuning comparison on measured passsive2 (1).DAT (BW = 60 kg, BH = 170 cm) and synthetic data (*1500-iteration sweep cap; Target RMSE = 0.5 deg unless noted)",
+                "Systematic parameter-variation convergence comparison on measured passsive2 (1).DAT (BW = 60 kg, BH = 170 cm, Target RMSE = 0.5 deg, *5000-iteration sweep benchmark ceiling; all 38 measured runs stay above 0.5 deg)",
                 keep_next=True,
-                space_before=60,
-                space_after=50,
+                space_before=50,
+                space_after=45,
             )
         )
-        elems.append(make_table(t3_headers, t3_rows, t3_widths, aligns=t3_aligns, sz_halfpt=22, bold_rows={7, 13, 14}))
+        elems.append(make_table(t3_headers, t3_rows, t3_widths, aligns=t3_aligns, sz_halfpt=22, bold_rows={0, 3, 13, 15}))
         elems.append(make_spacer(before=0, after=80, sz=8))
 
-        elems.append(make_body_para(p_r23b, space_after=100))
-
-        # Table R.4 (11 pt Times New Roman)
+        # Table R.4 (11 pt Times New Roman): Matched synthetic parameter variation sweep (10 rows)
         elems.append(
             make_caption(
                 "Table R.4",
-                "Global lower-bound verification and structural model-plant mismatch diagnosis on measured Trial 1 (passsive2 (1).DAT, Release offset = 8, N = 248)",
+                "Parameter-variation convergence comparison on matched synthetic Data/synth_noise000.DAT (Release offset = 0, *5000-iteration benchmark ceiling; contrasts mu0 = 0.1 tuning fault against 9/10 target-RMSE hits)",
                 keep_next=True,
-                space_before=60,
-                space_after=50,
+                space_before=50,
+                space_after=45,
             )
         )
-        elems.append(make_table(t4_headers, t4_rows, t4_widths, aligns=t4_aligns, sz_halfpt=22, bold_rows={0, 5}))
+        elems.append(make_table(t4_headers, t4_rows, t4_widths, aligns=t4_aligns, sz_halfpt=22, bold_rows={0, 2, 5}))
         elems.append(make_spacer(before=0, after=80, sz=8))
 
-        # Table R.5 (11 pt Times New Roman): Full parameter vectors of presets (fills p. 58 cleanly)
+        elems.append(make_body_para(p_r23b, space_after=90))
+
+        # Table R.5 (11 pt Times New Roman): Global floor & Coulomb diagnosis
         elems.append(
             make_caption(
                 "Table R.5",
+                "Global lower-bound verification and structural model-plant mismatch diagnosis on measured Trial 1 (passsive2 (1).DAT, Release offset = 8, N = 248)",
+                keep_next=True,
+                space_before=50,
+                space_after=45,
+            )
+        )
+        elems.append(make_table(t5_headers, t5_rows, t5_widths, aligns=t5_aligns, sz_halfpt=22, bold_rows={0, 5}))
+        elems.append(make_spacer(before=0, after=80, sz=8))
+
+        # Table R.6 (11 pt Times New Roman): Full parameter vectors of presets
+        elems.append(
+            make_caption(
+                "Table R.6",
                 "Identified passive-torque parameter vectors stored in Data/ presets (BW = 60 kg, BH = 170 cm, phi1 = 10 deg, phi2 = 70 deg; *also saved as knee_parameters.txt)",
                 keep_next=True,
                 space_before=50,
                 space_after=45,
             )
         )
-        elems.append(make_table(t5_headers, t5_rows, t5_widths, aligns=t5_aligns, sz_halfpt=22, bold_rows={0, 3}))
+        elems.append(make_table(t6_headers, t6_rows, t6_widths, aligns=t6_aligns, sz_halfpt=22, bold_rows={0, 3}))
 
-        # Subsection R.2.4 + Table R.6 on clean unbroken page (p. 59)
+        # Subsection R.2.4 + Table R.7 on clean unbroken page
         elems.append(make_subhead("R.2.4 Pre-Saved Demonstration Presets and Live Delphi 13 CE Captures", space_before=0, space_after=60, page_break=True))
         elems.append(make_body_para(p_r24, space_after=90))
 
-        # Table R.6 (11 pt Times New Roman)
+        # Table R.7 (11 pt Times New Roman)
         elems.append(
             make_caption(
-                "Table R.6",
-                "Pre-saved demonstration parameter files in Data/ and Kloter 2 live screenshot index (Figures R.11 to R.14)",
+                "Table R.7",
+                "Pre-saved demonstration parameter files in Data/ (*also saved as knee_parameters.txt) and Kloter 2 live screenshot index (Figures R.11 to R.14)",
                 keep_next=True,
-                space_before=40,
-                space_after=45,
+                space_before=36,
+                space_after=40,
             )
         )
-        elems.append(make_table(t6_headers, t6_rows, t6_widths, aligns=t6_aligns, sz_halfpt=22, bold_rows={0}))
+        elems.append(make_table(t7_headers, t7_rows, t7_widths, aligns=t7_aligns, sz_halfpt=22, bold_rows={0}, pad_tb=34))
 
         # Append 4 framed screenshots: 2 per page (2 balanced pages)
         for i, (label, src_fn, dst_fn, cap_txt, short_desc) in enumerate(SHOTS_R2C):
@@ -804,7 +854,7 @@ def apply(in_docx, out_docx):
         sz = os.path.getsize(out_docx)
         print(f"PREFIX_SHA256={pre_sha[:16]} (BYTE-IDENTICAL before body[{rev_idx}] REVISION)")
         print(f"SEC_R1_SHA256={r1_pre_sha[:16]} (BYTE-IDENTICAL Section R.1)")
-        print(f"OK: appended ISS-169 row + Section R.2 (Tables R.3..R.6 [11pt] + {len(SHOTS_R2C)} screenshots)")
+        print(f"OK: appended ISS-169 row + Section R.2 (Tables R.3..R.7 [11pt] + {len(SHOTS_R2C)} screenshots)")
         print(f"OUT: {out_docx} ({sz:,} B, MD5={md5}, docPr={len(dp_ids)}, 0 dups, 0 dashes)")
     finally:
         shutil.rmtree(work, ignore_errors=True)

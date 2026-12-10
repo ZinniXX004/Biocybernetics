@@ -936,6 +936,95 @@ begin
   end;
 end;
 
+procedure C22;
+var
+  LA: TAnthro;
+  LOff, LOneOff, LSynTr: TTrialArray;
+  LP, LTrue: TParams;
+  LSet: TIdentSettings;
+  LId, LSynId: TKneeIdentifier;
+  LSynSim: TSimResult;
+  LSynData: TKneeData;
+  LK, LExtra: Integer;
+begin
+  LA := MakeAnthro(60, 170, 9.81);
+  LOff := DetectTrials(GData, C_DEFAULT_SAMPLES, C_DEFAULT_RELEASE_OFFSET);
+  SetLength(LOneOff, 1);
+  LOneOff[0] := LOff[0];
+  LP := DefaultParams;
+  LP[C_PAR_C] := 0.30;
+  LP[C_PAR_K1] := 4.50;
+  LP[C_PAR_K2] := 0.35;
+  LP[C_PAR_K3] := -5.50;
+  LP[C_PAR_K4] := 0.58;
+
+  { Locked-iteration / manual-stop mode: MaxIter = 0, StopOnPlateau = False }
+  LSet := DefaultIdentSettings;
+  LSet.MaxIter := 0;
+  LSet.StopOnPlateau := False;
+  LSet.TargetRmseDeg := 0.5;
+  LId := TKneeIdentifier.Create(GData, LOneOff, LA, LP, DefaultMask, C_DEFAULT_SUBSTEPS, LSet);
+  try
+    LExtra := 0;
+    while (LId.Status = isRunning) and (LExtra < 10) do
+    begin
+      LId.Step;
+      if LId.PlateauReached then
+        Inc(LExtra);
+    end;
+    Writeln('C22 locked-iter plateau mode (off=8, target 0.5 deg): plateau at iter ', LId.PlateauIter,
+      ', kept running to iter ', LId.Iter, ', RMSE = ', FmtF(LId.Eval.RmseDeg, '0.0000'), ' deg');
+    Check('C22 plateau detected and solver keeps running live until manual Stop',
+      (LId.Status = isRunning) and LId.PlateauReached and (LId.PlateauIter > 0) and
+      (LId.Iter = LId.PlateauIter + 9) and (Pos('plateau', LowerCase(LId.PlateauMsg)) > 0), LId.Iter);
+    Check('C22 plateau RMSE matches measured floor (~1.10 deg > 0.5 deg target)',
+      (LId.Eval.RmseDeg > 0.5) and (LId.Eval.RmseDeg < 1.15), LId.Eval.RmseDeg);
+    LId.Stop('Manual Stop after plateau warning.');
+    Check('C22 manual Stop transitions running plateau cleanly to isStopped',
+      LId.Status = isStopped, LId.Iter);
+  finally
+    LId.Free;
+  end;
+
+  { Same locked-iteration mode on noiseless synthetic data MUST auto-stop at Target RMSE }
+  LTrue := DefaultParams;
+  LTrue[C_PAR_C] := 0.35;
+  LTrue[C_PAR_K1] := 1.20;
+  LTrue[C_PAR_K2] := 3.20;
+  LTrue[C_PAR_K3] := -1.80;
+  LTrue[C_PAR_K4] := 2.40;
+  LSynSim := Simulate(LA, LTrue, GTrials[0].Theta0, 0.0, GData.Period, 256, C_DEFAULT_SUBSTEPS, False);
+  LSynData.FileName := 'synthetic_c22';
+  LSynData.Skipped := 0;
+  LSynData.Period := GData.Period;
+  SetLength(LSynData.T, 256);
+  SetLength(LSynData.ThetaDeg, 256);
+  for LK := 0 to 255 do
+  begin
+    LSynData.T[LK] := LK * GData.Period;
+    LSynData.ThetaDeg[LK] := RadToDeg(LSynSim.Theta[LK]);
+  end;
+  SetLength(LSynTr, 1);
+  LSynTr[0].Release := 0;
+  LSynTr[0].Count := 256;
+  LSynTr[0].TRelease := 0.0;
+  LSynTr[0].Theta0 := GTrials[0].Theta0;
+  LSynTr[0].Omega0 := 0.0;
+
+  LSynId := TKneeIdentifier.Create(LSynData, LSynTr, LA, DefaultParams, DefaultMask, C_DEFAULT_SUBSTEPS, LSet);
+  try
+    while LSynId.Step do
+      ;
+    Writeln('C22 locked-iter synthetic target 0.5 deg: ', StatusText(LSynId.Status), ', ', LSynId.Iter,
+      ' iterations, RMSE = ', FmtF(LSynId.Eval.RmseDeg, '0.0000'), ' deg');
+    Check('C22 locked-iter mode auto-stops when Target RMSE 0.5 deg is reached',
+      (LSynId.Status = isTargetReached) and (not LSynId.PlateauReached) and (LSynId.Eval.RmseDeg <= 0.5),
+      LSynId.Iter);
+  finally
+    LSynId.Free;
+  end;
+end;
+
 var
   LMsg, LFile: string;
   LI: Integer;
@@ -984,6 +1073,7 @@ begin
   C19;
   C20;
   C21;
+  C22;
   Writeln;
   Writeln('Failed checks: ', GFailures);
   Halt(GFailures);
