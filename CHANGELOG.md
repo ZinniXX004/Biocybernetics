@@ -6,6 +6,18 @@ assignment. Issue identifiers (`ISS-xxx`) refer to [ISSUES.md](ISSUES.md).
 
 ## [Unreleased]
 
+### 2026-12-11 - Assignment 3: post-ZN manual PID optimization trials (Tables R.9 and R.10, live Figures R.5 and R.6), explicit ZN adequacy conclusion (Subsection R.2.7), and 73-page PDF (ISS-149)
+
+#### Added
+
+- `Assignment 3_Preliminary/Report/source/fig/`: added two authentic `1906x1033` live Delphi 13 CE screenshots captured from compiled `Program/Win32/Debug/Project1.exe` (`2026-12-10 00:11:22`, untouched sources): `fig_r2e_p1_opt_manual_gui.png` (`157,967 B`, MD5 `CE94E72EA613790371B68045D4621A1E`, Plant 1 `theta = 0.1 s` post-ZN manual Opt B `3.00, 1.00, 2.40` achieving `OS = 0.00 %`, `ts = 2.06 s`, `IAE = 1.0000`) and `fig_r2e_p2_opt_manual_gui.png` (`176,144 B`, MD5 `9C35F6B4CDB14A6F3B14172BE77C11BA`, Plant 2 `theta = 0.1 s` post-ZN manual Opt A `3.50, 4.40, 0.14` achieving `OS = 4.67 %` at `15 s` and `4.66 %` at `30 s`, `ts = 0.85 s`, `IAE = 0.2694`) (ISS-149).
+- `Assignment 3_Preliminary/Report/source/revisions/round2/patch_a3_r2e_manual_opt.py` (`709` lines, `34,879 B`, MD5 `CDE6E824A78A7A7FB6561E1F915354D7`): in-place OOXML patcher modifying `REVISION` only (verified all `383` pre-`REVISION` XML elements 100 % byte-identical via SHA-256 `ee31fa8ae0106def`), appending `ISS-149` to `Table R.1`, adding `Figures R.5` and `R.6` to `Table R.2` (17 rows kept on page 60 at `11 pt` Times New Roman), inserting `Subsection R.2.6` (post-ZN manual PID optimization trial `Tables R.9` and `R.10` at `11 pt` on pages 69 and 70 plus paired framed `Figures R.5` and `R.6` on page 71), and renumbering and updating the final Conclusion `Subsection R.2.7` (pages 72 to 73) to state explicitly that classic ZN1 and ZN2 alone do not achieve optimal PID responses on either plant and manual retuning is required (ISS-149).
+
+#### Changed
+
+- `Assignment 3_Preliminary/Report/5023231017_Jeremia Christ Immanuel Manalu_Assignment 3_Ziegler-Nichols PID Method for Control System.docx` (`8,251,164 B`, MD5 `919D5B0CBA2753A06E1322EEEC9D920C`) and Word 16.0 COM exported PDF (`73` pages, `82` tables, `28` inline shapes, `750` `OMath` objects, `9,796,232 B`, MD5 `05DFFC4986518D016FEC3579A925C6A5`, zero repair warnings) (ISS-149).
+- Updated `Assignment 3_Preliminary/README.md`, `Assignment 3_Preliminary/Report/source/revisions/round2/README.md`, `ISSUES.md`, and `.agents/handover/status/A3_status.md`, resynchronised the gitignored root submission ZIP (`14` entries, `6,212,649 B`, MD5 `5A8139F70D24B118EFCFE15A66181051`), and refreshed the gitignored local root `A3 Ziegler-Nichols PID Demo Handout.pdf` (`6` balanced pages including `QB4`, updated `9.1` and `9.2`, and `ISS-149`, `473,492 B`, MD5 `7FB0E65FD07A11E7B46AD7544649A442`) (ISS-149).
+
 ### 2026-12-10 - Assignment 3: Batch 2 REVISION extension (Ku and Pu acquisition via Kp adaptation, Tables R.4 to R.8, final-page verdict and limitations) and refreshed 6-page Demo Handout (ISS-148)
 
 #### Added
