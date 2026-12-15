@@ -172,6 +172,7 @@ type
     Hess: TParams;        { sum s_i^2, diagonal of the Gauss-Newton matrix }
     Clamped: Integer;
     Contacts: Integer;    { total sub-steps that hit the hyperextension stop }
+    TrialRmseDeg: TVector; { per-trial RMSE in deg (ISS-191) }
     Sims: TSimArray;      { one per trial }
   end;
 
@@ -243,6 +244,7 @@ type
     property Iter: Integer read FIter;
     property Accepted: Integer read FAccepted;
     property Rejected: Integer read FRejected;
+    property Calm: Integer read FCalm;
     property Mu: Double read FMu;
     property MuScale: Double read FMuScale;
     property Settings: TIdentSettings read FSet;
@@ -807,7 +809,7 @@ function Evaluate(const AData: TKneeData; const ATrials: TTrialArray; const AAnt
   const AP: TParams; ASubSteps: Integer; AWithSens: Boolean; AHasStop: Boolean; AStopDeg: Double): TEvaluation;
 var
   LT, LK, LI, LIdx: Integer;
-  LE, LSq: Double;
+  LE, LSq, LTrSq: Double;
   LSim: TSimResult;
 begin
   Result.Ok := False;
@@ -824,6 +826,9 @@ begin
     Result.Hess[LI] := 0.0;
   end;
   SetLength(Result.Sims, Length(ATrials));
+  SetLength(Result.TrialRmseDeg, Length(ATrials));
+  for LT := 0 to High(ATrials) do
+    Result.TrialRmseDeg[LT] := Infinity;
   if Length(ATrials) = 0 then
   begin
     Result.Msg := 'No trial selected.';
@@ -844,11 +849,13 @@ begin
       Result.J := Infinity;
       Exit;
     end;
+    LTrSq := 0.0;
     for LK := 0 to ATrials[LT].Count - 1 do
     begin
       LIdx := ATrials[LT].Release + LK;
       LE := DegToRad(AData.ThetaDeg[LIdx]) - LSim.Theta[LK];
       LSq := LSq + Sqr(LE);
+      LTrSq := LTrSq + Sqr(LE);
       Result.MaxAbsDeg := Max(Result.MaxAbsDeg, Abs(RadToDeg(LE)));
       if AWithSens then
         for LI := 0 to C_NPAR - 1 do
@@ -857,6 +864,7 @@ begin
           Result.Hess[LI] := Result.Hess[LI] + Sqr(LSim.Sens[LI][LK]);
         end;
     end;
+    Result.TrialRmseDeg[LT] := RadToDeg(Sqrt(LTrSq / Max(1, ATrials[LT].Count)));
     Inc(Result.Samples, ATrials[LT].Count);
   end;
   Result.J := 0.5 * LSq;

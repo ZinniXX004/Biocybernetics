@@ -977,9 +977,9 @@ object Form1: TForm1
             Width = 296
             Height = 85
             Hint = 
-              'A trial starts at release + Release offset (8 samples = 0.375 s ' +
-              'skips examiner-hand transient; 0 = full swing from t = 0). 256 s' +
-              'amples = 12 s.'
+              'A trial starts at release + Release offset (0..100; 8 samples = ' +
+              '0.375 s skips examiner-hand transient; 0 = full swing from t = 0)' +
+              '. 256 samples = 12 s.'
             ParentShowHint = False
             ShowHint = True
             Strings.Strings = (
@@ -1016,6 +1016,22 @@ object Form1: TForm1
             ShowHint = True
             TabOrder = 2
             OnClick = btnLoadClick
+          end
+          object lblEpochInfo: TLabel
+            Left = 134
+            Top = 214
+            Width = 170
+            Height = 32
+            AutoSize = False
+            Caption = '1 epoch = N x T (load data)'
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = 10569485
+            Font.Height = -11
+            Font.Name = 'Segoe UI'
+            Font.Style = [fsBold]
+            ParentFont = False
+            Transparent = True
+            WordWrap = True
           end
         end
         object cardBody: TPanel
@@ -1767,7 +1783,8 @@ object Form1: TForm1
               Title.Font.Name = 'Segoe UI'
               Title.Font.Style = [fsBold]
               Title.Text.Strings = (
-                'Knee angle: data and model (Equation 1.3)')
+                'Knee angle: data and model (Equation 1.3)'
+                'Epoch: N x T | RMSE init / live | Target: 0.5 deg')
               BottomAxis.Grid.Color = 15132390
               BottomAxis.LabelsFormat.Font.Color = 5592405
               BottomAxis.LabelsFormat.Font.Height = -11

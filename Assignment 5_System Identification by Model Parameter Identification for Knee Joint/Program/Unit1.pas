@@ -141,6 +141,7 @@ type
     rgTrial: TRadioGroup;
     vleData: TValueListEditor;
     btnLoad: TPanel;
+    lblEpochInfo: TLabel;
     cardData: TPanel;
     vleBody: TValueListEditor;
     btnPresetDefault: TPanel;
@@ -338,6 +339,15 @@ type
     FHasHyperStop: Boolean;     { active hyperextension stop for simulation and 3D view }
     FHyperStopDeg: Double;      { active hyperextension stop limit (deg, <= 0) }
     FParamsFromIdent: Boolean;  { True when vleParams holds a prior identification result (ISS-166) }
+    FHasInitRmse: Boolean;      { True once initial/recall RMSE is known for the chtFit HUD (ISS-191) }
+    FInitRmseDeg: Double;       { RMSE before training (or at recall/simulate) }
+    FTargetRmseShown: Double;   { Target RMSE shown on the chtFit HUD }
+    FHudMode: string;           { 'Recall', 'Simulate', 'Identify', 'Real-Time', 'Idle' }
+    FLastMu0: Double;
+    FLastMu: Double;
+    FLastIter: Integer;
+    FLastPlateau: Boolean;
+    FLastTargetHit: Boolean;
     FLseActive: Boolean;        { standalone LSE sample animation running on Tab 3 (ISS-167) }
     FRTLseReady: Boolean;       { True when Tab 3 LSE charts run together with START REAL-TIME }
     FLseRes: TLseResult;
@@ -375,6 +385,10 @@ type
     procedure PlotTorques(const AP: TParams);
     procedure UpdateIdentCharts;
     procedure UpdateIterLabel(AIter: Integer; const ADetail: string; AColor: TColor);
+    function EpochSummaryText: string;
+    function CurrentTargetRmse: Double;
+    procedure UpdateFitHud;
+    procedure DrawFitHud(AChart: TChart);
     procedure FinishIdent;
     function ResultText: string;
     procedure ShowResult;
@@ -790,6 +804,15 @@ begin
   FHyperStopDeg := C_DEFAULT_HYPER_STOP_DEG;
   FParamsFromIdent := False;
   FPlateauWarned := False;
+  FHasInitRmse := False;
+  FInitRmseDeg := NaN;
+  FTargetRmseShown := 0.5;
+  FHudMode := 'Idle';
+  FLastMu0 := 0.5;
+  FLastMu := 0.5;
+  FLastIter := 0;
+  FLastPlateau := False;
+  FLastTargetHit := False;
   FLseActive := False;
   FRTLseReady := False;
   lblIterCount.Hint := 'Read-only live iteration counter (no editable cap). Stops automatically only when ' +
@@ -979,7 +1002,8 @@ begin
   ResetChart(LChart);
 end;
 
-{ Cross-hair and value box of the point marked by the TChart interposer. }
+{ Cross-hair and value box of the point marked by the TChart interposer,
+  plus the live Epoch / RMSE HUD overlay on chtFit (ISS-191). }
 procedure TForm1.ChartAfterDraw(Sender: TObject);
 var
   LChart: TChart;
@@ -991,6 +1015,8 @@ begin
   if not (Sender is TChart) then
     Exit;
   LChart := TChart(Sender);
+  if (LChart = chtFit) and FHaveData then
+    DrawFitHud(LChart);
   LSer := LChart.FHoverSeries;
   LIdx := LChart.FHoverIndex;
   if (LSer = nil) or (LIdx < 0) or (LIdx >= LSer.Count) or not LSer.Active then
@@ -1228,7 +1254,7 @@ begin
     Exit;
   end;
   if not (ReadCount(vleData, C_KEY_SAMPLES, 20, 5000, LN) and ReadCount(vleData, C_KEY_SUB, 1, 64, ASubSteps) and
-    ReadCount(vleData, C_KEY_OFFSET, 0, 40, LOff)) then
+    ReadCount(vleData, C_KEY_OFFSET, 0, 100, LOff)) then
     Exit;
   if (LN <> FSamplesUsed) or (LOff <> FOffsetUsed) then
   begin
@@ -1294,7 +1320,7 @@ begin
   LSynth := Copy(LBase, 1, 6) = 'synth_';
   if LSynth then
     LOff := 0
-  else if not TryStrToInt(Trim(vleData.Values[C_KEY_OFFSET]), LOff) or (LOff < 0) or (LOff > 40) then
+  else if not TryStrToInt(Trim(vleData.Values[C_KEY_OFFSET]), LOff) or (LOff < 0) or (LOff > 100) then
     LOff := C_DEFAULT_RELEASE_OFFSET
   else if not AQuiet then
     LOff := C_DEFAULT_RELEASE_OFFSET;
@@ -1328,6 +1354,7 @@ begin
   end;
   ClearRunOutputs;
   PlotData;
+  UpdateFitHud;
   Result := True;
 end;
 
@@ -1371,7 +1398,9 @@ begin
     Exit;
   ClearRunOutputs;
   PlotData;
-  Log('INFO', rgTrial.Items[rgTrial.ItemIndex] + ' selected. Simulate or Identify for this trial.');
+  UpdateFitHud;
+  Log('INFO', rgTrial.Items[rgTrial.ItemIndex] + ' selected (1 epoch = ' + EpochSummaryText +
+    '). Simulate, Identify, or Load parameters for this trial.');
 end;
 
 procedure TForm1.btnPresetDefaultClick(Sender: TObject);
@@ -1447,8 +1476,15 @@ begin
   tbAnim.Max := 1;
   FAnimIndex := 0;
   FPlateauWarned := False;
+  FHasInitRmse := False;
+  FInitRmseDeg := NaN;
+  FHudMode := 'Idle';
+  FLastIter := 0;
+  FLastPlateau := False;
+  FLastTargetHit := False;
   UpdateIterLabel(0, ' | Target RMSE or manual Stop', RGB(38, 50, 56));
   lblAnim.Caption := 't = 0.000 s';
+  UpdateFitHud;
   pnlGL.Invalidate;
 end;
 
@@ -1670,6 +1706,217 @@ begin
   lblIterCount.Font.Color := AColor;
 end;
 
+function TForm1.EpochSummaryText: string;
+var
+  LI, LTotal: Integer;
+  LMs, LSec: Double;
+begin
+  if (not FHaveData) or (Length(FSel) = 0) then
+    Exit('N = - (load data)');
+  LTotal := 0;
+  for LI := 0 to High(FSel) do
+    Inc(LTotal, FSel[LI].Count);
+  LMs := 1000.0 * FData.Period;
+  LSec := LTotal * FData.Period;
+  if Length(FSel) = 1 then
+    Result := 'N = ' + IntToStr(LTotal) + ' x ' + FmtF(LMs, '0.000') + ' ms = ' + FmtF(LSec, '0.000') + ' s'
+  else
+    Result := 'N = ' + IntToStr(LTotal) + ' (' + IntToStr(Length(FSel)) + 'x' + IntToStr(FSel[0].Count) + ') x ' +
+      FmtF(LMs, '0.000') + ' ms = ' + FmtF(LSec, '0.000') + ' s';
+end;
+
+function TForm1.CurrentTargetRmse: Double;
+var
+  LText: string;
+  LV: Double;
+begin
+  Result := FTargetRmseShown;
+  LText := Trim(StringReplace(vleOpt.Values[C_KEY_TGTRMSE], ',', '.', [rfReplaceAll]));
+  if TryStrToFloat(LText, LV, Fs) and (not IsNan(LV)) and (not IsInfinite(LV)) and (LV >= 0.0) then
+    Result := LV;
+end;
+
+procedure TForm1.UpdateFitHud;
+var
+  LEpoch, LLine2, LTgtStr: string;
+  LTgt: Double;
+begin
+  LEpoch := EpochSummaryText;
+  if FHaveData and (Length(FSel) > 0) then
+    lblEpochInfo.Caption := '1 epoch: ' + LEpoch
+  else
+    lblEpochInfo.Caption := '1 epoch = N x T (load data)';
+  LTgt := CurrentTargetRmse;
+  FTargetRmseShown := LTgt;
+  if LTgt > 0.0 then
+    LTgtStr := FmtG(LTgt, 4) + ' deg'
+  else
+    LTgtStr := 'off';
+  if FHaveEval and FEval.Ok then
+  begin
+    if (FHudMode = 'Identify') or (FHudMode = 'Real-Time') then
+      LLine2 := 'Epoch: ' + LEpoch + '  |  RMSE0: ' + FmtF(FInitRmseDeg, '0.0000') + ' -> Live: ' +
+        FmtF(FEval.RmseDeg, '0.0000') + ' deg  |  Target: ' + LTgtStr
+    else
+      LLine2 := 'Epoch: ' + LEpoch + '  |  RMSE (' + FHudMode + '): ' + FmtF(FEval.RmseDeg, '0.0000') +
+        ' deg  |  Target: ' + LTgtStr;
+  end
+  else
+    LLine2 := 'Epoch: ' + LEpoch + '  |  RMSE: -  |  Target: ' + LTgtStr;
+  chtFit.Title.Text.BeginUpdate;
+  try
+    chtFit.Title.Text.Clear;
+    chtFit.Title.Text.Add('Knee angle: data and model (Equation 1.3)');
+    chtFit.Title.Text.Add(LLine2);
+  finally
+    chtFit.Title.Text.EndUpdate;
+  end;
+  chtFit.Invalidate;
+end;
+
+{ Draws a crisp live HUD box inside the upper-right plot area of chtFit so
+  initial RMSE, live RMSE, Target RMSE, per-trial breakdown, and Epoch N x T
+  stay directly visible on the chart during Recall, Simulate, Identify, and
+  START REAL-TIME (and in PNG exports / screenshots, ISS-191). }
+procedure TForm1.DrawFitHud(AChart: TChart);
+var
+  LR: TRect;
+  LLines: array [0 .. 3] of string;
+  LNLines, LI, LLineH, LW, LH, LBx, LBy: Integer;
+  LBorder, LBg, LTextCol: TColor;
+  LTgt: Double;
+  LStateTag, LPerTrial: string;
+begin
+  LR := AChart.ChartRect;
+  if (LR.Right - LR.Left < 240) or (LR.Bottom - LR.Top < 90) then
+    Exit;
+  LTgt := FTargetRmseShown;
+  LNLines := 0;
+  LLines[LNLines] := 'Epoch: ' + EpochSummaryText;
+  Inc(LNLines);
+  if FHaveEval and FEval.Ok then
+  begin
+    if (FHudMode = 'Identify') or (FHudMode = 'Real-Time') then
+    begin
+      LLines[LNLines] := 'RMSE init: ' + FmtF(FInitRmseDeg, '0.0000') + ' deg  ->  Live: ' +
+        FmtF(FEval.RmseDeg, '0.0000') + ' deg';
+      Inc(LNLines);
+      if FLastTargetHit or ((LTgt > 0.0) and (FEval.RmseDeg <= LTgt)) then
+        LStateTag := 'TARGET REACHED'
+      else if FLastPlateau then
+        LStateTag := 'PLATEAU > target'
+      else if (FIdent <> nil) or FRTActive then
+        LStateTag := 'RUNNING'
+      else
+        LStateTag := 'STOPPED';
+      if LTgt > 0.0 then
+        LLines[LNLines] := 'Target: ' + FmtG(LTgt, 4) + ' deg [' + LStateTag + ']  |  Iter: ' +
+          IntToStr(FLastIter) + '  |  mu = ' + FmtG(FLastMu, 3)
+      else
+        LLines[LNLines] := 'Target: off [' + LStateTag + ']  |  Iter: ' + IntToStr(FLastIter) +
+          '  |  mu = ' + FmtG(FLastMu, 3);
+      Inc(LNLines);
+    end
+    else
+    begin
+      LLines[LNLines] := 'RMSE (' + FHudMode + '): ' + FmtF(FEval.RmseDeg, '0.0000') + ' deg  |  max|e|: ' +
+        FmtF(FEval.MaxAbsDeg, '0.000') + ' deg';
+      Inc(LNLines);
+      if LTgt > 0.0 then
+      begin
+        if FEval.RmseDeg <= LTgt then
+          LStateTag := 'AT/BELOW TARGET'
+        else
+          LStateTag := 'ABOVE TARGET';
+        LLines[LNLines] := 'Target RMSE: ' + FmtG(LTgt, 4) + ' deg  [' + LStateTag + ']';
+      end
+      else
+        LLines[LNLines] := 'Target RMSE: off  |  Offset: ' + IntToStr(FOffsetUsed) + ' samples';
+      Inc(LNLines);
+    end;
+    if Length(FEval.TrialRmseDeg) > 1 then
+    begin
+      LPerTrial := 'Trials:';
+      for LI := 0 to High(FEval.TrialRmseDeg) do
+      begin
+        if LI > 0 then
+          LPerTrial := LPerTrial + ' |';
+        LPerTrial := LPerTrial + ' T' + IntToStr(LI + 1) + ' ' + FmtF(FEval.TrialRmseDeg[LI], '0.000');
+      end;
+      LLines[LNLines] := LPerTrial + ' deg';
+      Inc(LNLines);
+    end;
+    if FLastTargetHit or ((LTgt > 0.0) and (FEval.RmseDeg <= LTgt)) then
+    begin
+      LBorder := RGB(46, 125, 50);
+      LBg := RGB(232, 245, 233);
+      LTextCol := RGB(27, 94, 32);
+    end
+    else if FLastPlateau then
+    begin
+      LBorder := RGB(230, 81, 0);
+      LBg := RGB(255, 243, 224);
+      LTextCol := RGB(191, 54, 12);
+    end
+    else if (FIdent <> nil) or FRTActive then
+    begin
+      LBorder := RGB(21, 101, 192);
+      LBg := RGB(227, 242, 253);
+      LTextCol := RGB(13, 71, 161);
+    end
+    else
+    begin
+      LBorder := RGB(84, 110, 122);
+      LBg := RGB(248, 250, 252);
+      LTextCol := RGB(38, 50, 56);
+    end;
+  end
+  else
+  begin
+    LLines[LNLines] := 'RMSE: press Simulate, Identify, or Load parameters';
+    Inc(LNLines);
+    LBorder := RGB(144, 164, 174);
+    LBg := RGB(250, 251, 252);
+    LTextCol := RGB(69, 90, 100);
+  end;
+
+  with AChart.Canvas do
+  begin
+    Font.Name := 'Segoe UI';
+    Font.Size := 8;
+    Font.Style := [fsBold];
+    LLineH := TextHeight('Ag') + 2;
+    LW := 0;
+    for LI := 0 to LNLines - 1 do
+      LW := Max(LW, TextWidth(LLines[LI]));
+    Inc(LW, 18);
+    LH := LNLines * LLineH + 10;
+    LBx := Max(LR.Left + 6, LR.Right - LW - 8);
+    LBy := LR.Top + 6;
+    Pen.Style := psSolid;
+    Pen.Width := 2;
+    Pen.Color := LBorder;
+    Brush.Style := bsSolid;
+    Brush.Color := LBg;
+    Rectangle(LBx, LBy, LBx + LW, LBy + LH);
+    Brush.Style := bsClear;
+    for LI := 0 to LNLines - 1 do
+    begin
+      if LI = 1 then
+      begin
+        Font.Style := [fsBold];
+        Font.Color := LTextCol;
+      end
+      else
+      begin
+        Font.Style := [];
+        Font.Color := RGB(38, 50, 56);
+      end;
+      TextOut(LBx + 9, LBy + 5 + LI * LLineH, LLines[LI]);
+    end;
+  end;
+end;
+
 function TForm1.ResultText: string;
 var
   LS: TStringBuilder;
@@ -1684,6 +1931,7 @@ begin
       FmtF(FAnthro.GravTorque, '0.000') + ' N m');
     LS.AppendLine('Angle convention: theta = theta_clin (0 deg = full ext., > 0 = flexion, < 0 = hyperext.; ' +
       'theta_v = 90 - theta)');
+    LS.AppendLine('Epoch definition: 1 epoch = ' + EpochSummaryText + ' (1 full pass over selected trial(s))');
     for LI := 0 to High(FSel) do
       LS.AppendLine('Trial: start at t = ' + FmtG(FSel[LI].TRelease, 6) + ' s (offset ' + IntToStr(FOffsetUsed) +
         ' samples), theta0 = ' + FmtF(ClinicalAngleDeg(RadToDeg(FSel[LI].Theta0)), '0.00') + ' deg (' +
@@ -1699,8 +1947,17 @@ begin
         LS.Append(' ' + ParamName(LI) + ' = ' + FmtG(FParams[LI], 6) + ' ' + ParamUnit(LI) + ',');
     LS.AppendLine;
     if FEval.Ok then
+    begin
       LS.AppendLine('J = ' + FmtG(FEval.J, 8) + ' rad^2, RMSE = ' + FmtF(FEval.RmseDeg, '0.0000') + ' deg, max |e| = ' +
-        FmtF(FEval.MaxAbsDeg, '0.000') + ' deg over ' + IntToStr(FEval.Samples) + ' samples')
+        FmtF(FEval.MaxAbsDeg, '0.000') + ' deg over ' + IntToStr(FEval.Samples) + ' samples');
+      if Length(FEval.TrialRmseDeg) > 1 then
+      begin
+        LS.Append('Per-trial RMSE:');
+        for LI := 0 to High(FEval.TrialRmseDeg) do
+          LS.Append('  Trial ' + IntToStr(LI + 1) + ' = ' + FmtF(FEval.TrialRmseDeg[LI], '0.0000') + ' deg');
+        LS.AppendLine;
+      end;
+    end
     else
       LS.AppendLine('Simulation stopped: ' + FEval.Msg);
     if FHasHyperStop then
@@ -1776,9 +2033,15 @@ begin
   FEval := Evaluate(FData, FSel, FAnthro, FParams, LSub, False, LHasStop, LStopDeg);
   FHaveEval := True;
   FIdentText := '';
+  FHasInitRmse := FEval.Ok;
+  FInitRmseDeg := FEval.RmseDeg;
+  FHudMode := 'Simulate';
+  FLastPlateau := False;
+  FLastTargetHit := FEval.Ok and (CurrentTargetRmse > 0.0) and (FEval.RmseDeg <= CurrentTargetRmse);
   PlotRun(FEval, False);
   PlotTorques(FParams);
   ShowResult;
+  UpdateFitHud;
   if FEval.Ok then
   begin
     Log('INFO', 'Simulation: J = ' + FmtG(FEval.J, 8) + ' rad^2, RMSE = ' + FmtF(FEval.RmseDeg, '0.000') +
@@ -1835,6 +2098,15 @@ begin
   FParams := LP;
   FEval := FIdent.Eval;
   FHaveEval := True;
+  FHasInitRmse := True;
+  FInitRmseDeg := FEval.RmseDeg;
+  FTargetRmseShown := LSet.TargetRmseDeg;
+  FHudMode := 'Identify';
+  FLastMu0 := LSet.Mu0;
+  FLastMu := FIdent.Mu;
+  FLastIter := 0;
+  FLastPlateau := False;
+  FLastTargetHit := FIdent.Status = isTargetReached;
   if LSet.NonNegK1 and (LP[C_PAR_K1] < 0.0) then
     Log('INFO', 'Constrain k1 >= 0 is ticked: initial k1 clamped from ' + FmtG(LP[C_PAR_K1], 5) + ' to 0 N m.');
   PlotRun(FEval, True);
@@ -1842,10 +2114,11 @@ begin
   PlotTorques(FParams);
   UpdateIdentCharts;
   UpdateIterLabel(0, ' | running (target ' + FmtG(LSet.TargetRmseDeg, 4) + ' deg)', RGB(13, 71, 161));
-  Log('INFO', 'Identification started (iterations locked, no cap): J0 = ' + FmtG(FEval.J, 8) + ' rad^2, RMSE0 = ' +
-    FmtF(FEval.RmseDeg, '0.000') + ' deg, mu0 = ' + FmtG(LSet.Mu0, 6) + ', tau = ' + FmtG(LSet.Tau, 6) +
-    ', scaling ' + BoolToStr(LSet.Scaled, True) + ', target RMSE = ' + FmtG(LSet.TargetRmseDeg, 5) + ' deg, k1>=0 ' +
-    BoolToStr(LSet.NonNegK1, True) + '.');
+  UpdateFitHud;
+  Log('INFO', 'Identification started (1 epoch = ' + EpochSummaryText + ', iterations locked, no cap): J0 = ' +
+    FmtG(FEval.J, 8) + ' rad^2, RMSE0 = ' + FmtF(FEval.RmseDeg, '0.0000') + ' deg, mu0 = ' + FmtG(LSet.Mu0, 6) +
+    ', tau = ' + FmtG(LSet.Tau, 6) + ', scaling ' + BoolToStr(LSet.Scaled, True) + ', target RMSE = ' +
+    FmtG(LSet.TargetRmseDeg, 5) + ' deg, k1>=0 ' + BoolToStr(LSet.NonNegK1, True) + '.');
   if FIdent.Status <> isRunning then
   begin
     FinishIdent;
@@ -1886,28 +2159,36 @@ begin
     LRunning := FIdent.Status = isRunning;
     if LRunning then
     begin
-      if FIdent.PlateauReached then
+      if FIdent.PlateauReached and ((FIdent.MuScale <= 1.0e-9) or (FIdent.Calm >= 200)) then
       begin
-        { On plateau, pace at 1 step per 250 ms so charts stay visibly live with zero CPU spike }
+        { Fully saturated plateau: pace at 1 step per 250 ms so charts stay visibly live with low CPU }
         LRunning := FIdent.Step;
         tmrIdent.Interval := 250;
       end
       else
       begin
+        { Keep running full 60 ms batches during active descent and deep valley traversal (ISS-191) }
         LStart := GetTickCount;
-        while LRunning and (not FIdent.PlateauReached) and (GetTickCount - LStart < C_TICK_BUDGET_MS) do
+        while LRunning and (GetTickCount - LStart < C_TICK_BUDGET_MS) do
+        begin
           LRunning := FIdent.Step;
+          if FIdent.PlateauReached and not FPlateauWarned then
+            Break;
+        end;
       end;
     end;
     UpdateIdentCharts;
     Inc(FTickCount);
+    FParams := FIdent.Params;
+    FEval := FIdent.Eval;
+    FLastIter := FIdent.Iter;
+    FLastMu := FIdent.Mu;
+    FLastPlateau := FIdent.PlateauReached;
+    FLastTargetHit := FIdent.Status = isTargetReached;
     if FIdent.PlateauReached and not FPlateauWarned then
     begin
       FPlateauWarned := True;
-      tmrIdent.Interval := 250;
       Log('WARNING', FIdent.PlateauMsg);
-      FParams := FIdent.Params;
-      FEval := FIdent.Eval;
       PlotRun(FEval, False);
       PlotTorques(FParams);
       ShowParams(FParams);
@@ -1916,13 +2197,12 @@ begin
     end
     else if FTickCount mod 5 = 0 then
     begin
-      FParams := FIdent.Params;
-      FEval := FIdent.Eval;
       PlotRun(FEval, False);
       PlotTorques(FParams);
       ShowParams(FParams);
       pnlGL.Invalidate;
     end;
+    UpdateFitHud;
     if FIdent.PlateauReached then
       UpdateIterLabel(FIdent.Iter, ' | PLATEAU > target (press Stop)', RGB(230, 81, 0))
     else
@@ -1974,9 +2254,14 @@ begin
       RGB(38, 50, 56));
   ShowParams(FParams);
   FParamsFromIdent := True;
+  FLastIter := FIdent.Iter;
+  FLastMu := FIdent.Mu;
+  FLastPlateau := FIdent.PlateauReached;
+  FLastTargetHit := FIdent.Status = isTargetReached;
   PlotRun(FEval, False);
   PlotTorques(FParams);
   ShowResult;
+  UpdateFitHud;
   if (FIdent.Settings.TargetRmseDeg > 0.0) and (FEval.RmseDeg > FIdent.Settings.TargetRmseDeg) then
     Log('WARNING', FIdentText + ' Target RMSE ' + FmtG(FIdent.Settings.TargetRmseDeg, 4) + ' deg not reached (final ' +
       FmtF(FEval.RmseDeg, '0.0000') + ' deg).')
@@ -2427,19 +2712,37 @@ begin
       Exit;
     end;
     FEval := FIdent.Eval;
+    FHasInitRmse := True;
+    FInitRmseDeg := FEval.RmseDeg;
+    FTargetRmseShown := LSet.TargetRmseDeg;
+    FHudMode := 'Real-Time';
+    FLastMu0 := LSet.Mu0;
+    FLastMu := FIdent.Mu;
+    FLastIter := FIdent.Iter;
+    FLastPlateau := False;
+    FLastTargetHit := FIdent.Status = isTargetReached;
     UpdateIdentCharts;
     UpdateIterLabel(FIdent.Iter, ' | RT (target ' + FmtG(LSet.TargetRmseDeg, 4) + ' deg)', RGB(13, 71, 161));
     if FIdent.Status <> isRunning then
       Log('INFO', FIdent.Msg);
   end
   else
+  begin
     FEval := Evaluate(FData, FSel, FAnthro, FParams, LSub, False, LHasStop, LStopDeg);
+    FHasInitRmse := FEval.Ok;
+    FInitRmseDeg := FEval.RmseDeg;
+    FHudMode := 'Real-Time';
+    FLastIter := 0;
+    FLastPlateau := False;
+    FLastTargetHit := FEval.Ok and (CurrentTargetRmse > 0.0) and (FEval.RmseDeg <= CurrentTargetRmse);
+  end;
   FHaveEval := True;
   if not FEval.Ok then
     Log('WARNING', 'With these values the swing stops early (' + FEval.Msg + '); every pass ends there.');
   PlotRun(FEval, True);
   PlotTorques(FParams);
   ShowResult;
+  UpdateFitHud;
   FRTActive := True;
   FRTPass := 0;
   FRTRunTick := GetTickCount;
@@ -2635,6 +2938,10 @@ begin
     UpdateIdentCharts;
     FParams := FIdent.Params;
     FEval := FIdent.Eval;
+    FLastIter := FIdent.Iter;
+    FLastMu := FIdent.Mu;
+    FLastPlateau := FIdent.PlateauReached;
+    FLastTargetHit := FIdent.Status = isTargetReached;
     ShowParams(FParams);
     PlotTorques(FParams);
     if FIdent.PlateauReached and not FPlateauWarned then
@@ -2653,6 +2960,7 @@ begin
     end;
   end;
   ShowResult;
+  UpdateFitHud;
   RTBeginPass;
 end;
 
@@ -2788,11 +3096,15 @@ procedure TForm1.btnLoadParamsClick(Sender: TObject);
 var
   LStart: TParams;
   LV: Double;
-  LI: Integer;
+  LI, LSub: Integer;
   LList: TStringList;
   LLines: TTextLines;
   LF: TParamFile;
-  LMsg, LText: string;
+  LSel: TTrialArray;
+  LA: TAnthro;
+  LHasStop: Boolean;
+  LStopDeg: Double;
+  LMsg, LText, LRmseMsg: string;
 begin
   if (FIdent <> nil) or FRTActive then
     Exit;
@@ -2841,8 +3153,6 @@ begin
     LMsg := LMsg + ' Subject BW ' + FmtG(LF.BodyMass, 6) + ' kg, BH ' + FmtG(LF.BodyHeightCm, 6) + ' cm.';
   end;
   FParamsFromIdent := False;
-  Log('INFO', 'Loaded ' + OpenDialogParam.FileName + ': ' + LMsg + ' Simulate or START REAL-TIME shows the swing ' +
-    'with these values.');
   if LF.EarlierKeys then
     Log('WARNING', 'The file uses the keys of the earlier student programs (C, phase_1, phase_2). Those programs ' +
       'measure theta from the vertical and scale the torque by pi/180 and the k3 term by 1/50, so their values do ' +
@@ -2850,6 +3160,39 @@ begin
   if LF.Params[C_PAR_K3] > 0 then
     Log('WARNING', 'k3 > 0 pulls the leg further into flexion beyond phi2 (theta from the horizontal); the ' +
       'simulation usually leaves the plausible range.');
+  { Auto-evaluate and plot recalled parameters immediately so the trial chart
+    displays live recall RMSE and Epoch N x T without an extra click (ISS-191). }
+  if FHaveData and ReadTrials(LSel, LSub) and ReadAnthro(LA) and ReadHyperStop(LHasStop, LStopDeg) then
+  begin
+    StopAnim;
+    FSel := LSel;
+    FAnthro := LA;
+    FParams := LF.Params;
+    PlotData;
+    serStart.Clear;
+    serErrStart.Clear;
+    FEval := Evaluate(FData, FSel, FAnthro, FParams, LSub, False, LHasStop, LStopDeg);
+    FHaveEval := True;
+    FIdentText := 'Recalled from ' + ExtractFileName(OpenDialogParam.FileName);
+    FHasInitRmse := FEval.Ok;
+    FInitRmseDeg := FEval.RmseDeg;
+    FHudMode := 'Recall';
+    FLastPlateau := False;
+    FLastTargetHit := FEval.Ok and (CurrentTargetRmse > 0.0) and (FEval.RmseDeg <= CurrentTargetRmse);
+    PlotRun(FEval, False);
+    PlotTorques(FParams);
+    ShowResult;
+    UpdateFitHud;
+    pnlGL.Invalidate;
+    if FEval.Ok then
+      LRmseMsg := ' Recall RMSE = ' + FmtF(FEval.RmseDeg, '0.0000') + ' deg (1 epoch = ' + EpochSummaryText + ').'
+    else
+      LRmseMsg := ' Recall simulation stopped early: ' + FEval.Msg;
+    Log('INFO', 'Loaded ' + OpenDialogParam.FileName + ': ' + LMsg + LRmseMsg);
+  end
+  else
+    Log('INFO', 'Loaded ' + OpenDialogParam.FileName + ': ' + LMsg + ' Simulate or START REAL-TIME shows the swing ' +
+      'with these values.');
 end;
 
 { LSE example of the sheet }

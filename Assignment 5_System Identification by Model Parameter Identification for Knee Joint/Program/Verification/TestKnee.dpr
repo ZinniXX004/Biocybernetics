@@ -1025,6 +1025,82 @@ begin
   end;
 end;
 
+{ C23: Demo-2 revision (ISS-191) verification: per-trial RMSE consistency in
+  All-3 combined evaluation, deep-training Trial 3 off=8 convergence, and
+  deep-offset off=60 (< 0.85 deg) under pure Equations 1.3-1.4. }
+procedure C23;
+var
+  LA: TAnthro;
+  LAll8, LTr3, LTr60: TTrialArray;
+  LP: TParams;
+  LSet: TIdentSettings;
+  LId: TKneeIdentifier;
+  LEv: TEvaluation;
+  LSumSq, LRecomb: Double;
+  LI, LTotalN: Integer;
+begin
+  Writeln;
+  Writeln('Case C23: Per-trial RMSE breakdown, Trial 3 off=8, and off=60 window (ISS-191)');
+  LA := MakeAnthro(60, 170, 9.81);
+  LP := DefaultParams;
+  LP[C_PAR_C] := 0.30;
+  LP[C_PAR_K1] := 4.50;
+  LP[C_PAR_K2] := 0.35;
+  LP[C_PAR_K3] := -5.50;
+  LP[C_PAR_K4] := 0.58;
+
+  LAll8 := DetectTrials(GData, C_DEFAULT_SAMPLES, C_DEFAULT_RELEASE_OFFSET);
+  LEv := Evaluate(GData, LAll8, LA, LP, C_DEFAULT_SUBSTEPS, False);
+  LSumSq := 0.0;
+  LTotalN := 0;
+  for LI := 0 to High(LAll8) do
+  begin
+    LSumSq := LSumSq + LAll8[LI].Count * Sqr(LEv.TrialRmseDeg[LI]);
+    Inc(LTotalN, LAll8[LI].Count);
+  end;
+  LRecomb := Sqrt(LSumSq / Max(1, LTotalN));
+  Writeln('C23 All-3 off=8 per-trial RMSE: T1 = ', FmtF(LEv.TrialRmseDeg[0], '0.0000'),
+    ', T2 = ', FmtF(LEv.TrialRmseDeg[1], '0.0000'), ', T3 = ', FmtF(LEv.TrialRmseDeg[2], '0.0000'),
+    ' deg -> combined = ', FmtF(LEv.RmseDeg, '0.0000'), ' deg (N = ', LTotalN, ')');
+  Check('C23 TrialRmseDeg has 3 entries matching combined RMSE to 1e-12',
+    (Length(LEv.TrialRmseDeg) = 3) and (Abs(LRecomb - LEv.RmseDeg) < 1.0e-12), Abs(LRecomb - LEv.RmseDeg));
+
+  SetLength(LTr3, 1);
+  LTr3[0] := LAll8[2];
+  LSet := DefaultIdentSettings;
+  LSet.MaxIter := 2000;
+  LSet.TargetRmseDeg := 0.0;
+  LSet.StopOnPlateau := True;
+  LId := TKneeIdentifier.Create(GData, LTr3, LA, LP, DefaultMask, C_DEFAULT_SUBSTEPS, LSet);
+  try
+    while LId.Step do
+      ;
+    Writeln('C23 Trial 3 off=8 (N = ', LTr3[0].Count, '): RMSE = ', FmtF(LId.Eval.RmseDeg, '0.0000'),
+      ' deg, k1 = ', FmtF(LId.Params[C_PAR_K1], '0.0000'), ' N m (', LId.Iter, ' iter)');
+    Check('C23 Trial 3 off=8 achieves physiological k1 > 0 and RMSE < 1.07 deg',
+      (LId.Eval.RmseDeg < 1.07) and (LId.Params[C_PAR_K1] > 0.0), LId.Eval.RmseDeg);
+  finally
+    LId.Free;
+  end;
+
+  LAll8 := DetectTrials(GData, C_DEFAULT_SAMPLES, 60);
+  SetLength(LTr60, 1);
+  LTr60[0] := LAll8[0];
+  LSet.MaxIter := 3000;
+  LSet.Tau := 3000;
+  LId := TKneeIdentifier.Create(GData, LTr60, LA, LP, DefaultMask, C_DEFAULT_SUBSTEPS, LSet);
+  try
+    while LId.Step do
+      ;
+    Writeln('C23 Trial 1 off=60 (N = ', LTr60[0].Count, '): RMSE = ', FmtF(LId.Eval.RmseDeg, '0.0000'),
+      ' deg, k1 = ', FmtF(LId.Params[C_PAR_K1], '0.0000'), ' N m (', LId.Iter, ' iter)');
+    Check('C23 Trial 1 off=60 reaches < 0.85 deg under pure Eq. 1.3-1.4 with k1 > 0',
+      (LId.Eval.RmseDeg < 0.85) and (LId.Params[C_PAR_K1] > 0.0), LId.Eval.RmseDeg);
+  finally
+    LId.Free;
+  end;
+end;
+
 var
   LMsg, LFile: string;
   LI: Integer;
@@ -1074,6 +1150,7 @@ begin
   C20;
   C21;
   C22;
+  C23;
   Writeln;
   Writeln('Failed checks: ', GFailures);
   Halt(GFailures);
