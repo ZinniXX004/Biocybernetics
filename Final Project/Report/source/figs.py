@@ -936,6 +936,178 @@ def fig_r2d_liss_fro_sweep():
     save(fig, "fig2_r2d_liss_fro_sweep.png")
 
 
+def fig_r3_exp_k2_sweep():
+    """Round 3 (ISS-192/193): 2x2 analysis of k2 in exponential passive frontal resistance
+    tau_pas = -C*omega + k1*exp(-k2*(theta - theta_lim)) for 90 deg drop."""
+    style()
+    fig, axes = plt.subplots(2, 2, figsize=(8.2, 5.4))
+    k2_list = [(5, "#1f77b4"), (10, "#2ca02c"), (20, "#ff7f0e"), (45, "#9467bd"), (60, "#d62728")]
+
+    # (a) Angle response vs time at C = 3.5 (smooth literature-like regime)
+    ax = axes[0, 0]
+    ax.axhline(-10.5, color=RED, ls="--", lw=0.9, label="3D trunk (-10.5 deg)")
+    ax.axhline(0.0, color=GREY, ls=":", lw=0.7)
+    for k2, col in k2_list:
+        d = load(f"r3e_exp_c35_k{k2}")
+        ax.plot(d["t_s"], d["th_deg"], color=col, lw=1.25, label=f"k2 = {k2} 1/rad")
+    ax.set_xlim(0, 3.0)
+    ax.set_ylim(-14, 94)
+    ax.set_xlabel("t (s)")
+    ax.set_ylabel(r"abduction $\theta_{fro}$ (deg)")
+    ax.set_title("(a) 90 deg drop angle (C = 3.5, k1 = 10, lim = -5 deg)", fontsize=8.0)
+    ax.legend(loc="upper right", fontsize=6.0, frameon=True, facecolor="white", framealpha=0.9, edgecolor="none")
+
+    # (b) Passive joint torque vs time: C = 3.5 (solid) vs C = 2.0 (dashed) for k2 = 5, 20, 60
+    ax = axes[0, 1]
+    ax.axhline(0.0, color=GREY, ls=":", lw=0.7)
+    for k2, col in [(5, "#1f77b4"), (20, "#ff7f0e"), (60, "#d62728")]:
+        d35 = load(f"r3e_exp_c35_k{k2}")
+        d20 = load(f"r3e_exp_c20_k{k2}")
+        ax.plot(d35["t_s"], d35["tau_pas"], color=col, lw=1.3, label=f"C=3.5, k2={k2}")
+        ax.plot(d20["t_s"], d20["tau_pas"], color=col, ls="--", lw=1.05, alpha=0.85, label=f"C=2.0, k2={k2}")
+    ax.set_xlim(0, 2.5)
+    ax.set_ylim(-6, 82)
+    ax.set_xlabel("t (s)")
+    ax.set_ylabel(r"passive torque $\tau_{pas}$ (N m)")
+    ax.set_title("(b) Passive joint torque rise & decay (C=3.5 solid, C=2.0 dashed)", fontsize=8.0)
+    ax.legend(loc="upper right", ncol=2, fontsize=5.7, frameon=True, facecolor="white", framealpha=0.9, edgecolor="none")
+
+    # (c) Static exponential torque curve vs gravity moment (equilibrium intersection)
+    ax = axes[1, 0]
+    th_deg = np.linspace(-8.5, 22.0, 400)
+    th_rad = np.radians(th_deg)
+    g_mom = 3.7 * 9.81 * 0.660915 / 2.0
+    ax.plot(th_deg, g_mom * np.sin(th_rad), color="black", lw=1.6, ls="-.", label=r"gravity $mgl/2 \sin\theta$")
+    for k2, col in k2_list:
+        texp = 10.0 * np.exp(np.clip(-k2 * (th_rad - np.radians(-5.0)), -40, 40))
+        ax.plot(th_deg, texp, color=col, lw=1.2, label=f"k2 = {k2} 1/rad")
+    ax.axvline(-5.0, color=GREY, ls="--", lw=0.8, label=r"$\theta_{lim}=-5^\circ$")
+    ax.set_xlim(-8, 20)
+    ax.set_ylim(-2, 22)
+    ax.set_xlabel(r"abduction $\theta_{fro}$ (deg)")
+    ax.set_ylabel("static moment (N m)")
+    ax.set_title(r"(c) Static barrier $k_1 e^{-k_2(\theta-\theta_{lim})}$ vs gravity", fontsize=8.0)
+    ax.legend(loc="upper right", fontsize=5.7, frameon=True, facecolor="white", framealpha=0.9, edgecolor="none")
+
+    # (d) Summary metrics vs k2 (min angle, equilibrium angle, and peak torque)
+    ax = axes[1, 1]
+    rows = []
+    with (DATA / "r3e_k2_summary.csv").open(encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            rows.append(r)
+    c35 = [r for r in rows if r["regime"] == "C35"]
+    c20 = [r for r in rows if r["regime"] == "C20"]
+    k2v = [float(r["k2_invrad"]) for r in c35]
+    eq35 = [float(r["end_deg"]) for r in c35]
+    min35 = [float(r["min_deg"]) for r in c35]
+    min20 = [float(r["min_deg"]) for r in c20]
+    pk35 = [float(r["peak_tau_Nm"]) for r in c35]
+    pk20 = [float(r["peak_tau_Nm"]) for r in c20]
+    l1, = ax.plot(k2v, eq35, "o-", color=GREEN, lw=1.25, ms=3.5, label=r"rest $\theta_{eq}$ (deg)")
+    l2, = ax.plot(k2v, min35, "s-", color=BLUE, lw=1.25, ms=3.5, label=r"$\theta_{min}$ (C=3.5)")
+    l3, = ax.plot(k2v, min20, "^--", color=ORANGE, lw=1.1, ms=3.5, label=r"$\theta_{min}$ (C=2.0)")
+    ax.axhline(-10.5, color=RED, ls=":", lw=0.8)
+    ax.set_xlabel(r"exponential rate $k_2$ (1/rad)")
+    ax.set_ylabel("angle (deg)")
+    ax.set_ylim(-12, 18)
+    ax2 = ax.twinx()
+    l4, = ax2.plot(k2v, pk35, "d-", color=PURPLE, lw=1.2, ms=3.5, label=r"peak $\tau_{pas}$ (C=3.5)")
+    l5, = ax2.plot(k2v, pk20, "v--", color=RED, lw=1.2, ms=3.5, label=r"peak $\tau_{pas}$ (C=2.0)")
+    ax2.set_ylabel(r"peak $\tau_{pas}$ (N m)", color=RED)
+    ax2.tick_params(axis="y", colors=RED, labelsize=7.5)
+    ax2.set_ylim(0, 96)
+    ax.set_title("(d) Sensitivity of rest angle, min angle & peak torque to k2", fontsize=8.0)
+    lines_all = [l1, l2, l3, l4, l5]
+    ax.legend(lines_all, [x.get_label() for x in lines_all], loc="upper center",
+              bbox_to_anchor=(0.50, 0.99), ncol=2,
+              fontsize=5.4, frameon=True, facecolor="white", framealpha=0.92, edgecolor="none")
+
+    fig.suptitle(r"Analysis of exponential stiffness rate $k_2$ in passive frontal drop from $90^\circ$ (ISS-192/193)",
+                 fontsize=9.2, y=0.98)
+    fig.tight_layout(rect=[0, 0, 1, 0.94])
+    save(fig, "fig2_r3_exp_k2_sweep.png")
+
+
+def fig_r3_passive_compare():
+    """Round 3 (ISS-192/193): Direct comparison of passive frontal 90 deg drop angle and
+    passive joint torque across linear literature, exponential C=3.5, exponential C=2.0, and C=k=0."""
+    style()
+    fig, axes = plt.subplots(1, 2, figsize=(8.2, 3.15))
+    specs = [
+        ("r3e_pas_lit90", BLUE, "-", "Linear lit. (k=30, C=7.23)"),
+        ("r3e_exp_c35_k20", GREEN, "-", "Exp. smooth (C=3.5, k2=20)"),
+        ("r3e_exp_c20_k20", ORANGE, "--", "Exp. underdamped (C=2.0, k2=20)"),
+        ("r3e_pas_ck0_90", RED, "-.", "Undamped gravity (C=0, k=0)"),
+    ]
+    ax = axes[0]
+    ax.axhspan(-95, -10.5, color=RED, alpha=0.07, zorder=0)
+    ax.axhline(-10.5, color=RED, ls="--", lw=0.9, label="3D trunk (-10.5 deg)")
+    ax.axhline(0.0, color=GREY, ls=":", lw=0.7)
+    for tag, col, ls, lbl in specs:
+        d = load(tag)
+        ax.plot(d["t_s"], d["th_deg"], color=col, ls=ls, lw=1.25, label=lbl)
+    ax.set_xlim(0, 3.0)
+    ax.set_ylim(-95, 95)
+    ax.set_xlabel("t (s)")
+    ax.set_ylabel(r"abduction $\theta_{fro}$ (deg)")
+    ax.set_title("(a) Joint angle after 90 deg passive release", fontsize=8.4)
+    ax.legend(loc="lower right", fontsize=6.0, frameon=True, facecolor="white", framealpha=0.92, edgecolor="none")
+
+    ax = axes[1]
+    ax.axhline(0.0, color=GREY, ls=":", lw=0.7)
+    for tag, col, ls, lbl in specs:
+        d = load(tag)
+        ax.plot(d["t_s"], d["tau_pas"], color=col, ls=ls, lw=1.25, label=lbl)
+    ax.set_xlim(0, 3.0)
+    ax.set_ylim(-52, 30)
+    ax.set_xlabel("t (s)")
+    ax.set_ylabel(r"passive joint torque $\tau_{pas}$ (N m)")
+    ax.set_title(r"(b) Passive joint torque $\tau_{pas}(t)$", fontsize=8.4)
+    ax.legend(loc="lower right", fontsize=6.0, frameon=True, facecolor="white", framealpha=0.92, edgecolor="none")
+
+    fig.suptitle(r"Passive frontal $90^\circ$ release: exponential barrier vs linear literature and zero-resistance collision",
+                 fontsize=9.0, y=0.97)
+    fig.tight_layout(rect=[0, 0, 1, 0.92])
+    save(fig, "fig2_r3_passive_compare.png")
+
+
+def fig_r3_wide_lissajous():
+    """Round 3 (ISS-192/193): Wide centered active Lissajous gallery (A_fro = 10 deg, A_sag = 30 deg)
+    with every run starting strictly from (0, 0) and clearing the -10.5 deg 3D trunk boundary."""
+    style()
+    fig, axes = plt.subplots(2, 3, figsize=(8.2, 4.8), sharex=True, sharey=True)
+    specs = [
+        ("r3e_wliss_1_1_90", "1:1 (ph = 90 deg, ellipse)"),
+        ("r3e_wliss_2_1_90", "2:1 (ph = 90 deg, figure-8)"),
+        ("r3e_wliss_1_2_0",  "1:2 (ph = 0 deg, bow-tie)"),
+        ("r3e_wliss_3_2_0",  "3:2 (ph = 0 deg, pretzel)"),
+        ("r3e_wliss_1_3_90", "1:3 (ph = 90 deg, 3-lobe)"),
+        ("r3e_wliss_1_4_0",  "1:4 (ph = 0 deg, 4-lobe)"),
+    ]
+    for idx, (tag, title) in enumerate(specs):
+        ax = axes[idx // 3, idx % 3]
+        d = load(tag)
+        ax.axhline(0.0, color=GREY, ls=":", lw=0.7)
+        ax.axvline(0.0, color=GREY, ls=":", lw=0.7)
+        ax.axvline(-10.5, color=RED, ls="--", lw=0.8, alpha=0.65, label="3D trunk (-10.5 deg)")
+        ax.plot(d["ref_fro"], d["ref_sag"], color=GREY, ls="--", lw=0.85, label="target")
+        ax.plot(d["th_fro"], d["th_sag"], color=BLUE, lw=1.15, label="realized (from 0,0)")
+        ax.scatter([0.0], [0.0], color=ORANGE, s=34, zorder=6, edgecolors="black", linewidths=0.5, label="start (0, 0)")
+        ax.set_xlim(-11.4, 11.4)
+        ax.set_ylim(-34, 34)
+        ax.set_title(title, fontsize=7.8, fontweight="bold", color=BLUE)
+        if idx // 3 == 1:
+            ax.set_xlabel(r"abduction $\theta_{fro}$ (deg)", fontsize=7.8)
+        if idx % 3 == 0:
+            ax.set_ylabel(r"flexion $\theta_{sag}$ (deg)", fontsize=7.8)
+        if idx == 0:
+            ax.legend(loc="lower right", fontsize=5.5, frameon=True, facecolor="white", framealpha=0.9, edgecolor="none")
+    fig.suptitle(r"Wide centered active tracking ($A_{fro}=10^\circ$, $A_{sag}=30^\circ$, 3D rest offset $+6^\circ$) starting strictly at $(0,0)$",
+                 fontsize=9.0, y=0.98)
+    fig.tight_layout(rect=[0, 0, 1, 0.94])
+    save(fig, "fig2_r3_wide_lissajous.png")
+
+
 PLACEHOLDERS = {
     "ph_main.png": "Whole window during Start active, defaults, about 20 s after Start,\n"
     "tab 2 (PID Tracking) open: 3D arm on the left, four charts scrolling",
@@ -984,6 +1156,11 @@ if __name__ == "__main__":
         fig_r2d_unstopped_ck()
     if (DATA / "r3d_liss_fro_summary.csv").exists():
         fig_r2d_liss_fro_sweep()
+    if (DATA / "r3e_k2_summary.csv").exists():
+        fig_r3_exp_k2_sweep()
+        fig_r3_passive_compare()
+    if (DATA / "r3e_wide_liss_summary.csv").exists():
+        fig_r3_wide_lissajous()
     for n, t in PLACEHOLDERS.items():
         placeholder(n, t)
     print("figures written to", FIG)

@@ -226,6 +226,13 @@ type
     edtCFro: TEdit;
     lblKFro: TLabel;
     edtKFro: TEdit;
+    cbExpFro: TCheckBox;
+    lblExpK1: TLabel;
+    edtExpK1: TEdit;
+    lblExpK2: TLabel;
+    edtExpK2: TEdit;
+    lblExpLim: TLabel;
+    edtExpLim: TEdit;
     cbBodyStop: TCheckBox;
     lblRestit: TLabel;
     edtRestit: TEdit;
@@ -239,10 +246,14 @@ type
     btnPasLitDef: TPanel;
     btnPasCodman: TPanel;
     btnPasCritDamp: TPanel;
+    btnPasExpDemo: TPanel;
     gpPassive: TGridPanel;
     chtPassive: TChart;
     serPasSag: TFastLineSeries;
     serPasFro: TFastLineSeries;
+    chtPasTorque: TChart;
+    serPasTauSag: TFastLineSeries;
+    serPasTauFro: TFastLineSeries;
     pnlIdent: TPanel;
     lblIdentHead: TLabel;
     pnlIdentBody: TPanel;
@@ -404,6 +415,7 @@ type
     chtPhase: TChart;
     serPhaseTarget: TLineSeries;
     serPhaseReal: TLineSeries;
+    serPhaseNow: TLineSeries;
     chtPhasePlane: TChart;
     serPPSag: TLineSeries;
     serPPFro: TLineSeries;
@@ -430,11 +442,13 @@ type
     procedure btnIdentFroClick(Sender: TObject);
     procedure btnPasSagClick(Sender: TObject);
     procedure btnPasFroClick(Sender: TObject);
+    procedure cbExpFroClick(Sender: TObject);
     procedure cbBodyStopClick(Sender: TObject);
     procedure btnPasLowDampClick(Sender: TObject);
     procedure btnPasLitDefClick(Sender: TObject);
     procedure btnPasCodmanClick(Sender: TObject);
     procedure btnPasCritDampClick(Sender: TObject);
+    procedure btnPasExpDemoClick(Sender: TObject);
     procedure ChartDblClick(Sender: TObject);
     procedure ChartAfterDraw(Sender: TObject);
     procedure InputChanged(Sender: TObject);
@@ -479,6 +493,7 @@ type
     FPasMass: array[TPlane] of Double;   { arm mass for which C and k were identified }
     FPasWarned: array[TPlane] of Boolean;
     FAnimIndex: Integer;
+    FReplayPlotted: Integer;
     FAdaptGains: TPIDGains;
     FAdaptPlane: TPlane;
     FHaveAdapt: Boolean;
@@ -524,7 +539,8 @@ type
     function ReadKey(const AKey: string; AMin, AMax: Double; out AValue: Double): Boolean;
     function ReadModel: Boolean;
     function ReadSettings(out ASettings: TSimSettings): Boolean;
-    function ReadPassive(APlane: TPlane; out APas: TPassiveParams): Boolean;
+    function ReadPassive(APlane: TPlane; out APas: TPassiveParams;
+      AForActive: Boolean = False): Boolean;
     function CheckRelease(APlane: TPlane; AReleaseDeg: Double): Boolean;
     function ReadRelease(APlane: TPlane; out AReleaseDeg: Double): Boolean;
     function ReadStartAngle(APlane: TPlane; out AStartDeg: Double): Boolean;
@@ -535,6 +551,9 @@ type
     function CurrentFrontalStopDeg: Double;
     procedure SyncFrontalStartAngle;
     procedure ApplyCenteredPhaseAxes(AChart: TChart);
+    procedure ApplyLivePhaseAxes(const ASagRef, AFroRef: TReference);
+    procedure SetPhaseNow(AAbdDeg, AFlexDeg: Double);
+    procedure UpdateExpFroControls;
     procedure UpdateBodyStopControls;
     function ReadGains(APlane: TPlane; out AGains: TPIDGains): Boolean;
     function CheckRun(APlane: TPlane; const ASettings: TSimSettings; const APas: TPassiveParams;
@@ -1024,6 +1043,10 @@ begin
   FPasMass[plFrontal] := LDefaultArm.Mass;
   if ReadModel then
     ShowArm;
+  serPhaseNow.LinePen.Visible := False;
+  serPhaseNow.Pointer.HorizSize := 6;
+  serPhaseNow.Pointer.VertSize := 6;
+  UpdateExpFroControls;
   UpdateBodyStopControls;
   UpdatePeakSpeed;
   Log('INFO', 'Ready. Left: 3D arm; Start active or Start passive runs the sagittal plane, the frontal plane or ' +
@@ -1277,8 +1300,6 @@ procedure TForm1.InputChanged(Sender: TObject);
 begin
   if (not FReady) or FUpdatingLiveEdits then
     Exit;
-  if ((Sender = edtAmpFro) or (Sender = edtPhaseFro)) and (not FLiveRunning) then
-    SyncFrontalStartAngle;
   UpdatePeakSpeed;
   if FLiveRunning then
   begin
@@ -1300,34 +1321,54 @@ end;
 function TForm1.CurrentFrontalStopDeg: Double;
 begin
   if IsCenteredFrontal then
-    Result := C_FRO_STOP_CENTERED
+    Result := C_FRO_STOP_WIDE
   else
     Result := 0.0;
 end;
 
-{ Auto-sync Start front. to r_fro(0) when the frontal mode, amplitude or
-  phase changes so default pure PID starts with e(0) = 0, tau(0) = 0
-  (ISS-178). Manual edits to edtStartFro remain untouched. }
+{ Keep active tracking start angle at (0, 0) by default (ISS-192).
+  Manual edits to edtStartFro remain possible for non-zero start experiments. }
 procedure TForm1.SyncFrontalStartAngle;
-var
-  LAmp, LPhase, LStart: Double;
 begin
-  if not IsCenteredFrontal then
-    LStart := 0.0
-  else if TryStrToFloat(StringReplace(edtAmpFro.Text, ',', '.', [rfReplaceAll]), LAmp, TFormatSettings.Invariant) and
-    TryStrToFloat(StringReplace(edtPhaseFro.Text, ',', '.', [rfReplaceAll]), LPhase, TFormatSettings.Invariant) then
-  begin
-    LStart := LAmp * Sin(DegToRad(LPhase));
-    if Abs(LStart) < 1.0e-9 then
-      LStart := 0.0;
-  end
-  else
-    Exit;
   FUpdatingLiveEdits := True;
   try
-    edtStartFro.Text := Fmt(LStart, '0.###');
+    edtStartFro.Text := '0';
   finally
     FUpdatingLiveEdits := False;
+  end;
+end;
+
+procedure TForm1.SetPhaseNow(AAbdDeg, AFlexDeg: Double);
+begin
+  serPhaseNow.Clear;
+  serPhaseNow.AddXY(AAbdDeg, AFlexDeg);
+end;
+
+procedure TForm1.ApplyLivePhaseAxes(const ASagRef, AFroRef: TReference);
+var
+  LFroMin, LFroMax, LSagMin, LSagMax, LMaxX, LMaxY, LPad: Double;
+begin
+  if chtPhase.FUserView then
+    Exit;
+  ReferenceRangeDeg(AFroRef, LFroMin, LFroMax);
+  ReferenceRangeDeg(ASagRef, LSagMin, LSagMax);
+  if IsCenteredFrontal then
+  begin
+    LMaxX := Max(1.0, Max(Abs(LFroMin), Abs(LFroMax)) * 1.15);
+    LMaxY := Max(1.0, Max(Abs(LSagMin), Abs(LSagMax)) * 1.15);
+    chtPhase.BottomAxis.Automatic := False;
+    chtPhase.LeftAxis.Automatic := False;
+    chtPhase.BottomAxis.SetMinMax(-LMaxX, LMaxX);
+    chtPhase.LeftAxis.SetMinMax(-LMaxY, LMaxY);
+  end
+  else
+  begin
+    LPad := Max(1.0, (LFroMax - LFroMin) * 0.12);
+    LMaxY := Max(1.0, Max(Abs(LSagMin), Abs(LSagMax)) * 1.15);
+    chtPhase.BottomAxis.Automatic := False;
+    chtPhase.LeftAxis.Automatic := False;
+    chtPhase.BottomAxis.SetMinMax(Min(0.0, LFroMin) - LPad, LFroMax + LPad);
+    chtPhase.LeftAxis.SetMinMax(-LMaxY, LMaxY);
   end;
 end;
 
@@ -1381,12 +1422,12 @@ begin
       edtPhaseFro.Enabled := True;
       edtPhaseFro.ReadOnly := False;
       edtPhaseFro.Color := C_COLOR_EDIT;
-      edtAmpFro.Text := Fmt(C_FRO_AMP_CENTERED, '0.#');
+      edtAmpFro.Text := Fmt(C_FRO_AMP_WIDE, '0.#');
       edtPhaseFro.Text := Fmt(C_FRO_PHASE_CENTERED, '0.#');
-      edtAmpFro.Hint := 'r = A sin(2 pi f_fro t + phi), symmetric [-A, +A]; 0 < A <= 4.5 deg ' +
-        '(trunk stop at -4.5 deg), live editable';
-      edtStartFro.Hint := 'Initial frontal angle for active tracking (auto-synced to r_fro(0)), ' +
-        'ROM: -4.5 to 180 deg';
+      edtAmpFro.Hint := 'r = A sin(2 pi f_fro t + phi), symmetric [-A, +A]; 0 < A <= 10.5 deg ' +
+        '(trunk contact at -10.5 deg), live editable';
+      edtStartFro.Hint := 'Initial frontal angle for active tracking (default 0 deg so active starts at (0, 0)), ' +
+        'ROM: -10.5 to 180 deg';
     end
     else
     begin
@@ -1397,7 +1438,7 @@ begin
       edtPhaseFro.Text := '0';
       edtAmpFro.Hint := 'r = A (1 - cos(2 pi f_fro t)), runs from 0 to 2A; 0 < A <= 90 deg ' +
         '(AAOS abduction 180 deg), live editable';
-      edtStartFro.Hint := 'Initial frontal angle for active tracking (batch and live), ' +
+      edtStartFro.Hint := 'Initial frontal angle for active tracking (default 0 deg), ' +
         'AAOS ROM: 0 to 180 deg';
     end;
   finally
@@ -1408,8 +1449,8 @@ begin
   if FLiveRunning then
     ApplyLiveParams(rgFroRefMode, True)
   else if IsCenteredFrontal then
-    Log('INFO', 'Frontal mode: centered symmetric (-A..+A, default A = 4 deg, phase = 90 deg, ' +
-      'body stop at -4.5 deg, Start front. synced to r_fro(0)).')
+    Log('INFO', 'Frontal mode: centered symmetric (-A..+A, default A = 10 deg, phase = 90 deg, ' +
+      '3D clearance to -10.5 deg, active start (0, 0)).')
   else
     Log('INFO', 'Frontal mode: shifted 1-cos (0..2A, default A = 10 deg, body stop at 0 deg, ISS-116).');
 end;
@@ -1668,20 +1709,24 @@ begin
   Result := True;
 end;
 
-function TForm1.ReadPassive(APlane: TPlane; out APas: TPassiveParams): Boolean;
+function TForm1.ReadPassive(APlane: TPlane; out APas: TPassiveParams;
+  AForActive: Boolean = False): Boolean;
 var
-  LE: Double;
+  LE, LK1, LK2, LLim: Double;
 begin
   APas.Theta0Deg := 0.0;
   { Optional frontal body stop (ISS-190): unchecked by default so passive
-    frontal clearance is governed purely by C, k and gravity; checking
-    cbBodyStop re-enables the rigid stop at -4.5 deg (centered) or 0 deg (1-cos). }
+    frontal clearance is governed purely by physical resistance and gravity. }
   APas.HasStop := PlaneHasBodyStop(APlane) and cbBodyStop.Checked;
   if APlane = plFrontal then
     APas.StopDeg := CurrentFrontalStopDeg
   else
     APas.StopDeg := 0.0;
   APas.Restitution := 0.0;
+  APas.UseExp := False;
+  APas.K1 := 0.0;
+  APas.K2 := 0.0;
+  APas.ThetaLimDeg := 0.0;
   if APlane = plSagittal then
     Result := ReadNumber(edtCSag, 'C sagittal', 0, 1.0e4, APas.C) and
       ReadNumber(edtKSag, 'k sagittal', 0, 1.0e5, APas.K)
@@ -1689,6 +1734,19 @@ begin
   begin
     Result := ReadNumber(edtCFro, 'C frontal', 0, 1.0e4, APas.C) and
       ReadNumber(edtKFro, 'k frontal', 0, 1.0e5, APas.K);
+    if Result and (not AForActive) and cbExpFro.Checked then
+    begin
+      Result := ReadNumber(edtExpK1, 'Exp. scale k1 (N m)', 0, 1.0e4, LK1) and
+        ReadNumber(edtExpK2, 'Exp. rate k2 (1/rad)', 0, 200, LK2) and
+        ReadNumber(edtExpLim, 'Exp. theta_lim (deg)', -45, 45, LLim);
+      if Result then
+      begin
+        APas.UseExp := True;
+        APas.K1 := LK1;
+        APas.K2 := LK2;
+        APas.ThetaLimDeg := LLim;
+      end;
+    end;
     if Result and cbBodyStop.Checked then
     begin
       Result := ReadNumber(edtRestit, 'Stop restitution e', 0, C_MAX_RESTITUTION, LE);
@@ -1822,11 +1880,11 @@ begin
   end;
   if (APlane = plFrontal) and IsCenteredFrontal then
   begin
-    if (LAmp <= 0) or (LAmp > C_FRO_AMP_CENTERED_MAX) then
+    if (LAmp <= 0) or (LAmp > C_FRO_AMP_WIDE_MAX) then
     begin
       Fail('In centered frontal mode, amplitude must satisfy 0 < A <= ' +
-        Fmt(C_FRO_AMP_CENTERED_MAX, '0.#') + ' deg so the symmetric swing [-A, +A] stays clear ' +
-        'of the calibrated trunk stop at ' + Fmt(C_FRO_STOP_CENTERED, '0.#') + ' deg.');
+        Fmt(C_FRO_AMP_WIDE_MAX, '0.#') + ' deg so the symmetric swing [-A, +A] stays clear ' +
+        'of the calibrated 3D trunk boundary at ' + Fmt(C_FRO_STOP_WIDE, '0.#') + ' deg.');
       Exit(False);
     end;
     ARef := CenteredFrontalReference(LAmp, LPhase, LFreq);
@@ -2020,6 +2078,73 @@ begin
         else
           LiveWarn(LErr);
       end;
+      if FLivePassive and Wants(cbExpFro) then
+      begin
+        if LPas.UseExp <> cbExpFro.Checked then
+        begin
+          LPas.UseExp := cbExpFro.Checked;
+          if LPas.UseExp then
+          begin
+            if ReadNumberSilent(edtExpK1, 'Exp. k1', 0, 1.0e4, LVal, LErr) then
+              LPas.K1 := LVal;
+            if ReadNumberSilent(edtExpK2, 'Exp. k2', 0, 200, LVal, LErr) then
+              LPas.K2 := LVal;
+            if ReadNumberSilent(edtExpLim, 'Exp. theta_lim', -45, 45, LVal, LErr) then
+              LPas.ThetaLimDeg := LVal;
+            Log('INFO', LStamp + ' Live update (frontal passive): exponential barrier enabled (k1 = ' +
+              Fmt(LPas.K1, '0.##') + ' N m, k2 = ' + Fmt(LPas.K2, '0.##') + ' 1/rad, theta_lim = ' +
+              Fmt(LPas.ThetaLimDeg, '0.##') + ' deg).');
+          end
+          else
+            Log('INFO', LStamp + ' Live update (frontal passive): linear spring k = ' + Fmt(LPas.K) + ' N m/rad enabled.');
+          LChanged := True;
+        end;
+      end;
+      if FLivePassive and cbExpFro.Checked and Wants(edtExpK1) then
+      begin
+        if ReadNumberSilent(edtExpK1, 'Exp. scale k1 (N m)', 0, 1.0e4, LVal, LErr) then
+        begin
+          if not SameValue(LVal, LPas.K1, 1.0e-9) then
+          begin
+            Log('INFO', LStamp + ' Live update (frontal passive): k1 ' + Fmt(LPas.K1, '0.##') + ' -> ' +
+              Fmt(LVal, '0.##') + ' N m.');
+            LPas.K1 := LVal;
+            LChanged := True;
+          end;
+        end
+        else
+          LiveWarn(LErr);
+      end;
+      if FLivePassive and cbExpFro.Checked and Wants(edtExpK2) then
+      begin
+        if ReadNumberSilent(edtExpK2, 'Exp. rate k2 (1/rad)', 0, 200, LVal, LErr) then
+        begin
+          if not SameValue(LVal, LPas.K2, 1.0e-9) then
+          begin
+            Log('INFO', LStamp + ' Live update (frontal passive): k2 ' + Fmt(LPas.K2, '0.##') + ' -> ' +
+              Fmt(LVal, '0.##') + ' 1/rad.');
+            LPas.K2 := LVal;
+            LChanged := True;
+          end;
+        end
+        else
+          LiveWarn(LErr);
+      end;
+      if FLivePassive and cbExpFro.Checked and Wants(edtExpLim) then
+      begin
+        if ReadNumberSilent(edtExpLim, 'Exp. theta_lim (deg)', -45, 45, LVal, LErr) then
+        begin
+          if not SameValue(LVal, LPas.ThetaLimDeg, 1.0e-9) then
+          begin
+            Log('INFO', LStamp + ' Live update (frontal passive): theta_lim ' + Fmt(LPas.ThetaLimDeg, '0.##') +
+              ' -> ' + Fmt(LVal, '0.##') + ' deg.');
+            LPas.ThetaLimDeg := LVal;
+            LChanged := True;
+          end;
+        end
+        else
+          LiveWarn(LErr);
+      end;
       if Wants(cbBodyStop) then
       begin
         if LPas.HasStop <> cbBodyStop.Checked then
@@ -2115,9 +2240,9 @@ begin
         begin
           LRef.Kind := rkSine;
           LRef.OffsetDeg := 0.0;
-          LRef.AmplitudeDeg := C_FRO_AMP_CENTERED;
+          LRef.AmplitudeDeg := C_FRO_AMP_WIDE;
           LRef.PhaseDeg := C_FRO_PHASE_CENTERED;
-          Log('INFO', LStamp + ' Live update (frontal): mode -> centered symmetric (A = 4 deg, phase = 90 deg).');
+          Log('INFO', LStamp + ' Live update (frontal): mode -> centered symmetric (A = 10 deg, phase = 90 deg).');
           LChanged := True;
         end
         else if (not IsCenteredFrontal) and (LRef.Kind <> rkOneMinusCos) then
@@ -2150,9 +2275,9 @@ begin
         end
         else
         begin
-          if (LVal <= 0) or (LVal > C_FRO_AMP_CENTERED_MAX) then
+          if (LVal <= 0) or (LVal > C_FRO_AMP_WIDE_MAX) then
             LiveWarn('Centered frontal amplitude must satisfy 0 < A <= ' +
-              Fmt(C_FRO_AMP_CENTERED_MAX, '0.#') + ' deg (trunk stop -4.5 deg).')
+              Fmt(C_FRO_AMP_WIDE_MAX, '0.#') + ' deg (trunk boundary -10.5 deg).')
           else if not SameValue(LVal, LRef.AmplitudeDeg, 1.0e-9) then
           begin
             Log('INFO', LStamp + ' Live update (frontal): A ' + Fmt(LRef.AmplitudeDeg, '0.###') + ' -> ' +
@@ -2294,6 +2419,9 @@ begin
   begin
     FLastLiveWarn := '';
     UpdatePeakSpeed;
+    if (not FLivePassive) and (FLivePlanes = [plSagittal, plFrontal]) and
+      (FLive[plSagittal] <> nil) and (FLive[plFrontal] <> nil) then
+      ApplyLivePhaseAxes(FLive[plSagittal].Reference, FLive[plFrontal].Reference);
   end
   else if AReportNoChange and (not LAnyWarn) then
     SetStatus(LStamp + ' Live parameters already match the current boxes.');
@@ -2354,8 +2482,8 @@ var
 begin
   StopLive('CLEAR');
   tmrAnim.Enabled := False;
-  for LChart in TArray<TChart>.Create(chtPassive, chtFlex, chtAbd, chtTorque, chtError, chtSweep,
-    chtCycle, chtGains, chtAdaptTrack, chtPhase, chtPhasePlane) do
+  for LChart in TArray<TChart>.Create(chtPassive, chtPasTorque, chtFlex, chtAbd, chtTorque, chtError,
+    chtSweep, chtCycle, chtGains, chtAdaptTrack, chtPhase, chtPhasePlane) do
     ClearChart(LChart);
   for LEdit in TArray<TEdit>.Create(edtWn, edtZeta, edtPRMSESag, edtPRMSEFro, edtPRMSESetSag,
     edtPRMSESetFro, edtPTsSag, edtPTsFro, edtPTauSag, edtPTauFro, edtPTauRmsSag, edtPTauRmsFro,
@@ -2386,7 +2514,7 @@ begin
   else if PageControl1.ActivePage = tsView then
     Result := TArray<TChart>.Create(chtPhase, chtPhasePlane)
   else
-    Result := TArray<TChart>.Create(chtPassive);
+    Result := TArray<TChart>.Create(chtPassive, chtPasTorque);
 end;
 
 { Every series with points of the active tab, one row per point:
@@ -2514,23 +2642,31 @@ procedure TForm1.RunPassive(APlane: TPlane);
 var
   LPas, LPasFree: TPassiveParams;
   LSet: TSimSettings;
-  LRelease, LWn, LZeta, LMinDeg: Double;
+  LRelease, LWn, LZeta, LMinDeg, LMaxTauPas, LMinTauPas: Double;
   LResp, LRespFree: TResponse;
-  LSeries: TChartSeries;
+  LSeries, LTauSeries: TChartSeries;
   LI: Integer;
 begin
-  if not (ReadModel and ReadSettings(LSet) and ReadPassive(APlane, LPas) and
+  if not (ReadModel and ReadSettings(LSet) and ReadPassive(APlane, LPas, False) and
     ReadRelease(APlane, LRelease)) then
     Exit;
   WarnLargeAngle(APlane, LRelease, 'release angle', True);
   LSet.TEnd := Max(LSet.TEnd, 6.0);
   SimulatePassive(FArm, LPas, LRelease, 0.0, LSet, LResp);
   LMinDeg := LRelease;
+  LMaxTauPas := LResp.TauPas[0];
+  LMinTauPas := LResp.TauPas[0];
   for LI := 0 to LResp.Count - 1 do
+  begin
     if LResp.ThetaDeg[LI] < LMinDeg then
       LMinDeg := LResp.ThetaDeg[LI];
-  { wn and zeta belong to the free pendulum. When the optional body stop is
-    checked, measure wn and zeta on the same release without the stop. }
+    if LResp.TauPas[LI] > LMaxTauPas then
+      LMaxTauPas := LResp.TauPas[LI];
+    if LResp.TauPas[LI] < LMinTauPas then
+      LMinTauPas := LResp.TauPas[LI];
+  end;
+  { wn and zeta belong to the free linear pendulum. When the optional body
+    stop is checked, measure wn and zeta on the same release without the stop. }
   if LPas.HasStop then
   begin
     LPasFree := LPas;
@@ -2540,29 +2676,48 @@ begin
   else
     LRespFree := LResp;
   if APlane = plSagittal then
-    LSeries := serPasSag
+  begin
+    LSeries := serPasSag;
+    LTauSeries := serPasTauSag;
+  end
   else
+  begin
     LSeries := serPasFro;
+    LTauSeries := serPasTauFro;
+  end;
   LSeries.Clear;
+  LTauSeries.Clear;
   LSeries.BeginUpdate;
+  LTauSeries.BeginUpdate;
   try
     for LI := 0 to LResp.Count - 1 do
       if (LI mod Max(1, LResp.Count div 3000) = 0) or (LI = LResp.Count - 1) then
+      begin
         LSeries.AddXY(LResp.T[LI], LResp.ThetaDeg[LI]);
+        LTauSeries.AddXY(LResp.T[LI], LResp.TauPas[LI]);
+      end;
   finally
     LSeries.EndUpdate;
+    LTauSeries.EndUpdate;
   end;
   ResetChart(chtPassive);
+  ResetChart(chtPasTorque);
   if (APlane = plFrontal) and (not LPas.HasStop) then
   begin
-    if LMinDeg < C_FRO_STOP_CENTERED then
+    if LMinDeg < C_FRO_STOP_WIDE then
       Log('WARNING', 'Passive test frontal (no body stop): arm reached ' + Fmt(LMinDeg, '0.00') +
-        ' deg (< ' + Fmt(C_FRO_STOP_CENTERED, '0.#') + ' deg trunk contact). Raise C frontal or lower k ' +
-        'frontal (e.g. Lit. default zeta = 0.76 or Crit. damp zeta = 1.0) to prevent trunk penetration.')
+        ' deg (< ' + Fmt(C_FRO_STOP_WIDE, '0.#') + ' deg 3D trunk boundary). Raise C, k1, or k2 ' +
+        'to prevent trunk penetration.')
+    else if LPas.UseExp then
+      Log('INFO', 'Passive test frontal (exponential k1 = ' + Fmt(LPas.K1, '0.##') + ' N m, k2 = ' +
+        Fmt(LPas.K2, '0.##') + ' 1/rad, theta_lim = ' + Fmt(LPas.ThetaLimDeg, '0.##') + ' deg, C = ' +
+        Fmt(LPas.C) + '): min ' + Fmt(LMinDeg, '0.00') + ' deg (>= ' + Fmt(C_FRO_STOP_WIDE, '0.#') +
+        ' deg 3D clearance), end ' + Fmt(LResp.ThetaDeg[LResp.Count - 1], '0.00') + ' deg, passive torque [' +
+        Fmt(LMinTauPas, '0.00') + ', ' + Fmt(LMaxTauPas, '0.00') + '] N m.')
     else
       Log('INFO', 'Passive test frontal (no body stop): lowest angle ' + Fmt(LMinDeg, '0.000') +
-        ' deg (>= ' + Fmt(C_FRO_STOP_CENTERED, '0.#') + ' deg trunk contact); zero trunk penetration ' +
-        'achieved purely through C and k.');
+        ' deg (>= ' + Fmt(C_FRO_STOP_WIDE, '0.#') + ' deg trunk boundary); peak passive torque ' +
+        Fmt(LMaxTauPas, '0.00') + ' N m.');
   end
   else if LResp.Contacts > 0 then
   begin
@@ -2576,13 +2731,19 @@ begin
         Fmt(LPas.StopDeg, '0.#') + ' deg and stays there (' + IntToStr(LResp.Contacts) +
         ' step(s) on the body stop). wn and zeta below are measured on the same release without the body.');
   end;
-  if MeasureFreeResponse(LRespFree, LWn, LZeta) then
+  if LPas.UseExp then
+  begin
+    edtWn.Text := '';
+    edtZeta.Text := '';
+  end
+  else if MeasureFreeResponse(LRespFree, LWn, LZeta) then
   begin
     edtWn.Text := Fmt(LWn);
     edtZeta.Text := Fmt(LZeta);
     Log('INFO', 'Passive test ' + C_PLANE_SHORT[APlane] + ' (C = ' + Fmt(LPas.C) + ', k = ' + Fmt(LPas.K) +
       '): wn = ' + Fmt(LWn) + ' rad/s, zeta = ' + Fmt(LZeta) + ', min ' + Fmt(LMinDeg, '0.000') +
-      ' deg, final ' + Fmt(LResp.ThetaDeg[LResp.Count - 1], '0.000') + ' deg.');
+      ' deg, final ' + Fmt(LResp.ThetaDeg[LResp.Count - 1], '0.000') + ' deg, tau_pas peak ' +
+      Fmt(LMaxTauPas, '0.00') + ' N m.');
   end
   else
   begin
@@ -2591,7 +2752,8 @@ begin
     if LMinDeg >= -1.0e-6 then
       Log('INFO', 'Passive test ' + C_PLANE_SHORT[APlane] + ' (C = ' + Fmt(LPas.C) + ', k = ' + Fmt(LPas.K) +
         '): critically damped or overdamped (zeta >= 1.0), monotonic return with zero negative undershoot ' +
-        '(min ' + Fmt(LMinDeg, '0.000') + ' deg, final ' + Fmt(LResp.ThetaDeg[LResp.Count - 1], '0.000') + ' deg).')
+        '(min ' + Fmt(LMinDeg, '0.000') + ' deg, final ' + Fmt(LResp.ThetaDeg[LResp.Count - 1], '0.000') +
+        ' deg, tau_pas peak ' + Fmt(LMaxTauPas, '0.00') + ' N m).')
     else
       Log('WARNING', 'Passive test ' + C_PLANE_SHORT[APlane] + ': the arm does not swing through the ' +
         'rest angle twice (zeta >= 1 or a too short run), so wn and zeta cannot be measured.');
@@ -2688,6 +2850,41 @@ end;
   k = 2.0 N m/rad, zeta = 0.15 and frontal stop restitution e = 0.50, giving
   a slower, longer free oscillation (~4.5 s sagittal, ~2.0 s frontal).
   Literature targets stay unchanged. }
+procedure TForm1.UpdateExpFroControls;
+var
+  LEn: Boolean;
+  LCol: TColor;
+begin
+  LEn := cbExpFro.Checked;
+  if LEn then
+    LCol := C_COLOR_EDIT
+  else
+    LCol := C_COLOR_READONLY;
+  edtExpK1.Enabled := LEn;
+  edtExpK1.ReadOnly := not LEn;
+  edtExpK1.Color := LCol;
+  edtExpK2.Enabled := LEn;
+  edtExpK2.ReadOnly := not LEn;
+  edtExpK2.Color := LCol;
+  edtExpLim.Enabled := LEn;
+  edtExpLim.ReadOnly := not LEn;
+  edtExpLim.Color := LCol;
+end;
+
+procedure TForm1.cbExpFroClick(Sender: TObject);
+begin
+  UpdateExpFroControls;
+  if not FReady then
+    Exit;
+  if FLiveRunning and FLivePassive then
+    ApplyLiveParams(cbExpFro, True)
+  else if cbExpFro.Checked then
+    Log('INFO', 'Exponential passive frontal resistance enabled: tau_exp = k1 * exp(-k2 * (theta - theta_lim)) ' +
+      '(applies to passive frontal runs; active PID continues using linear C and k).')
+  else
+    Log('INFO', 'Exponential passive frontal resistance disabled (linear k frontal active for passive tests).');
+end;
+
 procedure TForm1.UpdateBodyStopControls;
 begin
   edtRestit.Enabled := cbBodyStop.Checked;
@@ -2709,9 +2906,9 @@ begin
     Log('INFO', 'Frontal rigid body stop enabled at ' + Fmt(CurrentFrontalStopDeg, '0.#') +
       ' deg (restitution e is now editable).')
   else
-    Log('INFO', 'Frontal rigid body stop disabled (ISS-190): passive and active motion are governed ' +
-      'purely by C, k and gravity; tune C and k so passive release clears ' +
-      Fmt(C_FRO_STOP_CENTERED, '0.#') + ' deg.');
+    Log('INFO', 'Frontal rigid body stop disabled (ISS-190/191): passive frontal clearance is governed ' +
+      'by C, k / exponential barrier and gravity (3D trunk boundary ' +
+      Fmt(C_FRO_STOP_WIDE, '0.#') + ' deg).');
 end;
 
 { Critically damped preset (ISS-190): sets C from Equation 1.9a for zeta = 1.0
@@ -2743,6 +2940,33 @@ begin
     Log('INFO', 'Critical damping preset applied (zeta = 1.0, zero negative undershoot without a body stop): ' +
       'C sag. = ' + Fmt(LCSag) + ' (k = ' + Fmt(LKSag) + '), C front. = ' + Fmt(LCFro) +
       ' N m s/rad (k = ' + Fmt(LKFro) + ' N m/rad).');
+end;
+
+procedure TForm1.btnPasExpDemoClick(Sender: TObject);
+begin
+  if (not FLiveRunning) and (not ReadModel) then
+    Exit;
+  FUpdatingLiveEdits := True;
+  try
+    cbExpFro.Checked := True;
+    cbBodyStop.Checked := False;
+    edtRelFro.Text := '90';
+    edtCFro.Text := Fmt(C_EXP_C_DEFAULT, '0.#');
+    edtExpK1.Text := Fmt(C_EXP_K1_DEFAULT, '0.#');
+    edtExpK2.Text := Fmt(C_EXP_K2_DEFAULT, '0.#');
+    edtExpLim.Text := Fmt(C_EXP_THETALIM_DEFAULT, '0.#');
+  finally
+    FUpdatingLiveEdits := False;
+  end;
+  UpdateExpFroControls;
+  UpdateBodyStopControls;
+  if FLiveRunning then
+    ApplyLiveParams(nil, False)
+  else
+    Log('INFO', 'Exponential frontal drop preset applied: release 90 deg, C = ' + Fmt(C_EXP_C_DEFAULT, '0.#') +
+      ' N m s/rad, k1 = ' + Fmt(C_EXP_K1_DEFAULT, '0.#') + ' N m, k2 = ' + Fmt(C_EXP_K2_DEFAULT, '0.#') +
+      ' 1/rad, theta_lim = ' + Fmt(C_EXP_THETALIM_DEFAULT, '0.#') +
+      ' deg (rigid stop off). Press Passive test front. or Start passive.');
 end;
 
 procedure TForm1.btnPasCodmanClick(Sender: TObject);
@@ -2891,7 +3115,7 @@ var
   LStart: Double;
 begin
   Result := False;
-  if not (ReadModel and ReadSettings(LSet) and ReadPassive(APlane, LPas) and
+  if not (ReadModel and ReadSettings(LSet) and ReadPassive(APlane, LPas, True) and
     ReadReference(APlane, LRef) and ReadStartAngle(APlane, LStart) and
     ReadGains(APlane, LGains) and CheckRun(APlane, LSet, LPas, LRef)) then
     Exit;
@@ -2973,6 +3197,7 @@ begin
   serBandLo.AddXY(LTEnd, -LBand);
   ResetChart(chtFlex);
   ResetChart(chtAbd);
+  chtTorque.Title.Text.Text := 'Joint torque (PID controller output)';
   ResetChart(chtTorque);
   ResetChart(chtError);
 
@@ -3049,6 +3274,7 @@ var
 begin
   serPhaseTarget.Clear;
   serPhaseReal.Clear;
+  serPhaseNow.Clear;
   serPPSag.Clear;
   serPPFro.Clear;
   if FHaveRun[plSagittal] then
@@ -3065,6 +3291,8 @@ begin
       serPhaseTarget.AddXY(FRun[plFrontal].Response.RefDeg[LI], FRun[plSagittal].Response.RefDeg[LI]);
       serPhaseReal.AddXY(FRun[plFrontal].Response.ThetaDeg[LI], FRun[plSagittal].Response.ThetaDeg[LI]);
     end;
+    if LN > 0 then
+      SetPhaseNow(FRun[plFrontal].Response.ThetaDeg[LN - 1], FRun[plSagittal].Response.ThetaDeg[LN - 1]);
   end;
   ResetChart(chtPhase);
   ResetChart(chtPhasePlane);
@@ -3139,7 +3367,7 @@ begin
   try
     for LPlane := Low(TPlane) to High(TPlane) do
     begin
-      if not (ReadPassive(LPlane, LPas) and ReadReference(LPlane, LRef) and
+      if not (ReadPassive(LPlane, LPas, True) and ReadReference(LPlane, LRef) and
         CheckRun(LPlane, LSet, LPas, LRef)) then
         Exit;
       GridSearchGains(FArm, LPas, LRef, LSet, [2, 5, 10, 15, 20, 30, 40], [0, 5, 10, 20, 40],
@@ -3227,7 +3455,7 @@ begin
     serSweepLimit.Clear;
     for LPlane := Low(TPlane) to High(TPlane) do
     begin
-      if not (ReadPassive(LPlane, LPas) and ReadReference(LPlane, LRef) and ReadGains(LPlane, LGains)) then
+      if not (ReadPassive(LPlane, LPas, True) and ReadReference(LPlane, LRef) and ReadGains(LPlane, LGains)) then
         Exit;
       if LPlane = plSagittal then
         LSeries := serSweepSag
@@ -3236,8 +3464,7 @@ begin
       for LI := 0 to High(LFreqs) do
       begin
         LRef.FrequencyHz := LFreqs[LI];
-        SimulateTracking(FArm, LPas, LRef, LGains, LSet, DefaultAdaptSettings, LRes,
-          ReferenceDeg(LRef, 0.0));
+        SimulateTracking(FArm, LPas, LRef, LGains, LSet, DefaultAdaptSettings, LRes, 0.0);
         if LRes.Metrics.Diverged then
         begin
           Log('WARNING', C_PLANE_NAMES[LPlane] + ' f = ' + Fmt(LFreqs[LI], '0.###') + ' Hz diverged.');
@@ -3278,7 +3505,7 @@ var
   LHitMax: Boolean;
   LCyc, LKp, LKi, LKd, LTgt, LReal: TChartSeries;
 begin
-  if not (ReadModel and ReadSettings(LSet) and ReadPassive(APlane, LPas) and
+  if not (ReadModel and ReadSettings(LSet) and ReadPassive(APlane, LPas, True) and
     ReadReference(APlane, LRef) and ReadGains(APlane, LGains)) then
     Exit;
   if not (ReadNumber(edtAdFreq, 'Test frequency (Hz)', 0.01, 5, LFreq) and
@@ -3304,7 +3531,7 @@ begin
   end;
   LRef.FrequencyHz := LFreq;
   LSet.TEnd := LTime;
-  SimulateTracking(FArm, LPas, LRef, LGains, LSet, LAd, LRes, ReferenceDeg(LRef, 0.0));
+  SimulateTracking(FArm, LPas, LRef, LGains, LSet, LAd, LRes, 0.0);
   if LRes.Metrics.Diverged then
   begin
     Fail('The adaptation run diverged; lower the learning rates or the upper bounds.');
@@ -3487,6 +3714,8 @@ begin
 end;
 
 procedure TForm1.btnPlayClick(Sender: TObject);
+var
+  LN: Integer;
 begin
   if FLiveRunning then
     Exit;
@@ -3496,7 +3725,22 @@ begin
     Exit;
   end;
   if not FBothRun then
-    Log('INFO', 'Only one plane was simulated last; the other plane stays at 0 deg in the view.');
+    Log('INFO', 'Only one plane was simulated last; the other plane stays at 0 deg in the view.')
+  else
+  begin
+    { Draw transversal plane angle progressively in real time alongside the 3D arm (ISS-192). }
+    LN := Min(FRun[plSagittal].Response.Count, FRun[plFrontal].Response.Count);
+    serPhaseReal.Clear;
+    serPhaseNow.Clear;
+    FReplayPlotted := -1;
+    if LN > 0 then
+    begin
+      serPhaseReal.AddXY(FRun[plFrontal].Response.ThetaDeg[0], FRun[plSagittal].Response.ThetaDeg[0]);
+      SetPhaseNow(FRun[plFrontal].Response.ThetaDeg[0], FRun[plSagittal].Response.ThetaDeg[0]);
+      FReplayPlotted := 0;
+    end;
+    chtPhase.Invalidate;
+  end;
   FViewMode := vmReplay;
   FAnimIndex := 0;
   tmrAnim.Enabled := True;
@@ -3509,7 +3753,7 @@ end;
 
 procedure TForm1.tmrAnimTimer(Sender: TObject);
 var
-  LCount, LStep: Integer;
+  LCount, LStep, LI, LLimit: Integer;
   LResp: TResponse;
 begin
   if FHaveRun[plSagittal] then
@@ -3534,6 +3778,23 @@ begin
   begin
     FAnimIndex := LCount - 1;
     tmrAnim.Enabled := False;
+  end;
+  if FBothRun then
+  begin
+    LLimit := Min(FAnimIndex, Min(FRun[plSagittal].Response.Count, FRun[plFrontal].Response.Count) - 1);
+    if LLimit > FReplayPlotted then
+    begin
+      chtPhase.AutoRepaint := False;
+      try
+        for LI := FReplayPlotted + 1 to LLimit do
+          serPhaseReal.AddXY(FRun[plFrontal].Response.ThetaDeg[LI], FRun[plSagittal].Response.ThetaDeg[LI]);
+        SetPhaseNow(FRun[plFrontal].Response.ThetaDeg[LLimit], FRun[plSagittal].Response.ThetaDeg[LLimit]);
+        FReplayPlotted := LLimit;
+      finally
+        chtPhase.AutoRepaint := True;
+        chtPhase.Invalidate;
+      end;
+    end;
   end;
   lblLiveTime.Caption := 'Replay of the last batch run: t = ' + Fmt(LResp.T[FAnimIndex], '0.000') + ' s';
   RenderView;
@@ -3621,6 +3882,7 @@ begin
       else if FLiveRunning then
         LOn := (LBtn = btnLiveStop) or (LBtn = btnLiveApply) or (LBtn = btnPasLowDamp) or
           (LBtn = btnPasLitDef) or (LBtn = btnPasCodman) or (LBtn = btnPasCritDamp) or
+          (LBtn = btnPasExpDemo) or
           (LBtn = btnCamReset) or (LBtn = btnEquations) or (LBtn = btnRefFigures) or
           (LBtn = btnExportCSV) or (LBtn = btnExportPNG)
       else
@@ -3678,7 +3940,10 @@ begin
     chtAdaptTrack, chtPhase, chtPhasePlane) do
     ClearChart(LChart);
   if FLivePassive then
+  begin
     ClearChart(chtPassive);
+    ClearChart(chtPasTorque);
+  end;
 end;
 
 procedure TForm1.btnLiveStartClick(Sender: TObject);
@@ -3733,7 +3998,7 @@ begin
   begin
     for LPlane in LPlanes do
     begin
-      if not (ReadRelease(LPlane, LInitDeg[LPlane]) and ReadPassive(LPlane, LPas[LPlane])) then
+      if not (ReadRelease(LPlane, LInitDeg[LPlane]) and ReadPassive(LPlane, LPas[LPlane], False)) then
         Exit;
       WarnLargeAngle(LPlane, LInitDeg[LPlane], 'release angle', False);
       { reference and gains are not used in the passive mode }
@@ -3745,7 +4010,7 @@ begin
   else
   begin
     for LPlane in LPlanes do
-      if not (ReadPassive(LPlane, LPas[LPlane]) and ReadReference(LPlane, LRef[LPlane]) and
+      if not (ReadPassive(LPlane, LPas[LPlane], True) and ReadReference(LPlane, LRef[LPlane]) and
         ReadStartAngle(LPlane, LInitDeg[LPlane]) and ReadGains(LPlane, LGains[LPlane]) and
         CheckRun(LPlane, LSet, LPas[LPlane], LRef[LPlane])) then
         Exit;
@@ -3760,6 +4025,15 @@ begin
     Log('WARNING', 'dt = ' + Fmt(LSet.Dt, '0.#####') + ' s: the computer may not keep up with the ' +
       'clock; the run then slows down instead of skipping time.');
   ClearLiveCharts;
+  if APassive then
+    chtTorque.Title.Text.Text := 'Passive joint torque (active tau = 0; showing passive resistance)'
+  else
+    chtTorque.Title.Text.Text := 'Joint torque (PID controller output)';
+  if (not APassive) and (LPlanes = [plSagittal, plFrontal]) then
+  begin
+    ApplyLivePhaseAxes(LRef[plSagittal], LRef[plFrontal]);
+    SetPhaseNow(LInitDeg[plFrontal], LInitDeg[plSagittal]);
+  end;
   for LPlane := Low(TPlane) to High(TPlane) do
   begin
     FreeAndNil(FLive[LPlane]);
@@ -3880,9 +4154,9 @@ begin
   Log('INFO', LMode + ' stopped (' + AReason + ') at t = ' + Fmt(FLiveLast[plSagittal].T, '0.000') +
     ' s.' + LText);
   if (FLive[plFrontal] <> nil) and (not FLive[plFrontal].PassiveParams.HasStop) and
-    (FLiveMinThetaDeg[plFrontal] < C_FRO_STOP_CENTERED) then
+    (FLiveMinThetaDeg[plFrontal] < C_FRO_STOP_WIDE) then
     Log('WARNING', 'Frontal run without body stop reached ' + Fmt(FLiveMinThetaDeg[plFrontal], '0.00') +
-      ' deg (< ' + Fmt(C_FRO_STOP_CENTERED, '0.#') + ' deg trunk contact). Raise C frontal or lower k frontal ' +
+      ' deg (< ' + Fmt(C_FRO_STOP_WIDE, '0.#') + ' deg 3D trunk boundary). Raise C, k1, or k2 ' +
       'to prevent trunk penetration.');
   if FLiveAdapt then
   begin
@@ -3914,11 +4188,16 @@ begin
   begin
     serFlexTarget.AddXY(LT, ASag.RefDeg);
     serFlexReal.AddXY(LT, ASag.ThetaDeg);
-    serTauSag.AddXY(LT, ASag.Tau);
+    if FLivePassive then
+    begin
+      serTauSag.AddXY(LT, ASag.TauPas);
+      serPasSag.AddXY(LT, ASag.ThetaDeg);
+      serPasTauSag.AddXY(LT, ASag.TauPas);
+    end
+    else
+      serTauSag.AddXY(LT, ASag.Tau);
     serErrSag.AddXY(LT, ASag.ErrDeg);
     serRmseSag.AddXY(LT, FLive[plSagittal].RunningRMSE);
-    if FLivePassive then
-      serPasSag.AddXY(LT, ASag.ThetaDeg);
     serAdTargetSag.AddXY(LT, ASag.RefDeg);
     serAdRealSag.AddXY(LT, ASag.ThetaDeg);
     serPPSag.AddXY(ASag.ThetaDeg, ASag.OmegaDeg);
@@ -3927,20 +4206,26 @@ begin
   begin
     serAbdTarget.AddXY(LT, AFro.RefDeg);
     serAbdReal.AddXY(LT, AFro.ThetaDeg);
-    serTauFro.AddXY(LT, AFro.Tau);
+    if FLivePassive then
+    begin
+      serTauFro.AddXY(LT, AFro.TauPas);
+      serPasFro.AddXY(LT, AFro.ThetaDeg);
+      serPasTauFro.AddXY(LT, AFro.TauPas);
+    end
+    else
+      serTauFro.AddXY(LT, AFro.Tau);
     serErrFro.AddXY(LT, AFro.ErrDeg);
     serRmseFro.AddXY(LT, FLive[plFrontal].RunningRMSE);
-    if FLivePassive then
-      serPasFro.AddXY(LT, AFro.ThetaDeg);
     serAdTargetFro.AddXY(LT, AFro.RefDeg);
     serAdRealFro.AddXY(LT, AFro.ThetaDeg);
     serPPFro.AddXY(AFro.ThetaDeg, AFro.OmegaDeg);
   end;
-  { the transversal phase angle needs both planes }
+  { the transversal phase angle needs both planes and moves in real time with the 3D arm (ISS-192) }
   if FLivePlanes = [plSagittal, plFrontal] then
   begin
     serPhaseTarget.AddXY(AFro.RefDeg, ASag.RefDeg);
     serPhaseReal.AddXY(AFro.ThetaDeg, ASag.ThetaDeg);
+    SetPhaseNow(AFro.ThetaDeg, ASag.ThetaDeg);
   end;
 end;
 
@@ -3992,9 +4277,9 @@ begin
     serAdRealFro) do
     while (LSer.Count > 0) and (LSer.XValue[0] < LMin) do
       LSer.Delete(0);
-  { the passive chart of tab 1 keeps its batch curves during an active run }
+  { the passive charts of tab 1 keep their batch curves during an active run }
   if FLivePassive then
-    for LSer in TArray<TChartSeries>.Create(serPasSag, serPasFro) do
+    for LSer in TArray<TChartSeries>.Create(serPasSag, serPasFro, serPasTauSag, serPasTauFro) do
       while (LSer.Count > 0) and (LSer.XValue[0] < LMin) do
         LSer.Delete(0);
   LMaxPts := Round(C_LIVE_WINDOW / (FLiveStride * FLiveDt)) + 1;
@@ -4010,11 +4295,16 @@ begin
   for LChart in TArray<TChart>.Create(chtFlex, chtAbd, chtTorque, chtError, chtAdaptTrack) do
     if not LChart.FUserView then
       LChart.BottomAxis.SetMinMax(Max(0.0, LMin), Max(C_LIVE_WINDOW, ATime));
-  if FLivePassive and not chtPassive.FUserView then
-    chtPassive.BottomAxis.SetMinMax(Max(0.0, LMin), Max(C_LIVE_WINDOW, ATime));
+  if FLivePassive then
+  begin
+    if not chtPassive.FUserView then
+      chtPassive.BottomAxis.SetMinMax(Max(0.0, LMin), Max(C_LIVE_WINDOW, ATime));
+    if not chtPasTorque.FUserView then
+      chtPasTorque.BottomAxis.SetMinMax(Max(0.0, LMin), Max(C_LIVE_WINDOW, ATime));
+  end;
   if IsCenteredFrontal then
   begin
-    if (FLivePlanes = [plSagittal, plFrontal]) and (not chtPhase.FUserView) then
+    if FLivePassive and (FLivePlanes = [plSagittal, plFrontal]) and (not chtPhase.FUserView) then
       ApplyCenteredPhaseAxes(chtPhase);
     if not chtPhasePlane.FUserView then
       ApplyCenteredPhaseAxes(chtPhasePlane);
@@ -4162,7 +4452,7 @@ begin
     if LN <= 0 then
       Exit;
     LCharts := TArray<TChart>.Create(chtFlex, chtAbd, chtTorque, chtError, chtCycle, chtGains, chtAdaptTrack,
-      chtPhase, chtPhasePlane, chtPassive);
+      chtPhase, chtPhasePlane, chtPassive, chtPasTorque);
     for LChart in LCharts do
       LChart.AutoRepaint := False;
     try

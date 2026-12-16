@@ -159,4 +159,20 @@ C16 unstopped crit (k=30, zeta=1.0, C=9.5129): min(30) = 0.0000 deg, min(180) = 
 [PASS] C16 zeta=0.55 at 30 deg clears -4.5 deg = -3.7612067
 [PASS] C16 k=80 at fixed C penetrates -4.5 deg = -4.5633974
 [PASS] C16 k=10 at fixed C stays >= 0 deg = 4.7397755E-11
+C17 exp frontal 90 deg drop (C=3.5, k1=10, k2=20, lim=-5): tau_pas(0) = 0.0000 N m, peak tau_pas = 9.6856 N m, min tau_pas = -0.0789 N m, min angle = -0.7052 deg, end angle = 2.9644 deg
+[PASS] C17 exp drop (C=3.5) starts near zero passive torque at 90 deg = 3.9650585E-14
+[PASS] C17 exp drop (C=3.5) passive torque rises smoothly (> 9 N m) = 9.6856102
+[PASS] C17 exp drop (C=3.5) clears -10.5 deg 3D trunk boundary = -0.70524389
+C17 exp frontal 90 deg drop (C=2.0, k1=10, k2=20, lim=-5): tau_pas(0) = 0.0000 N m, peak tau_pas = 25.6745 N m, min tau_pas = -2.7172 N m, min angle = -7.6789 deg, end angle = 2.9653 deg
+[PASS] C17 exp drop (C=2.0) passive torque rises sharply (> 20 N m) = 25.674534
+[PASS] C17 exp drop (C=2.0) passive torque drops back on rebound (< 0 N m) = -2.717165
+[PASS] C17 exp drop (C=2.0) clears -10.5 deg 3D trunk boundary = -7.6788962
+[PASS] C17 exp stepper matches SimulatePassive (angle and TauPas) = 0
+[PASS] C17 exp passive stepper keeps active MaxAbsTau = 0 = 0
+C17 k2 sensitivity (5/20/45 1/rad): peak tau_pas = 10.5956 / 25.6745 / 56.7783 N m; end angle = 11.4478 / 2.9653 / 0.5912 deg
+[PASS] C17 larger k2 raises peak passive torque monotonically = 46.182718
+[PASS] C17 larger k2 brings rest angle closer to 0 deg = 0.59116993
+C17 wide active A=10 start=0: ph0 RMSE = 0.466218 deg; ph90 RMSE = 1.006796 deg, settled RMSE = 0.479178 deg, min = -9.3543 deg
+[PASS] C17 wide active ph0 starts at 0 deg and meets RMSE < 0.75 = 0.46621814
+[PASS] C17 wide active ph90 starts at 0 deg, clears -10.5 deg, settles < 0.75 = 0.47917805
 Failures: 0

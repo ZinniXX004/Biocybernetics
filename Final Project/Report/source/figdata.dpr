@@ -1038,6 +1038,180 @@ begin
   Writeln('=== R3D DONE ===');
 end;
 
+{ Round 3 (ISS-192 / ISS-193): exponential passive frontal resistance
+  tau_pas = -C*omega + k1*exp(-k2*(theta - theta_lim)) from 90 deg drop
+  (k2 sensitivity at C=3.5 and C=2.0, plus comparison against linear literature
+  and C=0 k=0), and wide centered active Lissajous (A_fro = 10 deg, start (0,0)). }
+procedure Revision3e;
+type
+  TWLissCase = record
+    Tag, Ratio: string;
+    FSag, FFro, PhaseDeg: Double;
+  end;
+const
+  CK2s: array[0..6] of Double = (5.0, 10.0, 15.0, 20.0, 30.0, 45.0, 60.0);
+  CK2Tags: array[0..6] of string = ('5', '10', '15', '20', '30', '45', '60');
+  CWLiss: array[0..5] of TWLissCase = (
+    (Tag: 'r3e_wliss_1_1_90'; Ratio: '1:1'; FSag: 0.25; FFro: 0.25; PhaseDeg: 90.0),
+    (Tag: 'r3e_wliss_2_1_90'; Ratio: '2:1'; FSag: 0.50; FFro: 0.25; PhaseDeg: 90.0),
+    (Tag: 'r3e_wliss_1_2_0';  Ratio: '1:2'; FSag: 0.25; FFro: 0.50; PhaseDeg:  0.0),
+    (Tag: 'r3e_wliss_3_2_0';  Ratio: '3:2'; FSag: 0.375; FFro: 0.25; PhaseDeg:  0.0),
+    (Tag: 'r3e_wliss_1_3_90'; Ratio: '1:3'; FSag: 0.25; FFro: 0.75; PhaseDeg: 90.0),
+    (Tag: 'r3e_wliss_1_4_0';  Ratio: '1:4'; FSag: 0.25; FFro: 1.00; PhaseDeg:  0.0)
+  );
+var
+  LSet: TSimSettings;
+  LPas, LPasFro: TPassiveParams;
+  LR: TResponse;
+  LRefSag, LRefFro: TReference;
+  LResSag, LResFro: TTrackResult;
+  LWC: TWLissCase;
+  LF: TextFile;
+  LI, LJ, LN, LOscPeaks: Integer;
+  LC, LK2, LMinDeg, LTMin, LRebDeg, LEndDeg, LMinTau, LMaxTau, LTMaxTau, LMaxExp, LPrevOm: Double;
+  LPassedMin: Boolean;
+  LMinFro, LMaxFro: Double;
+
+  procedure SavePasCsv(const ATag: string; const AResp: TResponse);
+  var
+    LK: Integer;
+  begin
+    AssignFile(LF, IncludeTrailingPathDelimiter(GDir) + ATag + '.csv');
+    Rewrite(LF);
+    Writeln(LF, 't_s,th_deg,tau_pas');
+    for LK := 0 to AResp.Count - 1 do
+      if (LK mod 2 = 0) or (LK = AResp.Count - 1) then
+        Writeln(LF, F(AResp.T[LK]), ',', F(AResp.ThetaDeg[LK]), ',', F(AResp.TauPas[LK]));
+    CloseFile(LF);
+  end;
+
+  procedure RunExp(AC, AK1, AK2, ALim: Double; const ASaveTag: string);
+  var
+    LK: Integer;
+    LEx, LExpVal: Double;
+  begin
+    LPas := MakePassive(AC, 0.0, 0.0, False, C_FRO_STOP_WIDE, 0.0, True, AK1, AK2, ALim);
+    SimulatePassive(GArm, LPas, 90.0, 0.0, LSet, LR);
+    LMinDeg := LR.ThetaDeg[0];
+    LTMin := 0.0;
+    LMaxTau := LR.TauPas[0];
+    LTMaxTau := 0.0;
+    LMinTau := LR.TauPas[0];
+    LMaxExp := 0.0;
+    LRebDeg := -999.0;
+    LPassedMin := False;
+    LOscPeaks := 0;
+    LPrevOm := 0.0;
+    for LK := 0 to LR.Count - 1 do
+    begin
+      if LR.ThetaDeg[LK] < LMinDeg then
+      begin
+        LMinDeg := LR.ThetaDeg[LK];
+        LTMin := LR.T[LK];
+      end;
+      if LR.TauPas[LK] > LMaxTau then
+      begin
+        LMaxTau := LR.TauPas[LK];
+        LTMaxTau := LR.T[LK];
+      end;
+      if LR.TauPas[LK] < LMinTau then
+        LMinTau := LR.TauPas[LK];
+      LEx := EnsureRange(-AK2 * (DegToRad(LR.ThetaDeg[LK]) - DegToRad(ALim)), -60.0, 60.0);
+      LExpVal := AK1 * Exp(LEx);
+      if LExpVal > LMaxExp then
+        LMaxExp := LExpVal;
+      if (LK > 10) and (LPrevOm < 0.0) and (LR.OmegaDeg[LK] >= 0.0) then
+        LPassedMin := True;
+      if LPassedMin and (LR.ThetaDeg[LK] > LRebDeg) then
+        LRebDeg := LR.ThetaDeg[LK];
+      if (LK > 10) and (LPrevOm > 0.0) and (LR.OmegaDeg[LK] <= 0.0) then
+        Inc(LOscPeaks);
+      LPrevOm := LR.OmegaDeg[LK];
+    end;
+    LEndDeg := LR.ThetaDeg[LR.Count - 1];
+    if LRebDeg < -900.0 then
+      LRebDeg := LEndDeg;
+    if ASaveTag <> '' then
+      SavePasCsv(ASaveTag, LR);
+  end;
+
+begin
+  Writeln('=== R3E: EXPONENTIAL PASSIVE FRONTAL (k2 ANALYSIS) & WIDE LISSAJOUS (ISS-192/192) ===');
+  LSet := DefaultSettings;
+  LSet.TEnd := 6.0;
+
+  OpenCsv('r3e_k2_summary',
+    'regime,C_Nms_rad,k1_Nm,k2_invrad,theta_lim_deg,min_deg,t_min_s,rebound_deg,end_deg,min_tau_Nm,peak_tau_Nm,t_peak_tau_s,peak_exp_Nm,osc_peaks');
+  for LJ := 0 to 1 do
+  begin
+    if LJ = 0 then LC := 3.5 else LC := 2.0;
+    for LI := 0 to High(CK2s) do
+    begin
+      LK2 := CK2s[LI];
+      if LJ = 0 then
+        RunExp(LC, C_EXP_K1_DEFAULT, LK2, C_EXP_THETALIM_DEFAULT, 'r3e_exp_c35_k' + CK2Tags[LI])
+      else
+        RunExp(LC, C_EXP_K1_DEFAULT, LK2, C_EXP_THETALIM_DEFAULT, 'r3e_exp_c20_k' + CK2Tags[LI]);
+      if LJ = 0 then
+        Writeln(GOut, 'C35,', F(LC), ',', F(C_EXP_K1_DEFAULT), ',', F(LK2), ',', F(C_EXP_THETALIM_DEFAULT), ',',
+          F(LMinDeg), ',', F(LTMin), ',', F(LRebDeg), ',', F(LEndDeg), ',', F(LMinTau), ',', F(LMaxTau), ',',
+          F(LTMaxTau), ',', F(LMaxExp), ',', LOscPeaks)
+      else
+        Writeln(GOut, 'C20,', F(LC), ',', F(C_EXP_K1_DEFAULT), ',', F(LK2), ',', F(C_EXP_THETALIM_DEFAULT), ',',
+          F(LMinDeg), ',', F(LTMin), ',', F(LRebDeg), ',', F(LEndDeg), ',', F(LMinTau), ',', F(LMaxTau), ',',
+          F(LTMaxTau), ',', F(LMaxExp), ',', LOscPeaks);
+    end;
+  end;
+  CloseFile(GOut);
+
+  { Passive 90 deg drop baselines for comparison: linear literature (C=7.23, k=30) and undamped C=0, k=0 }
+  LPas := MakePassive(GPas[plFrontal].C, GPas[plFrontal].K, 0.0, False, C_FRO_STOP_WIDE);
+  SimulatePassive(GArm, LPas, 90.0, 0.0, LSet, LR);
+  SavePasCsv('r3e_pas_lit90', LR);
+  LPas := MakePassive(0.0, 0.0, 0.0, False, C_FRO_STOP_WIDE);
+  SimulatePassive(GArm, LPas, 90.0, 0.0, LSet, LR);
+  SavePasCsv('r3e_pas_ck0_90', LR);
+
+  { Wide centered active Lissajous (A_fro = 10 deg, A_sag = 30 deg, start strictly (0, 0)) }
+  OpenCsv('r3e_wide_liss_summary',
+    'tag,ratio,f_sag,f_fro,phase_deg,rmse_sag,rmse_fro,rmse_fro_settled,ts_fro,min_fro,max_fro,max_tau_sag,max_tau_fro');
+  for LI := 0 to High(CWLiss) do
+  begin
+    LWC := CWLiss[LI];
+    LSet := DefaultSettings;
+    LSet.TEnd := 8.0;
+    LSet.MaxStored := 8000;
+    LRefSag := DefaultReference(plSagittal);
+    LRefSag.FrequencyHz := LWC.FSag;
+    LPasFro := MakePassive(GPas[plFrontal].C, GPas[plFrontal].K, 0.0, False, C_FRO_STOP_WIDE);
+    LRefFro := CenteredFrontalReference(C_FRO_AMP_WIDE, LWC.PhaseDeg, LWC.FFro);
+    SimulateTracking(GArm, GPas[plSagittal], LRefSag, DefaultGains(plSagittal), LSet, DefaultAdaptSettings, LResSag, 0.0);
+    SimulateTracking(GArm, LPasFro, LRefFro, DefaultGains(plFrontal), LSet, DefaultAdaptSettings, LResFro, 0.0);
+    LMinFro := 1.0e9;
+    LMaxFro := -1.0e9;
+    LN := Min(LResSag.Response.Count, LResFro.Response.Count);
+    AssignFile(LF, IncludeTrailingPathDelimiter(GDir) + LWC.Tag + '.csv');
+    Rewrite(LF);
+    Writeln(LF, 't_s,ref_fro,ref_sag,th_fro,th_sag');
+    for LJ := 0 to LN - 1 do
+    begin
+      if LResFro.Response.ThetaDeg[LJ] < LMinFro then LMinFro := LResFro.Response.ThetaDeg[LJ];
+      if LResFro.Response.ThetaDeg[LJ] > LMaxFro then LMaxFro := LResFro.Response.ThetaDeg[LJ];
+      if (LJ mod 2 = 0) or (LJ = LN - 1) then
+        Writeln(LF, F(LResSag.Response.T[LJ]), ',', F(LResFro.Response.RefDeg[LJ]), ',',
+          F(LResSag.Response.RefDeg[LJ]), ',', F(LResFro.Response.ThetaDeg[LJ]), ',',
+          F(LResSag.Response.ThetaDeg[LJ]));
+    end;
+    CloseFile(LF);
+    Writeln(GOut, LWC.Tag, ',', LWC.Ratio, ',', F(LWC.FSag), ',', F(LWC.FFro), ',', F(LWC.PhaseDeg), ',',
+      F(LResSag.Metrics.RMSE), ',', F(LResFro.Metrics.RMSE), ',', F(LResFro.Metrics.RMSESettled), ',',
+      F(LResFro.Metrics.SettlingTime), ',', F(LMinFro), ',', F(LMaxFro), ',',
+      F(LResSag.Metrics.MaxAbsTau), ',', F(LResFro.Metrics.MaxAbsTau));
+  end;
+  CloseFile(GOut);
+  Writeln('=== R3E DONE ===');
+end;
+
 begin
   FormatSettings.DecimalSeparator := '.';
   GDir := 'data';
@@ -1053,4 +1227,5 @@ begin
   Revision3;
   Revision3c;
   Revision3d;
+  Revision3e;
 end.

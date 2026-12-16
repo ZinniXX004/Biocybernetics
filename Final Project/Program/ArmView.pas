@@ -31,14 +31,14 @@ unit ArmView;
     trunk, head, right arm    see-through when TransparentBody is set, so
                               the arm stays visible behind the trunk
 
-  Abduction 0 deg is the arm hanging clear of the trunk: the chest is
-  30 cm wide (x = -15 to 15 cm), the pelvis is 28.4 cm wide (x = -14.2 to
-  14.2 cm), and the shoulder joint sits at x = 21.2 cm, so the upper arm
-  (4.7 cm radius) hangs 1.5 cm clear of the chest. With the trimmed medial
-  elbow pin (x_L = -3.5..+5.3 cm) and gentle 3 deg/phalanx finger curl,
-  the realized arm first touches the trunk at -4.51 deg, matching the
-  calibrated body stop StopDeg = -4.5 deg of centered frontal mode
-  (ISS-178; shifted 1-cos mode keeps StopDeg = 0 deg from ISS-116).
+  Abduction 0 deg is the arm in its relaxed anatomical resting posture
+  (+6.0 deg geometric lateral clearance from pure vertical, ISS-192): the
+  chest is 30 cm wide (x = -15 to 15 cm), the pelvis is 28.4 cm wide
+  (x = -14.2 to 14.2 cm), and the shoulder joint sits at x = 21.2 cm. With
+  the trimmed medial elbow pin (x_L = -3.5..+5.3 cm), gentle 3 deg/phalanx
+  finger curl, and +6.0 deg resting abduction offset, the realized arm stays
+  collision-free across [-10.0, +10.0] deg (+0.332 cm clearance at -10.0 deg
+  model = -4.0 deg geometric) and first touches the trunk at -10.51 deg.
 
   The camera orbits the shoulder (yaw about y, pitch about x) and zooms.
   A small axis cross in the lower left corner turns with the camera and
@@ -125,8 +125,9 @@ implementation
 const
   C_FONT_COUNT = 256;      { one display list per character code 0 to 255 }
   C_FOV_DEG = 35.0;
-  C_SHOULDER_X = 21.2;     { left shoulder joint (cm); 1.5 cm clear of chest at 0 deg, contact at -4.51 deg (ISS-178) }
+  C_SHOULDER_X = 21.2;     { left shoulder joint (cm); with +6 deg rest offset, contact at -10.51 deg (ISS-192) }
   C_SHOULDER_Y = 40.0;
+  C_REST_ABD_OFFSET = 6.0; { deg, anatomical resting abduction offset so [-10, +10] deg clears trunk (ISS-192) }
   C_AXIS_LEN = 16.0;       { half length of a rotation axis rod }
   C_ARC_ABD = 14.0;        { radius of the abduction arc }
   C_ARC_FLEX = 21.0;       { radius of the flexion arc }
@@ -489,7 +490,7 @@ begin
   glPushMatrix;
   glTranslatef(-C_SHOULDER_X, C_SHOULDER_Y, 0);
   gluSphere(FQuadric, 5.0, 24, 16);
-  glRotatef(-4, 0, 0, 1);
+  glRotatef(-C_REST_ABD_OFFSET, 0, 0, 1);
   DrawSegment(4.4, 3.5, UpperLen);
   gluSphere(FQuadric, 3.5, 20, 14);
   DrawSegment(3.4, 2.5, LowerLen);
@@ -592,7 +593,7 @@ begin
   else
     FRadScale := 1.0;
   glPushMatrix;
-  glRotatef(AAbdDeg, 0, 0, 1);
+  glRotatef(AAbdDeg + C_REST_ABD_OFFSET, 0, 0, 1);
   glRotatef(-AFlexDeg, 1, 0, 0);
   { humeral head (shoulder ball) }
   SetColor(C_JOINT);
@@ -710,12 +711,15 @@ begin
   glDisable(GL_LIGHTING);
   glDisable(GL_DEPTH_TEST);
   glLineWidth(3.0);
+  glPushMatrix;
+  glRotatef(C_REST_ABD_OFFSET, 0, 0, 1);
   DrawArc(C_ARC_ABD, AScene.AbdDeg, True);
+  glPopMatrix;
   glEnable(GL_DEPTH_TEST);
   glEnable(GL_LIGHTING);
   { flexion axis (x of the abducted arm) }
   glPushMatrix;
-  glRotatef(AScene.AbdDeg, 0, 0, 1);
+  glRotatef(AScene.AbdDeg + C_REST_ABD_OFFSET, 0, 0, 1);
   glColor3f(C_FLEX[0], C_FLEX[1], C_FLEX[2]);
   DrawRod(C_AXIS_LEN, 0.45);
   glDisable(GL_LIGHTING);
@@ -782,12 +786,12 @@ begin
     Exit;
   glDisable(GL_LIGHTING);
   glDisable(GL_DEPTH_TEST);
-  LA := DegToRad(AScene.AbdDeg);
+  LA := DegToRad(AScene.AbdDeg + C_REST_ABD_OFFSET);
   if AScene.ShowAxes then
   begin
     glColor3f(C_ABD[0], C_ABD[1], C_ABD[2]);
     DrawText3(0, 0, C_AXIS_LEN + 3.0, 'Abd/Add axis (z)', 0, 6, 2);
-    LMid := DegToRad(0.5 * AScene.AbdDeg);
+    LMid := DegToRad(C_REST_ABD_OFFSET + 0.5 * AScene.AbdDeg);
     DrawText3((C_ARC_ABD + 2.0) * Sin(LMid), -(C_ARC_ABD + 2.0) * Cos(LMid), 0,
       'abd ' + FmtF(AScene.AbdDeg, '0.0') + ' deg', 2, -6, -4);
     glColor3f(C_FLEX[0], C_FLEX[1], C_FLEX[2]);

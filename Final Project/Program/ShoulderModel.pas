@@ -79,6 +79,10 @@ type
     HasStop: Boolean;    { body contact: theta may not go below StopDeg (ISS-116) }
     StopDeg: Double;     { angle at which the arm meets the body (deg) }
     Restitution: Double; { coefficient of restitution e in [0, 1) at the body stop (ISS-170) }
+    UseExp: Boolean;     { exponential frontal barrier k1*exp(-k2*(theta - theta_lim)) replaces linear k (ISS-192) }
+    K1: Double;          { exponential passive torque scale at theta = ThetaLimDeg (N m) }
+    K2: Double;          { exponential stiffness decay rate (1/rad) }
+    ThetaLimDeg: Double; { anatomical adduction limit angle theta_lim (deg) }
   end;
 
   TPIDGains = record
@@ -118,7 +122,7 @@ type
 
   TResponse = record
     Count: Integer;
-    T, ThetaDeg, OmegaDeg, RefDeg, ErrDeg, Tau: array of Double;
+    T, ThetaDeg, OmegaDeg, RefDeg, ErrDeg, Tau, TauPas: array of Double;
     RmseDeg: array of Double;      { running RMSE of the tracking runs (0 elsewhere) }
     Contacts: Integer;             { steps that ended on the body stop (ISS-116) }
   end;
@@ -169,7 +173,7 @@ type
   { One sample of the closed loop, produced by TTrackStepper.Step. }
   TTrackSample = record
     T: Double;
-    ThetaDeg, OmegaDeg, RefDeg, ErrDeg, Tau: Double;
+    ThetaDeg, OmegaDeg, RefDeg, ErrDeg, Tau, TauPas: Double;
     Gains: TPIDGains;          { gains used for this sample }
     CycleClosed: Boolean;      { a reference cycle ended with this sample }
     Cycle: TCycleRecord;       { that cycle, valid when CycleClosed }
@@ -242,10 +246,18 @@ const
   C_ROM_SAG_MAX = 180.0;     { deg, AAOS (1965) shoulder flexion limit (ISS-172) }
   C_ROM_FRO_MIN = 0.0;       { deg, arm just clear of the trunk (ISS-116, ISS-172) }
   C_ROM_FRO_MAX = 180.0;     { deg, AAOS (1965) shoulder abduction limit (ISS-172) }
-  C_FRO_STOP_CENTERED = -4.5;     { deg, the arm meets the trunk in the 3D view (ISS-178) }
-  C_FRO_AMP_CENTERED = 4.0;       { deg, default amplitude of the centred frontal reference (ISS-178) }
-  C_FRO_AMP_CENTERED_MAX = 4.5;   { deg, largest amplitude: the reference reaches the body stop (ISS-178) }
+  C_FRO_STOP_CENTERED = -4.5;     { deg, trunk contact without rest offset (ISS-178, kept for C15/C16) }
+  C_FRO_AMP_CENTERED = 4.0;       { deg, ISS-178 centered frontal amplitude (kept for C15) }
+  C_FRO_AMP_CENTERED_MAX = 4.5;   { deg, ISS-178 centered max amplitude }
   C_FRO_PHASE_CENTERED = 90.0;    { deg, 90 = cosine: closed Lissajous loops (ISS-178) }
+  C_FRO_REST_OFFSET = 6.0;        { deg, anatomical resting abduction offset in 3D view (ISS-192) }
+  C_FRO_STOP_WIDE = -10.5;        { deg, 3D trunk contact with +6 deg rest offset: -4.51 - 6.0 (ISS-192) }
+  C_FRO_AMP_WIDE = 10.0;          { deg, default centered frontal amplitude >= 10 deg (ISS-192) }
+  C_FRO_AMP_WIDE_MAX = 10.5;      { deg, largest centered amplitude clear of -10.5 deg trunk contact (ISS-192) }
+  C_EXP_K1_DEFAULT = 10.0;        { N m, default frontal exponential barrier scale k1 (ISS-192) }
+  C_EXP_K2_DEFAULT = 20.0;        { 1/rad, default frontal exponential decay rate k2 (ISS-192) }
+  C_EXP_THETALIM_DEFAULT = -5.0;  { deg, default frontal exponential threshold theta_lim (ISS-192) }
+  C_EXP_C_DEFAULT = 3.5;          { N m s/rad, moderate damping preset for smooth literature-like 90 deg exp drop (ISS-192) }
   C_MAX_RESTITUTION = 0.95;  { upper UI limit for body-stop restitution e (ISS-170) }
   C_LOW_DAMP_ZETA = 0.15;    { low-damping demo preset damping ratio (ISS-170) }
   C_LOW_DAMP_RESTIT = 0.50;  { low-damping demo preset frontal restitution e (ISS-170) }
@@ -268,11 +280,13 @@ function DefaultAdaptSettings: TAdaptSettings;
 function LiteratureTargets(APlane: TPlane; const AArm: TArmParams): TPassiveTargets;
 function MakeGains(AKp, AKi, AKd: Double): TPIDGains;
 function MakePassive(AC, AK, ATheta0Deg: Double; AHasStop: Boolean; AStopDeg: Double;
-  ARestitution: Double = 0.0): TPassiveParams;
+  ARestitution: Double = 0.0; AUseExp: Boolean = False; AK1: Double = 0.0;
+  AK2: Double = 0.0; AThetaLimDeg: Double = 0.0): TPassiveParams;
 function PlaneHasBodyStop(APlane: TPlane): Boolean;
 procedure PlaneROMDeg(APlane: TPlane; out AMinDeg, AMaxDeg: Double;
   AFrontalStopDeg: Double = 0.0);
 function DampingForZeta(const AArm: TArmParams; AK, AZeta: Double): Double;
+function PassiveTorque(const APas: TPassiveParams; ATheta, AOmega: Double): Double;
 
 function JointAccel(const AArm: TArmParams; const APas: TPassiveParams;
   ATheta, AOmega, ATau: Double): Double;
@@ -316,7 +330,8 @@ begin
 end;
 
 function MakePassive(AC, AK, ATheta0Deg: Double; AHasStop: Boolean; AStopDeg: Double;
-  ARestitution: Double = 0.0): TPassiveParams;
+  ARestitution: Double = 0.0; AUseExp: Boolean = False; AK1: Double = 0.0;
+  AK2: Double = 0.0; AThetaLimDeg: Double = 0.0): TPassiveParams;
 begin
   Result.C := AC;
   Result.K := AK;
@@ -324,6 +339,10 @@ begin
   Result.HasStop := AHasStop;
   Result.StopDeg := AStopDeg;
   Result.Restitution := EnsureRange(ARestitution, 0.0, 0.99);
+  Result.UseExp := AUseExp;
+  Result.K1 := Max(0.0, AK1);
+  Result.K2 := Max(0.0, AK2);
+  Result.ThetaLimDeg := AThetaLimDeg;
 end;
 
 function PlaneHasBodyStop(APlane: TPlane): Boolean;
@@ -522,12 +541,37 @@ begin
   Result.WnTarget := Sqrt((Result.KLit + AArm.GravMoment) / AArm.Io);
 end;
 
+function PassiveTorque(const APas: TPassiveParams; ATheta, AOmega: Double): Double;
+var
+  LExpArg: Double;
+begin
+  { Net passive joint torque acting on the arm segment (N m, positive in the
+    flexion/abduction direction; ISS-192):
+      linear mode:      tau_pas = -C * omega - k * (theta - theta0)
+      exponential mode: tau_pas = -C * omega + k1 * exp(-k2 * (theta - theta_lim))
+    In exponential frontal mode (Davy & Audu 1987 form), the lower-ROM
+    exponential resistance replaces the constant linear spring so the arm
+    falls under gravity at large angles and develops a smooth rising passive
+    torque as theta approaches theta_lim. }
+  if APas.UseExp then
+  begin
+    LExpArg := EnsureRange(-APas.K2 * (ATheta - DegToRad(APas.ThetaLimDeg)), -60.0, 60.0);
+    Result := -APas.C * AOmega + APas.K1 * Exp(LExpArg);
+  end
+  else
+    Result := -APas.C * AOmega - APas.K * (ATheta - DegToRad(APas.Theta0Deg));
+end;
+
 function JointAccel(const AArm: TArmParams; const APas: TPassiveParams;
   ATheta, AOmega, ATau: Double): Double;
 begin
-  { Report Equation 1.8 solved for the angular acceleration (rad/s^2). }
-  Result := (ATau - AArm.GravMoment * Sin(ATheta) - APas.C * AOmega -
-    APas.K * (ATheta - DegToRad(APas.Theta0Deg))) / AArm.Io;
+  { Report Equation 1.8 solved for the angular acceleration (rad/s^2).
+    The linear branch keeps the original operation order bit-exact for C1..C16. }
+  if APas.UseExp then
+    Result := (ATau - AArm.GravMoment * Sin(ATheta) + PassiveTorque(APas, ATheta, AOmega)) / AArm.Io
+  else
+    Result := (ATau - AArm.GravMoment * Sin(ATheta) - APas.C * AOmega -
+      APas.K * (ATheta - DegToRad(APas.Theta0Deg))) / AArm.Io;
 end;
 
 procedure RKNStep(const AArm: TArmParams; const APas: TPassiveParams;
@@ -632,14 +676,17 @@ var
   LLo, LHi, LMid, LF: Double;
   LI: Integer;
 begin
-  { Equilibrium of a constant torque: tau = m g l/2 sin(theta) + k (theta - theta0),
+  { Equilibrium of a constant torque: tau = m g l/2 sin(theta) - tau_pas(theta, 0),
     solved by bisection on (-pi, pi). }
   LLo := -Pi;
   LHi := Pi;
   for LI := 1 to 200 do
   begin
     LMid := 0.5 * (LLo + LHi);
-    LF := AArm.GravMoment * Sin(LMid) + APas.K * (LMid - DegToRad(APas.Theta0Deg)) - ATau;
+    if APas.UseExp then
+      LF := AArm.GravMoment * Sin(LMid) - PassiveTorque(APas, LMid, 0.0) - ATau
+    else
+      LF := AArm.GravMoment * Sin(LMid) + APas.K * (LMid - DegToRad(APas.Theta0Deg)) - ATau;
     if LF > 0 then
       LHi := LMid
     else
@@ -665,11 +712,13 @@ begin
   SetLength(AResp.RefDeg, ACapacity);
   SetLength(AResp.ErrDeg, ACapacity);
   SetLength(AResp.Tau, ACapacity);
+  SetLength(AResp.TauPas, ACapacity);
   SetLength(AResp.RmseDeg, ACapacity);
   AResp.Contacts := 0;
 end;
 
-procedure StoreSample(var AResp: TResponse; AT, ATheta, AOmega, ARef, AErr, ATau: Double);
+procedure StoreSample(var AResp: TResponse; AT, ATheta, AOmega, ARef, AErr, ATau: Double;
+  ATauPas: Double = 0.0);
 begin
   if AResp.Count >= Length(AResp.T) then
     Exit;
@@ -679,6 +728,7 @@ begin
   AResp.RefDeg[AResp.Count] := ARef;
   AResp.ErrDeg[AResp.Count] := AErr;
   AResp.Tau[AResp.Count] := ATau;
+  AResp.TauPas[AResp.Count] := ATauPas;
   Inc(AResp.Count);
 end;
 
@@ -690,6 +740,7 @@ begin
   SetLength(AResp.RefDeg, AResp.Count);
   SetLength(AResp.ErrDeg, AResp.Count);
   SetLength(AResp.Tau, AResp.Count);
+  SetLength(AResp.TauPas, AResp.Count);
   SetLength(AResp.RmseDeg, AResp.Count);
 end;
 
@@ -700,8 +751,9 @@ var
   LTheta, LOmega: Double;
 begin
   { Passive movement test: the relaxed arm is released from ATheta0Deg and
-    moves under gravity and the passive torque only (tau = 0). Every step
-    is stored, because MeasureFreeResponse needs the full resolution. }
+    moves under gravity and the passive torque only (active tau = 0). Every
+    step is stored, because MeasureFreeResponse needs full resolution, and
+    TauPas records the net passive resisting torque (ISS-192). }
   LSteps := Round(ASettings.TEnd / ASettings.Dt);
   LStride := 1;
   InitResponse(AResp, LSteps div LStride + 1);
@@ -711,7 +763,7 @@ begin
   begin
     if LI mod LStride = 0 then
       StoreSample(AResp, LI * ASettings.Dt, LTheta, LOmega, APas.Theta0Deg,
-        APas.Theta0Deg - RadToDeg(LTheta), 0.0);
+        APas.Theta0Deg - RadToDeg(LTheta), 0.0, PassiveTorque(APas, LTheta, LOmega));
     if LI < LSteps then
     begin
       RKNStep(AArm, APas, LTheta, LOmega, 0.0, ASettings.Dt);
@@ -1044,6 +1096,7 @@ begin
   ASample.RefDeg := LRef;
   ASample.ErrDeg := LErr;
   ASample.Tau := LTau;
+  ASample.TauPas := PassiveTorque(FPas, FTheta, FOmega);
   ASample.Gains := FGains;
   FSumE2 := FSumE2 + Sqr(LErr);
   FSumTau2 := FSumTau2 + Sqr(LTau);
@@ -1156,7 +1209,7 @@ begin
       if LI mod LStride = 0 then
       begin
         StoreSample(AResult.Response, LS.T, DegToRad(LS.ThetaDeg), DegToRad(LS.OmegaDeg), LS.RefDeg,
-          LS.ErrDeg, LS.Tau);
+          LS.ErrDeg, LS.Tau, LS.TauPas);
         AResult.Response.RmseDeg[AResult.Response.Count - 1] := Sqrt(LSumE2 / (LI + 1));
       end;
       if LS.CycleClosed then

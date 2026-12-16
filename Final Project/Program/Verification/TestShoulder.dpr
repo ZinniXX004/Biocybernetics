@@ -949,6 +949,139 @@ begin
   Check('C16 k=10 at fixed C stays >= 0 deg', LMinK10 >= -1.0e-6, LMinK10);
 end;
 
+{ C17 (ISS-192): exponential passive frontal resistance k1*exp(-k2*(theta - theta_lim)),
+  non-zero passive joint torque recording (TauPas), k2 sensitivity monotonicity,
+  and wide centered active tracking (A_fro = 10 deg) starting strictly from (0, 0). }
+procedure CaseC17;
+var
+  LSet: TSimSettings;
+  LPasExp: TPassiveParams;
+  LResp: TResponse;
+  LStep: TTrackStepper;
+  LS: TTrackSample;
+  LMinDeg, LEndDeg, LMaxTauPas, LMinTauPas, LTauPas0, LMaxDiffTh, LMaxDiffTau: Double;
+  LPeak5, LPeak20, LPeak45, LEnd5, LEnd20, LEnd45: Double;
+  LRefW0, LRefW90: TReference;
+  LResW0, LResW90: TTrackResult;
+  LPasAct: TPassiveParams;
+  LI, LJ, LN, LMatched: Integer;
+
+  procedure RunExpCase(AC, AK1, AK2, ALim: Double; out AMinDeg, AEndDeg, AMaxTau, AMinTau, ATau0: Double);
+  var
+    LP: TPassiveParams;
+    LR: TResponse;
+    LK: Integer;
+  begin
+    LP := MakePassive(AC, 0.0, 0.0, False, C_FRO_STOP_WIDE, 0.0, True, AK1, AK2, ALim);
+    SimulatePassive(GArm, LP, 90.0, 0.0, LSet, LR);
+    ATau0 := LR.TauPas[0];
+    AMinDeg := LR.ThetaDeg[0];
+    AMaxTau := LR.TauPas[0];
+    AMinTau := LR.TauPas[0];
+    for LK := 0 to LR.Count - 1 do
+    begin
+      if LR.ThetaDeg[LK] < AMinDeg then
+        AMinDeg := LR.ThetaDeg[LK];
+      if LR.TauPas[LK] > AMaxTau then
+        AMaxTau := LR.TauPas[LK];
+      if LR.TauPas[LK] < AMinTau then
+        AMinTau := LR.TauPas[LK];
+    end;
+    AEndDeg := LR.ThetaDeg[LR.Count - 1];
+  end;
+
+begin
+  LSet := DefaultSettings;
+  LSet.TEnd := 6.0;
+
+  { 1. Default exponential frontal drop from 90 deg (C=3.5 smooth lit-like and C=2.0 underdamped) }
+  RunExpCase(C_EXP_C_DEFAULT, C_EXP_K1_DEFAULT, C_EXP_K2_DEFAULT, C_EXP_THETALIM_DEFAULT,
+    LMinDeg, LEndDeg, LMaxTauPas, LMinTauPas, LTauPas0);
+  Writeln('C17 exp frontal 90 deg drop (C=3.5, k1=10, k2=20, lim=-5): tau_pas(0) = ', F4(LTauPas0),
+    ' N m, peak tau_pas = ', F4(LMaxTauPas), ' N m, min tau_pas = ', F4(LMinTauPas),
+    ' N m, min angle = ', F4(LMinDeg), ' deg, end angle = ', F4(LEndDeg), ' deg');
+  Check('C17 exp drop (C=3.5) starts near zero passive torque at 90 deg', Abs(LTauPas0) < 1.0e-3, LTauPas0);
+  Check('C17 exp drop (C=3.5) passive torque rises smoothly (> 9 N m)', LMaxTauPas > 9.0, LMaxTauPas);
+  Check('C17 exp drop (C=3.5) clears -10.5 deg 3D trunk boundary', LMinDeg > C_FRO_STOP_WIDE, LMinDeg);
+
+  RunExpCase(2.0, C_EXP_K1_DEFAULT, C_EXP_K2_DEFAULT, C_EXP_THETALIM_DEFAULT,
+    LMinDeg, LEndDeg, LMaxTauPas, LMinTauPas, LTauPas0);
+  Writeln('C17 exp frontal 90 deg drop (C=2.0, k1=10, k2=20, lim=-5): tau_pas(0) = ', F4(LTauPas0),
+    ' N m, peak tau_pas = ', F4(LMaxTauPas), ' N m, min tau_pas = ', F4(LMinTauPas),
+    ' N m, min angle = ', F4(LMinDeg), ' deg, end angle = ', F4(LEndDeg), ' deg');
+  Check('C17 exp drop (C=2.0) passive torque rises sharply (> 20 N m)', LMaxTauPas > 20.0, LMaxTauPas);
+  Check('C17 exp drop (C=2.0) passive torque drops back on rebound (< 0 N m)', LMinTauPas < 0.0, LMinTauPas);
+  Check('C17 exp drop (C=2.0) clears -10.5 deg 3D trunk boundary', LMinDeg > C_FRO_STOP_WIDE, LMinDeg);
+
+  { 2. Stepper parity for exponential passive release (ThetaDeg and TauPas match; active MaxAbsTau = 0) }
+  LPasExp := MakePassive(C_EXP_C_DEFAULT, 0.0, 0.0, False, C_FRO_STOP_WIDE, 0.0,
+    True, C_EXP_K1_DEFAULT, C_EXP_K2_DEFAULT, C_EXP_THETALIM_DEFAULT);
+  SimulatePassive(GArm, LPasExp, 90.0, 0.0, LSet, LResp);
+  LStep := TTrackStepper.Create(GArm, LPasExp, DefaultReference(plFrontal), DefaultGains(plFrontal),
+    LSet, DefaultAdaptSettings);
+  try
+    LStep.SetPassive(90.0);
+    LN := Round(LSet.TEnd / LSet.Dt);
+    LMaxDiffTh := 0.0;
+    LMaxDiffTau := 0.0;
+    LJ := 0;
+    LMatched := 0;
+    for LI := 0 to LN do
+    begin
+      LStep.Step(LI < LN, LS);
+      while (LJ < LResp.Count) and (LResp.T[LJ] < LS.T - 0.5 * LSet.Dt) do
+        Inc(LJ);
+      if (LJ < LResp.Count) and (Abs(LResp.T[LJ] - LS.T) < 0.5 * LSet.Dt) then
+      begin
+        LMaxDiffTh := Max(LMaxDiffTh, Abs(LResp.ThetaDeg[LJ] - LS.ThetaDeg));
+        LMaxDiffTau := Max(LMaxDiffTau, Abs(LResp.TauPas[LJ] - LS.TauPas));
+        Inc(LMatched);
+      end;
+    end;
+    Check('C17 exp stepper matches SimulatePassive (angle and TauPas)',
+      (LMatched = LResp.Count) and (LMaxDiffTh < 1.0e-12) and (LMaxDiffTau < 1.0e-12),
+      Max(LMaxDiffTh, LMaxDiffTau));
+    Check('C17 exp passive stepper keeps active MaxAbsTau = 0', LStep.MaxAbsTau = 0.0, LStep.MaxAbsTau);
+  finally
+    LStep.Free;
+  end;
+
+  { 3. k2 sensitivity sweep at C=2.0: larger k2 steepens peak torque and lowers resting equilibrium angle }
+  RunExpCase(2.0, C_EXP_K1_DEFAULT, 5.0, C_EXP_THETALIM_DEFAULT,
+    LMinDeg, LEnd5, LPeak5, LMinTauPas, LTauPas0);
+  RunExpCase(2.0, C_EXP_K1_DEFAULT, 20.0, C_EXP_THETALIM_DEFAULT,
+    LMinDeg, LEnd20, LPeak20, LMinTauPas, LTauPas0);
+  RunExpCase(2.0, C_EXP_K1_DEFAULT, 45.0, C_EXP_THETALIM_DEFAULT,
+    LMinDeg, LEnd45, LPeak45, LMinTauPas, LTauPas0);
+  Writeln('C17 k2 sensitivity (5/20/45 1/rad): peak tau_pas = ', F4(LPeak5), ' / ', F4(LPeak20),
+    ' / ', F4(LPeak45), ' N m; end angle = ', F4(LEnd5), ' / ', F4(LEnd20), ' / ', F4(LEnd45), ' deg');
+  Check('C17 larger k2 raises peak passive torque monotonically',
+    (LPeak5 < LPeak20) and (LPeak20 < LPeak45), LPeak45 - LPeak5);
+  Check('C17 larger k2 brings rest angle closer to 0 deg',
+    (LEnd5 > LEnd20) and (LEnd20 > LEnd45) and (LEnd45 > 0.0), LEnd45);
+
+  { 4. Active tracking with wide centered A_fro = 10 deg starting strictly from (0, 0) }
+  LSet := DefaultSettings;
+  LPasAct := MakePassive(GPas[plFrontal].C, GPas[plFrontal].K, 0.0, False, C_FRO_STOP_WIDE);
+  LRefW0 := CenteredFrontalReference(C_FRO_AMP_WIDE, 0.0, 0.25);
+  LRefW90 := CenteredFrontalReference(C_FRO_AMP_WIDE, C_FRO_PHASE_CENTERED, 0.25);
+  SimulateTracking(GArm, LPasAct, LRefW0, DefaultGains(plFrontal), LSet, DefaultAdaptSettings, LResW0, 0.0);
+  SimulateTracking(GArm, LPasAct, LRefW90, DefaultGains(plFrontal), LSet, DefaultAdaptSettings, LResW90, 0.0);
+  LMinDeg := 1.0e9;
+  for LI := 0 to LResW90.Response.Count - 1 do
+    LMinDeg := Min(LMinDeg, LResW90.Response.ThetaDeg[LI]);
+  Writeln('C17 wide active A=10 start=0: ph0 RMSE = ', F6(LResW0.Metrics.RMSE),
+    ' deg; ph90 RMSE = ', F6(LResW90.Metrics.RMSE), ' deg, settled RMSE = ',
+    F6(LResW90.Metrics.RMSESettled), ' deg, min = ', F4(LMinDeg), ' deg');
+  Check('C17 wide active ph0 starts at 0 deg and meets RMSE < 0.75',
+    (Abs(LResW0.Response.ThetaDeg[0]) < 1.0e-12) and (LResW0.Metrics.RMSE < C_RMSE_CRITERION),
+    LResW0.Metrics.RMSE);
+  Check('C17 wide active ph90 starts at 0 deg, clears -10.5 deg, settles < 0.75',
+    (Abs(LResW90.Response.ThetaDeg[0]) < 1.0e-12) and (LMinDeg > C_FRO_STOP_WIDE) and
+    (LResW90.Metrics.RMSESettled > 0.0) and (LResW90.Metrics.RMSESettled < C_RMSE_CRITERION),
+    LResW90.Metrics.RMSESettled);
+end;
+
 var
   LI: Integer;
 begin
@@ -972,6 +1105,7 @@ begin
   CaseC14;
   CaseC15;
   CaseC16;
+  CaseC17;
   Writeln('Failures: ', GFailures);
   Halt(GFailures);
 end.

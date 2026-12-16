@@ -383,6 +383,54 @@ def main():
         crit30_low >= -1e-6,
         f"{crit30_low:.6f} deg",
     )
+    # C17 (ISS-192): independent RK4 cross-check of exponential passive frontal drop (90 deg)
+    # and wide centered active tracking (A_fro = 10 deg) from (0, 0)
+    th = math.radians(90.0)
+    om = 0.0
+    th_lim = math.radians(-5.0)
+    c_exp, k1_exp, k2_exp = 2.0, 10.0, 20.0
+    dt = 1.0e-3
+    def exp_tau(tr, wr):
+        ex = max(-60.0, min(60.0, -k2_exp * (tr - th_lim)))
+        return -c_exp * wr + k1_exp * math.exp(ex)
+    def exp_rhs(tr, wr):
+        return wr, (-arm.gm * math.sin(tr) + exp_tau(tr, wr)) / arm.io
+    min_exp_deg = 90.0
+    peak_exp_tau = -1e9
+    for step_i in range(6001):
+        min_exp_deg = min(min_exp_deg, math.degrees(th))
+        peak_exp_tau = max(peak_exp_tau, exp_tau(th, om))
+        if step_i < 6000:
+            k1t, k1w = exp_rhs(th, om)
+            k2t, k2w = exp_rhs(th + 0.5 * dt * k1t, om + 0.5 * dt * k1w)
+            k3t, k3w = exp_rhs(th + 0.5 * dt * k2t, om + 0.5 * dt * k2w)
+            k4t, k4w = exp_rhs(th + dt * k3t, om + dt * k3w)
+            th += dt * (k1t + 2.0 * k2t + 2.0 * k3t + k4t) / 6.0
+            om += dt * (k1w + 2.0 * k2w + 2.0 * k3w + k4w) / 6.0
+    ref_exp_peak = number(r"C17 exp frontal 90 deg drop \(C=2\.0.*?peak tau_pas = ([\d.]+)", out)
+    ref_exp_min = -number(r"C17 exp frontal 90 deg drop \(C=2\.0.*?min angle = -([\d.]+)", out)
+    check(
+        "Exponential frontal 90 deg drop peak passive torque (k2=20)",
+        abs(peak_exp_tau - ref_exp_peak) < 5e-3,
+        f"{peak_exp_tau:.4f} vs {ref_exp_peak:.4f} N m",
+    )
+    check(
+        "Exponential frontal 90 deg drop min angle clears -10.5 deg",
+        min_exp_deg > -10.5 and abs(min_exp_deg - ref_exp_min) < 5e-3,
+        f"{min_exp_deg:.4f} vs {ref_exp_min:.4f} deg",
+    )
+    rmse_w0, _, _ = track(
+        arm, c, k, "Frontal", defaults["Frontal"],
+        start_deg=0.0,
+        ref_override=(math.sin, 10.0),
+        stop_override=-10.5,
+    )
+    ref_w0 = number(r"C17 wide active A=10 start=0: ph0 RMSE = ([\d.]+)", out)
+    check(
+        "Wide centered active frontal A=10 ph=0 start=0 RMSE",
+        abs(rmse_w0 - ref_w0) < 2e-4 and rmse_w0 < 0.75,
+        f"{rmse_w0:.6f} vs {ref_w0:.6f} deg",
+    )
     print(f"Failures: {len(FAILURES)}")
     return len(FAILURES)
 
