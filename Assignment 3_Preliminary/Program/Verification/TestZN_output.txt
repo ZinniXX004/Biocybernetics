@@ -66,4 +66,12 @@ C9 plant 1 impulse: peak = 0.7115 at t = 1.3620 s, max |y - g| = 4.99E-04
 [PASS] C9 plant 1 impulse vs exact (pulse of one step) = 0.00049908081
 C9 plant 2 impulse: peak = 1.9990 at t = 0.0010 s
 [PASS] C9 plant 2 impulse starts near g(0+) = 2 = 1.9990002
+[PASS] C10 preset round-trip with UTF-8 BOM = 1
+[PASS] C10 comma-decimal preset parsing = 1
+[PASS] C10 reject invalid dt <= 0 = 0
+[PASS] C10 reject negative Kp = 0
+C10 P1 low-Kp opt (2.00, 0.88, 1.88): OS = 0.94 %, ymax = 1.0094, tp = 2.920 s, tr = 1.428 s, ts = 2.29 s, ess = 0.0000
+[PASS] C10 P1 low-Kp opt OS < 1 % and ts < 2.5 s = 2.92
+C10 P2 low-OS opt (3.50, 4.40, 0.14): OS = 4.66 %, ymax = 1.0466, tp = 0.534 s, tr = 0.131 s, ts = 0.85 s, ess = 0.0000
+[PASS] C10 P2 low-OS opt OS < 5 % and ts < 1.0 s = 0.534
 0 failure(s)

@@ -56,6 +56,14 @@ def build_zip(out_path: Path = OUT_ZIP) -> None:
             arc = Path("Assignment 3_Preliminary") / "Program" / rel
             entries.append((p, arc.as_posix()))
 
+    data_dir = A3_DIR / "Data"
+    if data_dir.is_dir():
+        for p in sorted(data_dir.rglob("*")):
+            if p.is_file() and p.suffix.lower() in {".txt", ".dat"}:
+                rel = p.relative_to(data_dir)
+                arc = Path("Assignment 3_Preliminary") / "Data" / rel
+                entries.append((p, arc.as_posix()))
+
     readme = A3_DIR / "README.md"
     if not readme.exists():
         raise FileNotFoundError(readme)

@@ -6,6 +6,20 @@ assignment. Issue identifiers (`ISS-xxx`) refer to [ISSUES.md](ISSUES.md).
 
 ## [Unreleased]
 
+### 2026-12-16 - Assignment 3: Demo-2 revision (2026-12-14 and 2026-12-16) Peak Time tp, Save/Load Params with 9 presets, CaseC10, Section R.3, 82-page PDF, and 7-page Demo Handout (ISS-195)
+
+#### Added
+
+- `Assignment 3_Preliminary/Data/`: added nine round-trip verified `.txt` parameter presets (`01_p1_zn1_pid_baseline.txt` through `09_p2_opt_balanced_best.txt`) covering ZN1, capped sub-critical ZN2 (`Ku = 2.0`), full-`Ku` ZN2, low-`Kp = 2.0` minimal-overshoot PID, and balanced optimal PID across both plants (`9/9 PASS` via Free Pascal verification) (ISS-195).
+- `Assignment 3_Preliminary/Report/source/fig/`: added 300-DPI 4-panel sweep plot `fig_r3_sweeps_k_ku.png` (`943,839 B`, MD5 `F9D2FA3089FD44EC60BAC045CCD4884F`) plus four authentic `1906x1033` live Delphi 13 CE screenshots from rebuilt `Program/Win32/Debug/Project1.exe` (`fig_r3_p1_zn1_gradual_pid_gui.png`, `fig_r3_p1_zn2_low_ku2_gui.png`, `fig_r3_p1_opt_lowkp2_gui.png`, `fig_r3_p2_opt_lowkp2_gui.png`) (ISS-195).
+- `Assignment 3_Preliminary/Report/source/revisions/round2/patch_a3_r3_demo2.py` (`48,419 B`, MD5 `036FB2327011D935C31B9B2E807AAC98`): strictly in-place OOXML patcher proving all `383` pre-`REVISION` elements (`SHA-256 225fa6225aa33f43`) and all `53` `Section R.1` plus `Section R.2` elements (`SHA-256 5230f334fe3815d2`) byte-identical, appending `ISS-195` to `Table R.1`, and inserting `Section R.3` (`pp. 75` to `82`, `11 pt` Times New Roman `Tables R.11..R.15`, `Fig. R.7`, and framed `Figures R.8..R.11`) (ISS-195).
+
+#### Changed
+
+- `Assignment 3_Preliminary/Program/`: extended `ZNModel.pas` (`1,063` lines, `34,084 B`, MD5 `5065C10E58BA6C82755F7DCBAFF220E7`) with `TParamPreset`, `DefaultPreset` (line 809), `FormatPresetText` (line 825), and `ParsePresetText` (line 861) using portable `{$IFDEF FPC}` / `TFormatSettings.Invariant` formatting (`C1..C9` untouched). Updated `Unit1.dfm` (`94,817 B`, MD5 `67112FE0DB2EF443E1D24B3AE1E8D703`, `checkdfm2.py` `157/157 OK`, FPC RTL `ObjectTextToBinary` round-trip `OK`) and `Unit1.pas` (`1,589` lines, `51,986 B`, MD5 `18A674D311312CA8349A2C1079AED9A5`) to display `Peak Time tp (s)` (`edtZN1Tp`, `edtZN2Tp`), relabel `Peak Value (ymax)` and `Steady-state error (ess)`, add `btnSaveParams` and `btnLoadParams` (`PresetDataDir`, `ApplyPreset`, `btnSaveParamsClick`, `btnLoadParamsClick`), and type `C_MAX_DT: Double = 0.05` (line 301). Rebuilt `Program/Win32/Debug/Project1.exe` (`2026-12-16 13:17:50`, `18,143,627 B`) in RAD Studio Delphi 13 CE (ISS-195).
+- `Assignment 3_Preliminary/Program/Verification/`: extended `TestZN.dpr` (`16,808 B`, MD5 `2278BC80F433359C1F4A0AAE4CC1D0F5`) with `CaseC10` (`6` preset and `PeakTime` checks) and updated `TestZN_output.txt` (`77` CRLF lines, `6,013 B`, MD5 `747E2459EE0B40F90EAE187CFE2DE07E`, FPC 3.2.2 `-Mdelphi -O2 -CfSSE2` `0 warnings, 0 failures`, `C1..C9` bit-exact) (ISS-195).
+- `Assignment 3_Preliminary/Report/` and root deliverables: patched master DOCX (`9,878,800 B`, MD5 `0B4F6724F55573451CEE79F522AB82A1`) and exported PDF via Word 16.0 COM `OpenNoRepairDialog` (`82` pages, `87` tables, `33` inline shapes, `750` `OMath` objects, `11,040,553 B`, MD5 `31E22B90F4AA49DA2897951F2E16BFF5`, `0` repair warnings). Rebuilt gitignored root `A3 Ziegler-Nichols PID Demo Handout.pdf` (`7` balanced pages, `493,920 B`, MD5 `AADFAD831643E3096D120B76E1F66C7E`, `57` verified `.pas` lines), updated `make_zip_a3.py` to include `Data/*.txt`, rebuilt root submission ZIP (`23` entries, `6,229,032 B`, MD5 `210481DEE61483282C95B0D3EC6B5715`), and updated `ISSUES.md`, `Assignment 3_Preliminary/README.md`, `round2/README.md`, and `.agents/handover/status/A3_status.md` (ISS-195).
+
 ### 2026-12-16 - Final Project: Demo-2 revision (2026-12-14) exponential passive frontal resistance (k2 analysis), non-zero passive torque, wide [-10, +10] deg active tracking from (0, 0), real-time transversal plot, Section R.5, and 4-page Demo Handout (ISS-192, ISS-193)
 
 #### Added

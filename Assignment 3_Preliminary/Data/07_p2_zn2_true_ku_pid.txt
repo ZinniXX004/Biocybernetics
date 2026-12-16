@@ -1,0 +1,17 @@
+# Biocybernetics Assignment 3 - Ziegler-Nichols PID Parameter Preset
+name=Plant 2 ZN2 True Ku=8.1609 PID Baseline
+tab=2
+plant=2
+controller=PID
+dt=0.001
+tend=30
+theta=0.1
+step_amp=1
+setpoint=1
+r=2.0000
+l=0.1000
+ku=8.1609
+pu=0.3850
+kp=4.8965
+ki=25.4390
+kd=0.2356

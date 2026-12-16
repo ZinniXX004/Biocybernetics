@@ -1,0 +1,17 @@
+# Biocybernetics Assignment 3 - Ziegler-Nichols PID Parameter Preset
+name=Plant 2 Low-Kp=2.0 Min-OS PID (OS=0.89%, ts=4.53s)
+tab=2
+plant=2
+controller=PID
+dt=0.001
+tend=30
+theta=0.1
+step_amp=1
+setpoint=1
+r=2.0000
+l=0.1000
+ku=8.1609
+pu=0.3850
+kp=2.0000
+ki=2.4000
+kd=0.1000

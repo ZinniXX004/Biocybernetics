@@ -21,6 +21,8 @@ program TestZN;
         2 model without the 2x' term (values only, no acceptance check)
     C9  impulse response (pulse of area 1): plant 1 vs the exact g(t),
         plant 2 starts at g(0+) = 2
+    C10 parameter preset serialization, parsing, guard checks, and
+        PeakTime verification on low-Kp optimal PID presets (ISS-195)
 }
 
 {$IFDEF FPC}{$MODE DELPHI}{$ENDIF}
@@ -345,6 +347,70 @@ begin
   WriteCsv('impulse_p2', LResp);
 end;
 
+procedure CaseC10;
+var
+  LPIn, LPOut: TParamPreset;
+  LTxt, LErr: string;
+  LRes1, LRes2: TClosedLoopResult;
+  LOK: Boolean;
+begin
+  LPIn := DefaultPreset;
+  LPIn.Name := 'Plant 1 Low-Kp Optimal PID';
+  LPIn.TabIndex := 2;
+  LPIn.Plant := pkPlant1;
+  LPIn.Controller := ckPID;
+  LPIn.R := 0.7115;
+  LPIn.L := 0.5559;
+  LPIn.Ku := 2.0;
+  LPIn.Pu := 3.69;
+  LPIn.Gains.Kp := 2.0;
+  LPIn.Gains.Ki := 0.88;
+  LPIn.Gains.Kd := 1.88;
+  LTxt := FormatPresetText(LPIn);
+  LOK := ParsePresetText(#$EF#$BB#$BF + LTxt, LPOut, LErr);
+  Check('C10 preset round-trip with UTF-8 BOM', LOK and (LPOut.TabIndex = 2) and
+    (LPOut.Plant = pkPlant1) and (LPOut.Controller = ckPID) and
+    (Abs(LPOut.Gains.Kp - 2.0) < 1.0e-9) and (Abs(LPOut.Gains.Ki - 0.88) < 1.0e-9) and
+    (Abs(LPOut.Gains.Kd - 1.88) < 1.0e-9) and (Abs(LPOut.Ku - 2.0) < 1.0e-9),
+    Ord(LOK));
+
+  LOK := ParsePresetText('plant=2' + sLineBreak + 'controller=PID' + sLineBreak +
+    'dt=0,001' + sLineBreak + 'kp=3,50' + sLineBreak + 'ki=4,40' + sLineBreak + 'kd=0,14',
+    LPOut, LErr);
+  Check('C10 comma-decimal preset parsing', LOK and (LPOut.Plant = pkPlant2) and
+    (Abs(LPOut.Gains.Kp - 3.5) < 1.0e-9) and (Abs(LPOut.Gains.Ki - 4.4) < 1.0e-9) and
+    (Abs(LPOut.Gains.Kd - 0.14) < 1.0e-9), Ord(LOK));
+
+  LOK := ParsePresetText('dt=-0.01' + sLineBreak + 'kp=1', LPOut, LErr);
+  Check('C10 reject invalid dt <= 0', not LOK, Ord(LOK));
+
+  LOK := ParsePresetText('kp=-2.0', LPOut, LErr);
+  Check('C10 reject negative Kp', not LOK, Ord(LOK));
+
+  SimulateClosedLoop(pkPlant1, LPIn.Gains, LPIn.Settings, LRes1);
+  Writeln('C10 P1 low-Kp opt (2.00, 0.88, 1.88): OS = ', FormatFloat('0.00', LRes1.Metrics.Overshoot),
+    ' %, ymax = ', F4(LRes1.Metrics.YMax), ', tp = ', FormatFloat('0.000', LRes1.Metrics.PeakTime),
+    ' s, tr = ', FormatFloat('0.000', LRes1.Metrics.RiseTime), ' s, ts = ',
+    FormatFloat('0.00', LRes1.Metrics.SettlingTime), ' s, ess = ', F4(LRes1.Metrics.SteadyError));
+  Check('C10 P1 low-Kp opt OS < 1 % and ts < 2.5 s', LRes1.Metrics.Stable and
+    (LRes1.Metrics.Overshoot < 1.0) and (LRes1.Metrics.SettlingTime > 0.0) and
+    (LRes1.Metrics.SettlingTime < 2.5) and (LRes1.Metrics.PeakTime > 2.5) and
+    (LRes1.Metrics.PeakTime < 3.5), LRes1.Metrics.PeakTime);
+
+  LPOut.Gains.Kp := 3.5;
+  LPOut.Gains.Ki := 4.4;
+  LPOut.Gains.Kd := 0.14;
+  SimulateClosedLoop(pkPlant2, LPOut.Gains, LPOut.Settings, LRes2);
+  Writeln('C10 P2 low-OS opt (3.50, 4.40, 0.14): OS = ', FormatFloat('0.00', LRes2.Metrics.Overshoot),
+    ' %, ymax = ', F4(LRes2.Metrics.YMax), ', tp = ', FormatFloat('0.000', LRes2.Metrics.PeakTime),
+    ' s, tr = ', FormatFloat('0.000', LRes2.Metrics.RiseTime), ' s, ts = ',
+    FormatFloat('0.00', LRes2.Metrics.SettlingTime), ' s, ess = ', F4(LRes2.Metrics.SteadyError));
+  Check('C10 P2 low-OS opt OS < 5 % and ts < 1.0 s', LRes2.Metrics.Stable and
+    (LRes2.Metrics.Overshoot < 5.0) and (LRes2.Metrics.SettlingTime > 0.0) and
+    (LRes2.Metrics.SettlingTime < 1.0) and (LRes2.Metrics.PeakTime > 0.4) and
+    (LRes2.Metrics.PeakTime < 0.7), LRes2.Metrics.PeakTime);
+end;
+
 var
   GM1: array[0..1] of TMethod1Result;
   GM2: array[0..1] of TMethod2Result;
@@ -364,6 +430,7 @@ begin
   CaseC7;
   CaseC8;
   CaseC9;
+  CaseC10;
   Writeln(GFailures, ' failure(s)');
   Halt(GFailures);
 end.

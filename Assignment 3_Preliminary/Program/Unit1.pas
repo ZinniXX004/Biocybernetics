@@ -68,6 +68,8 @@ type
     pnlSettings: TPanel;
     cardSettings: TPanel;
     vleParams: TValueListEditor;
+    btnSaveParams: TPanel;
+    btnLoadParams: TPanel;
     lblSettingsNote: TLabel;
     cardLog: TPanel;
     redLog: TRichEdit;
@@ -135,6 +137,8 @@ type
     edtZN1OS: TEdit;
     lblZN1Max: TLabel;
     edtZN1Max: TEdit;
+    lblZN1Tp: TLabel;
+    edtZN1Tp: TEdit;
     lblZN1Ts: TLabel;
     edtZN1Ts: TEdit;
     lblZN1Ess: TLabel;
@@ -184,6 +188,8 @@ type
     edtZN2OS: TEdit;
     lblZN2Max: TLabel;
     edtZN2Max: TEdit;
+    lblZN2Tp: TLabel;
+    edtZN2Tp: TEdit;
     lblZN2Ts: TLabel;
     edtZN2Ts: TEdit;
     lblZN2Ess: TLabel;
@@ -206,11 +212,15 @@ type
     StatusBar1: TStatusBar;
     SaveDialogCSV: TSaveDialog;
     SaveDialogPNG: TSaveDialog;
+    SaveDialogParams: TSaveDialog;
+    OpenDialogParams: TOpenDialog;
     procedure FormCreate(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure btnEquationsClick(Sender: TObject);
     procedure btnExportCSVClick(Sender: TObject);
     procedure btnExportPNGClick(Sender: TObject);
+    procedure btnSaveParamsClick(Sender: TObject);
+    procedure btnLoadParamsClick(Sender: TObject);
     procedure btnClearClick(Sender: TObject);
     procedure btnExitClick(Sender: TObject);
     procedure btnImpulse1Click(Sender: TObject);
@@ -232,6 +242,7 @@ type
   private
     FZN1Plant: Integer;   { -1 = no plant selected yet }
     FZN2Plant: Integer;
+    FLoadingPreset: Boolean;
     FZN1M: TMethod1Result;
     FZN2M: TMethod2Result;
     FLastError: string;          { last unexpected error and when it was shown }
@@ -264,6 +275,8 @@ type
       AStab: TLabel; const ATag: string);
     procedure ClearPerf(const APerf: array of TEdit; AStab: TLabel);
     function ActiveCharts: TArray<TChart>;
+    function PresetDataDir: string;
+    procedure ApplyPreset(const APreset: TParamPreset; const ASource: string);
   public
     procedure MouseWheelHandler(var Message: TMessage); override;
   end;
@@ -285,7 +298,7 @@ const
   C_KEY_STEP = 'Step amplitude x0 (-)';
   C_KEY_SETPOINT = 'Setpoint r (-)';
   C_MAX_STEPS = 2000000;
-  C_MAX_DT = 0.05;
+  C_MAX_DT: Double = 0.05;
   C_LARGE_GAIN = 1.0e4;
   { an unstable response is drawn until |y| leaves this multiple of |r| }
   C_PLOT_LIMIT = 3.0;
@@ -923,8 +936,9 @@ begin
   FinishChart(AChtY);
   FinishChart(AChtU);
   ShowValue(APerf[2], LRes.Metrics.YMax);
-  ShowValue(APerf[5], LRes.Metrics.IAE);
-  ShowValue(APerf[6], LRes.Metrics.ISE);
+  ShowValue(APerf[3], LRes.Metrics.PeakTime, '0.000');
+  ShowValue(APerf[6], LRes.Metrics.IAE);
+  ShowValue(APerf[7], LRes.Metrics.ISE);
   if LRes.Metrics.Stable then
   begin
     if LRes.Metrics.RiseTime >= 0 then
@@ -933,15 +947,17 @@ begin
       APerf[0].Text := 'n/a';
     ShowValue(APerf[1], LRes.Metrics.Overshoot, '0.00');
     if LRes.Metrics.SettlingTime >= 0 then
-      ShowValue(APerf[3], LRes.Metrics.SettlingTime, '0.00')
+      ShowValue(APerf[4], LRes.Metrics.SettlingTime, '0.00')
     else
-      APerf[3].Text := 'not settled';
-    ShowValue(APerf[4], LRes.Metrics.SteadyError);
+      APerf[4].Text := 'not settled';
+    ShowValue(APerf[5], LRes.Metrics.SteadyError);
     AStab.Caption := 'Closed loop (' + C_CTRL_NAMES[ControllerOf(ARadio)] + '): STABLE';
     AStab.Font.Color := RGB(0, 121, 107);
     Log('INFO', ATag + ' plant ' + IntToStr(APlantIndex + 1) + ', Kp = ' + Fmt(LG.Kp) + ', Ki = ' +
-      Fmt(LG.Ki) + ', Kd = ' + Fmt(LG.Kd) + ': stable, overshoot ' + Fmt(LRes.Metrics.Overshoot, '0.0') +
-      ' %, IAE ' + Fmt(LRes.Metrics.IAE) + '.');
+      Fmt(LG.Ki) + ', Kd = ' + Fmt(LG.Kd) + ': stable, OS = ' + Fmt(LRes.Metrics.Overshoot, '0.00') +
+      ' %, ymax = ' + Fmt(LRes.Metrics.YMax) + ', tp = ' + Fmt(LRes.Metrics.PeakTime, '0.000') +
+      ' s, ts = ' + APerf[4].Text + ' s, ess = ' + Fmt(LRes.Metrics.SteadyError) +
+      ', IAE = ' + Fmt(LRes.Metrics.IAE) + '.');
     if LRes.Metrics.SettlingTime < 0 then
       Log('WARNING', 'The response has not settled within the run; increase the simulation time.');
   end
@@ -949,8 +965,8 @@ begin
   begin
     APerf[0].Text := '-';
     APerf[1].Text := '-';
-    APerf[3].Text := '-';
     APerf[4].Text := '-';
+    APerf[5].Text := '-';
     AStab.Caption := 'Closed loop (' + C_CTRL_NAMES[ControllerOf(ARadio)] + '): UNSTABLE';
     AStab.Font.Color := RGB(198, 40, 40);
     Warn(ATag + ' plant ' + IntToStr(APlantIndex + 1) + ': the closed loop is UNSTABLE with Kp = ' +
@@ -991,7 +1007,8 @@ begin
     edtZN1Kd.Text := '';
     ClearChart(chtZN1Y);
     ClearChart(chtZN1U);
-    ClearPerf([edtZN1Rise, edtZN1OS, edtZN1Max, edtZN1Ts, edtZN1Ess, edtZN1IAE, edtZN1ISE], lblZN1Stab);
+    ClearPerf([edtZN1Rise, edtZN1OS, edtZN1Max, edtZN1Tp, edtZN1Ts, edtZN1Ess, edtZN1IAE, edtZN1ISE],
+      lblZN1Stab);
     Warn('Method 1, plant ' + IntToStr(Ord(APlant) + 1) + ': ' + FZN1M.Reason);
     Exit;
   end;
@@ -1042,6 +1059,8 @@ end;
 
 procedure TForm1.rgZN1CtrlClick(Sender: TObject);
 begin
+  if FLoadingPreset then
+    Exit;
   if (FZN1Plant >= 0) and (Trim(edtZN1R.Text) <> '') and ZN1Gains then
     btnZN1RunClick(nil);
 end;
@@ -1057,8 +1076,8 @@ end;
 procedure TForm1.btnZN1RunClick(Sender: TObject);
 begin
   RunClosed(FZN1Plant, rgZN1Ctrl, edtZN1Kp, edtZN1Ki, edtZN1Kd, serZN1Ref, serZN1Y, serZN1U, chtZN1Y,
-    chtZN1U, [edtZN1Rise, edtZN1OS, edtZN1Max, edtZN1Ts, edtZN1Ess, edtZN1IAE, edtZN1ISE], lblZN1Stab,
-    'Method 1');
+    chtZN1U, [edtZN1Rise, edtZN1OS, edtZN1Max, edtZN1Tp, edtZN1Ts, edtZN1Ess, edtZN1IAE, edtZN1ISE],
+    lblZN1Stab, 'Method 1');
 end;
 
 { Tab 3: ZN Method 2 }
@@ -1093,7 +1112,8 @@ begin
     edtZN2Kd.Text := '';
     ClearChart(chtZN2Y);
     ClearChart(chtZN2U);
-    ClearPerf([edtZN2Rise, edtZN2OS, edtZN2Max, edtZN2Ts, edtZN2Ess, edtZN2IAE, edtZN2ISE], lblZN2Stab);
+    ClearPerf([edtZN2Rise, edtZN2OS, edtZN2Max, edtZN2Tp, edtZN2Ts, edtZN2Ess, edtZN2IAE, edtZN2ISE],
+      lblZN2Stab);
     Warn('Method 2, plant ' + IntToStr(Ord(APlant) + 1) + ': ' + FZN2M.Reason + ' You can also type a Ku ' +
       'and press Test Ku to see the P loop.');
     Exit;
@@ -1149,6 +1169,8 @@ end;
 
 procedure TForm1.rgZN2CtrlClick(Sender: TObject);
 begin
+  if FLoadingPreset then
+    Exit;
   if (FZN2Plant >= 0) and (Trim(edtZN2Ku.Text) <> '') and (Trim(edtZN2Pu.Text) <> '') and ZN2Gains then
     btnZN2RunClick(nil);
 end;
@@ -1211,8 +1233,8 @@ end;
 procedure TForm1.btnZN2RunClick(Sender: TObject);
 begin
   RunClosed(FZN2Plant, rgZN2Ctrl, edtZN2Kp, edtZN2Ki, edtZN2Kd, serZN2Ref, serZN2Y, serZN2U, chtZN2Y,
-    chtZN2U, [edtZN2Rise, edtZN2OS, edtZN2Max, edtZN2Ts, edtZN2Ess, edtZN2IAE, edtZN2ISE], lblZN2Stab,
-    'Method 2');
+    chtZN2U, [edtZN2Rise, edtZN2OS, edtZN2Max, edtZN2Tp, edtZN2Ts, edtZN2Ess, edtZN2IAE, edtZN2ISE],
+    lblZN2Stab, 'Method 2');
 end;
 
 { Header buttons }
@@ -1242,8 +1264,10 @@ begin
   for LEdit in TArray<TEdit>.Create(edtR, edtL, edtT, edtK, edtMP, edtPMP, edtZN1R, edtZN1L, edtZN1Kp,
     edtZN1Ki, edtZN1Kd, edtZN2Ku, edtZN2Pu, edtZN2Kp, edtZN2Ki, edtZN2Kd) do
     LEdit.Text := '';
-  ClearPerf([edtZN1Rise, edtZN1OS, edtZN1Max, edtZN1Ts, edtZN1Ess, edtZN1IAE, edtZN1ISE], lblZN1Stab);
-  ClearPerf([edtZN2Rise, edtZN2OS, edtZN2Max, edtZN2Ts, edtZN2Ess, edtZN2IAE, edtZN2ISE], lblZN2Stab);
+  ClearPerf([edtZN1Rise, edtZN1OS, edtZN1Max, edtZN1Tp, edtZN1Ts, edtZN1Ess, edtZN1IAE, edtZN1ISE],
+    lblZN1Stab);
+  ClearPerf([edtZN2Rise, edtZN2OS, edtZN2Max, edtZN2Tp, edtZN2Ts, edtZN2Ess, edtZN2IAE, edtZN2ISE],
+    lblZN2Stab);
   FZN1Plant := -1;
   FZN2Plant := -1;
   cardZN1Plant.Caption := 'Ziegler-Nichols Method 1';
@@ -1362,6 +1386,204 @@ begin
     on E: Exception do
       Fail('The PNG file could not be written: ' + E.Message);
   end;
+end;
+
+{ Default folder for saved/loaded parameter presets (Assignment 3_Preliminary/Data). }
+function TForm1.PresetDataDir: string;
+var
+  LExeDir, LCand: string;
+begin
+  LExeDir := ExtractFilePath(ParamStr(0));
+  LCand := ExpandFileName(LExeDir + '..\..\..\Data');
+  if DirectoryExists(LCand) then
+    Exit(LCand);
+  LCand := ExpandFileName(LExeDir + 'Data');
+  if DirectoryExists(LCand) then
+    Exit(LCand);
+  Result := ExcludeTrailingPathDelimiter(LExeDir);
+end;
+
+procedure TForm1.ApplyPreset(const APreset: TParamPreset; const ASource: string);
+var
+  LS: TSimSettings;
+  LResp: TResponse;
+  LPltIdx: Integer;
+begin
+  FLoadingPreset := True;
+  try
+    vleParams.Values[C_KEY_DT] := Fmt(APreset.Settings.Dt, '0.######');
+    vleParams.Values[C_KEY_TEND] := Fmt(APreset.Settings.TEnd, '0.######');
+    vleParams.Values[C_KEY_THETA] := Fmt(APreset.Settings.DeadTime, '0.######');
+    vleParams.Values[C_KEY_STEP] := Fmt(APreset.Settings.StepAmp, '0.######');
+    vleParams.Values[C_KEY_SETPOINT] := Fmt(APreset.Settings.Setpoint, '0.######');
+    if (APreset.TabIndex >= 0) and (APreset.TabIndex < PageControl1.PageCount) then
+      PageControl1.ActivePageIndex := APreset.TabIndex;
+    LPltIdx := Ord(APreset.Plant);
+    if APreset.TabIndex = 1 then
+    begin
+      FZN1Plant := LPltIdx;
+      rgZN1Ctrl.ItemIndex := Ord(APreset.Controller);
+    end
+    else if APreset.TabIndex = 2 then
+    begin
+      FZN2Plant := LPltIdx;
+      rgZN2Ctrl.ItemIndex := Ord(APreset.Controller);
+    end;
+  finally
+    FLoadingPreset := False;
+  end;
+
+  Log('INFO', 'Loaded preset "' + APreset.Name + '" from ' + ASource + ' (Plant ' +
+    IntToStr(Ord(APreset.Plant) + 1) + ', ' + C_CTRL_NAMES[APreset.Controller] + ', theta = ' +
+    Fmt(APreset.Settings.DeadTime, '0.###') + ' s).');
+
+  if APreset.TabIndex = 0 then
+  begin
+    RunImpulse(APreset.Plant);
+    RunStep(APreset.Plant);
+  end
+  else if APreset.TabIndex = 1 then
+  begin
+    ZN1Identify(APreset.Plant);
+    if APreset.R > 0.0 then
+      ShowValue(edtZN1R, APreset.R);
+    if APreset.L > 0.0 then
+      ShowValue(edtZN1L, APreset.L);
+    ShowValue(edtZN1Kp, APreset.Gains.Kp);
+    ShowValue(edtZN1Ki, APreset.Gains.Ki);
+    ShowValue(edtZN1Kd, APreset.Gains.Kd);
+    if (APreset.Gains.Kp > 0.0) or (APreset.Gains.Ki > 0.0) or (APreset.Gains.Kd > 0.0) then
+      btnZN1RunClick(nil);
+  end
+  else if APreset.TabIndex = 2 then
+  begin
+    cardZN2Plant.Caption := 'Ziegler-Nichols Method 2: plant ' + IntToStr(Ord(APreset.Plant) + 1);
+    cardZN2Plant.Invalidate;
+    if ReadSettings(LS) and (APreset.Ku > 0.0) then
+    begin
+      SimulatePLoop(APreset.Plant, LS, APreset.Ku, LResp);
+      ClearChart(chtZN2Ku);
+      PlotResponse(serZN2KuY, LResp, C_PLOT_LIMIT * Abs(LS.Setpoint));
+      serZN2KuRef.AddXY(0.0, LS.Setpoint);
+      serZN2KuRef.AddXY(LS.TEnd, LS.Setpoint);
+      PlotPeaks(serZN2KuPeaks, LResp, C_PLOT_LIMIT * Abs(LS.Setpoint));
+      FinishChart(chtZN2Ku);
+    end;
+    if APreset.Ku > 0.0 then
+      ShowValue(edtZN2Ku, APreset.Ku);
+    if APreset.Pu > 0.0 then
+      ShowValue(edtZN2Pu, APreset.Pu);
+    ShowValue(edtZN2Kp, APreset.Gains.Kp);
+    ShowValue(edtZN2Ki, APreset.Gains.Ki);
+    ShowValue(edtZN2Kd, APreset.Gains.Kd);
+    if (APreset.Gains.Kp > 0.0) or (APreset.Gains.Ki > 0.0) or (APreset.Gains.Kd > 0.0) then
+      btnZN2RunClick(nil);
+  end;
+end;
+
+{ Save active simulation settings, plant, controller, R/L, Ku/Pu, and PID gains to a text preset. }
+procedure TForm1.btnSaveParamsClick(Sender: TObject);
+var
+  LPreset: TParamPreset;
+  LWriter: TStreamWriter;
+  LVal: Double;
+  LDir: string;
+
+  procedure TryReadEdit(AEdit: TEdit; var ATarget: Double);
+  var
+    LNorm: string;
+  begin
+    LNorm := Trim(StringReplace(AEdit.Text, ',', '.', [rfReplaceAll]));
+    if (LNorm <> '') and TryStrToFloat(LNorm, LVal, TFormatSettings.Invariant) and
+       not IsNan(LVal) and not IsInfinite(LVal) then
+      ATarget := LVal;
+  end;
+
+begin
+  LPreset := DefaultPreset;
+  if not ReadSettings(LPreset.Settings) then
+    Exit;
+  LPreset.TabIndex := PageControl1.ActivePageIndex;
+  if LPreset.TabIndex = 1 then
+  begin
+    if FZN1Plant >= 0 then
+      LPreset.Plant := TPlantKind(FZN1Plant);
+    LPreset.Controller := ControllerOf(rgZN1Ctrl);
+    TryReadEdit(edtZN1R, LPreset.R);
+    TryReadEdit(edtZN1L, LPreset.L);
+    TryReadEdit(edtZN1Kp, LPreset.Gains.Kp);
+    TryReadEdit(edtZN1Ki, LPreset.Gains.Ki);
+    TryReadEdit(edtZN1Kd, LPreset.Gains.Kd);
+  end
+  else if LPreset.TabIndex = 2 then
+  begin
+    if FZN2Plant >= 0 then
+      LPreset.Plant := TPlantKind(FZN2Plant);
+    LPreset.Controller := ControllerOf(rgZN2Ctrl);
+    TryReadEdit(edtZN2Ku, LPreset.Ku);
+    TryReadEdit(edtZN2Pu, LPreset.Pu);
+    TryReadEdit(edtZN2Kp, LPreset.Gains.Kp);
+    TryReadEdit(edtZN2Ki, LPreset.Gains.Ki);
+    TryReadEdit(edtZN2Kd, LPreset.Gains.Kd);
+  end
+  else
+  begin
+    TryReadEdit(edtR, LPreset.R);
+    TryReadEdit(edtL, LPreset.L);
+  end;
+  LPreset.Name := 'Plant ' + IntToStr(Ord(LPreset.Plant) + 1) + ' ' +
+    C_CTRL_NAMES[LPreset.Controller] + ' (Tab ' + IntToStr(LPreset.TabIndex + 1) + ')';
+  LDir := PresetDataDir;
+  SaveDialogParams.InitialDir := LDir;
+  SaveDialogParams.FileName := 'preset_p' + IntToStr(Ord(LPreset.Plant) + 1) + '_' +
+    LowerCase(C_CTRL_NAMES[LPreset.Controller]) + '.txt';
+  if not SaveDialogParams.Execute then
+    Exit;
+  LPreset.Name := ChangeFileExt(ExtractFileName(SaveDialogParams.FileName), '');
+  try
+    LWriter := TStreamWriter.Create(SaveDialogParams.FileName, False, TEncoding.UTF8);
+    try
+      LWriter.Write(FormatPresetText(LPreset));
+    finally
+      LWriter.Free;
+    end;
+    Log('INFO', 'Saved parameter preset to ' + SaveDialogParams.FileName);
+  except
+    on E: Exception do
+      Fail('The parameter preset file could not be written: ' + E.Message);
+  end;
+end;
+
+{ Load a saved parameter preset file (.txt / .dat) and run the corresponding simulation immediately. }
+procedure TForm1.btnLoadParamsClick(Sender: TObject);
+var
+  LReader: TStreamReader;
+  LText, LErr: string;
+  LPreset: TParamPreset;
+begin
+  OpenDialogParams.InitialDir := PresetDataDir;
+  if not OpenDialogParams.Execute then
+    Exit;
+  try
+    LReader := TStreamReader.Create(OpenDialogParams.FileName, TEncoding.UTF8, True);
+    try
+      LText := LReader.ReadToEnd;
+    finally
+      LReader.Free;
+    end;
+  except
+    on E: Exception do
+    begin
+      Fail('The parameter preset file could not be read: ' + E.Message);
+      Exit;
+    end;
+  end;
+  if not ParsePresetText(LText, LPreset, LErr) then
+  begin
+    Fail('Invalid preset file: ' + LErr);
+    Exit;
+  end;
+  ApplyPreset(LPreset, ExtractFileName(OpenDialogParams.FileName));
 end;
 
 end.

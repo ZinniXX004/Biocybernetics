@@ -201,7 +201,7 @@ object Form1: TForm1
       Left = 6
       Top = 6
       Width = 272
-      Height = 236
+      Height = 264
       Margins.Left = 0
       Margins.Top = 0
       Margins.Right = 0
@@ -233,11 +233,57 @@ object Form1: TForm1
           160
           90)
       end
-      object lblSettingsNote: TLabel
+      object btnSaveParams: TPanel
         Left = 8
         Top = 166
+        Width = 124
+        Height = 30
+        BevelOuter = bvNone
+        Caption = 'Save Params'
+        Color = 12608789
+        Cursor = crHandPoint
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWhite
+        Font.Height = -12
+        Font.Name = 'Segoe UI'
+        Font.Style = [fsBold]
+        ParentBackground = False
+        ParentFont = False
+        ParentShowHint = False
+        ShowHint = True
+        Hint = 'Save current settings, plant, controller and gains to a preset file'
+        TabOrder = 1
+        Tag = 2
+        OnClick = btnSaveParamsClick
+      end
+      object btnLoadParams: TPanel
+        Left = 140
+        Top = 166
+        Width = 124
+        Height = 30
+        BevelOuter = bvNone
+        Caption = 'Load Params'
+        Color = 12608789
+        Cursor = crHandPoint
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWhite
+        Font.Height = -12
+        Font.Name = 'Segoe UI'
+        Font.Style = [fsBold]
+        ParentBackground = False
+        ParentFont = False
+        ParentShowHint = False
+        ShowHint = True
+        Hint = 'Load a saved parameter preset file and run immediately'
+        TabOrder = 2
+        Tag = 1
+        OnClick = btnLoadParamsClick
+      end
+      object lblSettingsNote: TLabel
+        Left = 8
+        Top = 202
         Width = 256
-        Height = 60
+        Height = 56
         AutoSize = False
         Caption =
           'theta = 0 gives the plants of the problem sheet; theta >' +
@@ -969,7 +1015,7 @@ object Form1: TForm1
             Left = 6
             Top = 6
             Width = 288
-            Height = 80
+            Height = 74
             Margins.Left = 0
             Margins.Top = 0
             Margins.Right = 0
@@ -984,9 +1030,9 @@ object Form1: TForm1
             Tag = 10
             object btnZN1Plant1: TPanel
               Left = 12
-              Top = 36
+              Top = 33
               Width = 128
-              Height = 34
+              Height = 32
               BevelOuter = bvNone
               Caption = 'Plant 1'
               Color = 12608789
@@ -1007,9 +1053,9 @@ object Form1: TForm1
             end
             object btnZN1Plant2: TPanel
               Left = 148
-              Top = 36
+              Top = 33
               Width = 128
-              Height = 34
+              Height = 32
               BevelOuter = bvNone
               Caption = 'Plant 2'
               Color = 12608789
@@ -1034,7 +1080,7 @@ object Form1: TForm1
             Left = 6
             Top = 6
             Width = 288
-            Height = 100
+            Height = 96
             Margins.Left = 0
             Margins.Top = 0
             Margins.Right = 0
@@ -1049,9 +1095,9 @@ object Form1: TForm1
             Tag = 10
             object rgZN1Ctrl: TRadioGroup
               Left = 8
-              Top = 30
+              Top = 28
               Width = 272
-              Height = 64
+              Height = 62
               Color = 16578805
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
@@ -1075,7 +1121,7 @@ object Form1: TForm1
             Left = 6
             Top = 6
             Width = 288
-            Height = 128
+            Height = 124
             Margins.Left = 0
             Margins.Top = 0
             Margins.Right = 0
@@ -1090,7 +1136,7 @@ object Form1: TForm1
             Tag = 12
             object lblZN1R: TLabel
               Left = 12
-              Top = 38
+              Top = 36
               Width = 170
               Height = 15
               Caption = 'R (max slope, 1/s)'
@@ -1104,7 +1150,7 @@ object Form1: TForm1
             end
             object edtZN1R: TEdit
               Left = 176
-              Top = 34
+              Top = 32
               Width = 100
               Height = 23
               Alignment = taRightJustify
@@ -1122,7 +1168,7 @@ object Form1: TForm1
             end
             object lblZN1L: TLabel
               Left = 12
-              Top = 66
+              Top = 63
               Width = 170
               Height = 15
               Caption = 'L (apparent dead time, s)'
@@ -1136,7 +1182,7 @@ object Form1: TForm1
             end
             object edtZN1L: TEdit
               Left = 176
-              Top = 62
+              Top = 59
               Width = 100
               Height = 23
               Alignment = taRightJustify
@@ -1154,7 +1200,7 @@ object Form1: TForm1
             end
             object btnZN1Gains: TPanel
               Left = 12
-              Top = 92
+              Top = 88
               Width = 264
               Height = 28
               BevelOuter = bvNone
@@ -1181,7 +1227,7 @@ object Form1: TForm1
             Left = 6
             Top = 6
             Width = 288
-            Height = 156
+            Height = 150
             Margins.Left = 0
             Margins.Top = 0
             Margins.Right = 0
@@ -1196,7 +1242,7 @@ object Form1: TForm1
             Tag = 12
             object lblZN1Kp: TLabel
               Left = 12
-              Top = 38
+              Top = 36
               Width = 170
               Height = 15
               Caption = 'Kp (proportional gain)'
@@ -1210,7 +1256,7 @@ object Form1: TForm1
             end
             object edtZN1Kp: TEdit
               Left = 176
-              Top = 34
+              Top = 32
               Width = 100
               Height = 23
               Alignment = taRightJustify
@@ -1228,7 +1274,7 @@ object Form1: TForm1
             end
             object lblZN1Ki: TLabel
               Left = 12
-              Top = 66
+              Top = 62
               Width = 170
               Height = 15
               Caption = 'Ki (integral gain, 1/s)'
@@ -1242,7 +1288,7 @@ object Form1: TForm1
             end
             object edtZN1Ki: TEdit
               Left = 176
-              Top = 62
+              Top = 58
               Width = 100
               Height = 23
               Alignment = taRightJustify
@@ -1260,7 +1306,7 @@ object Form1: TForm1
             end
             object lblZN1Kd: TLabel
               Left = 12
-              Top = 94
+              Top = 88
               Width = 170
               Height = 15
               Caption = 'Kd (derivative gain, s)'
@@ -1274,7 +1320,7 @@ object Form1: TForm1
             end
             object edtZN1Kd: TEdit
               Left = 176
-              Top = 90
+              Top = 84
               Width = 100
               Height = 23
               Alignment = taRightJustify
@@ -1292,7 +1338,7 @@ object Form1: TForm1
             end
             object btnZN1Run: TPanel
               Left = 12
-              Top = 120
+              Top = 114
               Width = 264
               Height = 28
               BevelOuter = bvNone
@@ -1334,7 +1380,7 @@ object Form1: TForm1
             Tag = 16
             object lblZN1Rise: TLabel
               Left = 12
-              Top = 36
+              Top = 34
               Width = 170
               Height = 15
               Caption = 'Rise Time (10 to 90 %, s)'
@@ -1348,14 +1394,14 @@ object Form1: TForm1
             end
             object edtZN1Rise: TEdit
               Left = 176
-              Top = 32
+              Top = 30
               Width = 100
-              Height = 23
+              Height = 22
               Alignment = taRightJustify
               Color = 16118254
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
-              Font.Height = -13
+              Font.Height = -12
               Font.Name = 'Consolas'
               Font.Style = []
               ParentFont = False
@@ -1368,7 +1414,7 @@ object Form1: TForm1
             end
             object lblZN1OS: TLabel
               Left = 12
-              Top = 62
+              Top = 58
               Width = 170
               Height = 15
               Caption = 'Overshoot Percentage (%)'
@@ -1382,14 +1428,14 @@ object Form1: TForm1
             end
             object edtZN1OS: TEdit
               Left = 176
-              Top = 58
+              Top = 54
               Width = 100
-              Height = 23
+              Height = 22
               Alignment = taRightJustify
               Color = 16118254
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
-              Font.Height = -13
+              Font.Height = -12
               Font.Name = 'Consolas'
               Font.Style = []
               ParentFont = False
@@ -1402,10 +1448,10 @@ object Form1: TForm1
             end
             object lblZN1Max: TLabel
               Left = 12
-              Top = 88
+              Top = 82
               Width = 170
               Height = 15
-              Caption = 'Max Value'
+              Caption = 'Peak Value (ymax)'
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
               Font.Height = -12
@@ -1416,27 +1462,61 @@ object Form1: TForm1
             end
             object edtZN1Max: TEdit
               Left = 176
-              Top = 84
+              Top = 78
               Width = 100
-              Height = 23
+              Height = 22
               Alignment = taRightJustify
               Color = 16118254
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
-              Font.Height = -13
+              Font.Height = -12
               Font.Name = 'Consolas'
               Font.Style = []
               ParentFont = False
               ParentShowHint = False
               ShowHint = True
-              Hint = 'Computed from the closed-loop response'
+              Hint = 'Largest closed-loop output value'
+              ReadOnly = True
+              TabStop = False
+              TabOrder = 0
+            end
+            object lblZN1Tp: TLabel
+              Left = 12
+              Top = 106
+              Width = 170
+              Height = 15
+              Caption = 'Peak Time tp (s)'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = 3682854
+              Font.Height = -12
+              Font.Name = 'Segoe UI'
+              Font.Style = []
+              ParentFont = False
+              Transparent = True
+            end
+            object edtZN1Tp: TEdit
+              Left = 176
+              Top = 102
+              Width = 100
+              Height = 22
+              Alignment = taRightJustify
+              Color = 16118254
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = 3682854
+              Font.Height = -12
+              Font.Name = 'Consolas'
+              Font.Style = []
+              ParentFont = False
+              ParentShowHint = False
+              ShowHint = True
+              Hint = 'Time at which the peak value ymax is reached'
               ReadOnly = True
               TabStop = False
               TabOrder = 0
             end
             object lblZN1Ts: TLabel
               Left = 12
-              Top = 114
+              Top = 130
               Width = 170
               Height = 15
               Caption = 'Settling Time (2 %, s)'
@@ -1450,14 +1530,14 @@ object Form1: TForm1
             end
             object edtZN1Ts: TEdit
               Left = 176
-              Top = 110
+              Top = 126
               Width = 100
-              Height = 23
+              Height = 22
               Alignment = taRightJustify
               Color = 16118254
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
-              Font.Height = -13
+              Font.Height = -12
               Font.Name = 'Consolas'
               Font.Style = []
               ParentFont = False
@@ -1470,10 +1550,10 @@ object Form1: TForm1
             end
             object lblZN1Ess: TLabel
               Left = 12
-              Top = 140
+              Top = 154
               Width = 170
               Height = 15
-              Caption = 'Steady-state error'
+              Caption = 'Steady-state error (ess)'
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
               Font.Height = -12
@@ -1484,14 +1564,14 @@ object Form1: TForm1
             end
             object edtZN1Ess: TEdit
               Left = 176
-              Top = 136
+              Top = 150
               Width = 100
-              Height = 23
+              Height = 22
               Alignment = taRightJustify
               Color = 16118254
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
-              Font.Height = -13
+              Font.Height = -12
               Font.Name = 'Consolas'
               Font.Style = []
               ParentFont = False
@@ -1504,7 +1584,7 @@ object Form1: TForm1
             end
             object lblZN1IAE: TLabel
               Left = 12
-              Top = 166
+              Top = 178
               Width = 170
               Height = 15
               Caption = 'IAE'
@@ -1518,14 +1598,14 @@ object Form1: TForm1
             end
             object edtZN1IAE: TEdit
               Left = 176
-              Top = 162
+              Top = 174
               Width = 100
-              Height = 23
+              Height = 22
               Alignment = taRightJustify
               Color = 16118254
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
-              Font.Height = -13
+              Font.Height = -12
               Font.Name = 'Consolas'
               Font.Style = []
               ParentFont = False
@@ -1538,7 +1618,7 @@ object Form1: TForm1
             end
             object lblZN1ISE: TLabel
               Left = 12
-              Top = 192
+              Top = 202
               Width = 170
               Height = 15
               Caption = 'ISE'
@@ -1552,14 +1632,14 @@ object Form1: TForm1
             end
             object edtZN1ISE: TEdit
               Left = 176
-              Top = 188
+              Top = 198
               Width = 100
-              Height = 23
+              Height = 22
               Alignment = taRightJustify
               Color = 16118254
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
-              Font.Height = -13
+              Font.Height = -12
               Font.Name = 'Consolas'
               Font.Style = []
               ParentFont = False
@@ -1572,7 +1652,7 @@ object Form1: TForm1
             end
             object lblZN1Stab: TLabel
               Left = 12
-              Top = 218
+              Top = 224
               Width = 268
               Height = 19
               Caption = 'Closed loop: not simulated yet'
@@ -1853,7 +1933,7 @@ object Form1: TForm1
             Left = 6
             Top = 6
             Width = 288
-            Height = 80
+            Height = 74
             Margins.Left = 0
             Margins.Top = 0
             Margins.Right = 0
@@ -1868,9 +1948,9 @@ object Form1: TForm1
             Tag = 10
             object btnZN2Plant1: TPanel
               Left = 12
-              Top = 36
+              Top = 33
               Width = 128
-              Height = 34
+              Height = 32
               BevelOuter = bvNone
               Caption = 'Plant 1'
               Color = 12608789
@@ -1891,9 +1971,9 @@ object Form1: TForm1
             end
             object btnZN2Plant2: TPanel
               Left = 148
-              Top = 36
+              Top = 33
               Width = 128
-              Height = 34
+              Height = 32
               BevelOuter = bvNone
               Caption = 'Plant 2'
               Color = 12608789
@@ -1918,7 +1998,7 @@ object Form1: TForm1
             Left = 6
             Top = 6
             Width = 288
-            Height = 100
+            Height = 96
             Margins.Left = 0
             Margins.Top = 0
             Margins.Right = 0
@@ -1933,9 +2013,9 @@ object Form1: TForm1
             Tag = 10
             object rgZN2Ctrl: TRadioGroup
               Left = 8
-              Top = 30
+              Top = 28
               Width = 272
-              Height = 64
+              Height = 62
               Color = 16578805
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
@@ -1959,7 +2039,7 @@ object Form1: TForm1
             Left = 6
             Top = 6
             Width = 288
-            Height = 128
+            Height = 124
             Margins.Left = 0
             Margins.Top = 0
             Margins.Right = 0
@@ -1974,7 +2054,7 @@ object Form1: TForm1
             Tag = 12
             object lblZN2Ku: TLabel
               Left = 12
-              Top = 38
+              Top = 36
               Width = 170
               Height = 15
               Caption = 'Ku (critical gain)'
@@ -1988,7 +2068,7 @@ object Form1: TForm1
             end
             object edtZN2Ku: TEdit
               Left = 176
-              Top = 34
+              Top = 32
               Width = 100
               Height = 23
               Alignment = taRightJustify
@@ -2006,7 +2086,7 @@ object Form1: TForm1
             end
             object lblZN2Pu: TLabel
               Left = 12
-              Top = 66
+              Top = 63
               Width = 170
               Height = 15
               Caption = 'Pu (period of oscillation, s)'
@@ -2020,7 +2100,7 @@ object Form1: TForm1
             end
             object edtZN2Pu: TEdit
               Left = 176
-              Top = 62
+              Top = 59
               Width = 100
               Height = 23
               Alignment = taRightJustify
@@ -2038,7 +2118,7 @@ object Form1: TForm1
             end
             object btnZN2TestKu: TPanel
               Left = 12
-              Top = 92
+              Top = 88
               Width = 130
               Height = 28
               BevelOuter = bvNone
@@ -2061,7 +2141,7 @@ object Form1: TForm1
             end
             object btnZN2Gains: TPanel
               Left = 148
-              Top = 92
+              Top = 88
               Width = 128
               Height = 28
               BevelOuter = bvNone
@@ -2088,7 +2168,7 @@ object Form1: TForm1
             Left = 6
             Top = 6
             Width = 288
-            Height = 156
+            Height = 150
             Margins.Left = 0
             Margins.Top = 0
             Margins.Right = 0
@@ -2103,7 +2183,7 @@ object Form1: TForm1
             Tag = 12
             object lblZN2Kp: TLabel
               Left = 12
-              Top = 38
+              Top = 36
               Width = 170
               Height = 15
               Caption = 'Kp (proportional gain)'
@@ -2117,7 +2197,7 @@ object Form1: TForm1
             end
             object edtZN2Kp: TEdit
               Left = 176
-              Top = 34
+              Top = 32
               Width = 100
               Height = 23
               Alignment = taRightJustify
@@ -2135,7 +2215,7 @@ object Form1: TForm1
             end
             object lblZN2Ki: TLabel
               Left = 12
-              Top = 66
+              Top = 62
               Width = 170
               Height = 15
               Caption = 'Ki (integral gain, 1/s)'
@@ -2149,7 +2229,7 @@ object Form1: TForm1
             end
             object edtZN2Ki: TEdit
               Left = 176
-              Top = 62
+              Top = 58
               Width = 100
               Height = 23
               Alignment = taRightJustify
@@ -2167,7 +2247,7 @@ object Form1: TForm1
             end
             object lblZN2Kd: TLabel
               Left = 12
-              Top = 94
+              Top = 88
               Width = 170
               Height = 15
               Caption = 'Kd (derivative gain, s)'
@@ -2181,7 +2261,7 @@ object Form1: TForm1
             end
             object edtZN2Kd: TEdit
               Left = 176
-              Top = 90
+              Top = 84
               Width = 100
               Height = 23
               Alignment = taRightJustify
@@ -2199,7 +2279,7 @@ object Form1: TForm1
             end
             object btnZN2Run: TPanel
               Left = 12
-              Top = 120
+              Top = 114
               Width = 264
               Height = 28
               BevelOuter = bvNone
@@ -2241,7 +2321,7 @@ object Form1: TForm1
             Tag = 16
             object lblZN2Rise: TLabel
               Left = 12
-              Top = 36
+              Top = 34
               Width = 170
               Height = 15
               Caption = 'Rise Time (10 to 90 %, s)'
@@ -2255,14 +2335,14 @@ object Form1: TForm1
             end
             object edtZN2Rise: TEdit
               Left = 176
-              Top = 32
+              Top = 30
               Width = 100
-              Height = 23
+              Height = 22
               Alignment = taRightJustify
               Color = 16118254
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
-              Font.Height = -13
+              Font.Height = -12
               Font.Name = 'Consolas'
               Font.Style = []
               ParentFont = False
@@ -2275,7 +2355,7 @@ object Form1: TForm1
             end
             object lblZN2OS: TLabel
               Left = 12
-              Top = 62
+              Top = 58
               Width = 170
               Height = 15
               Caption = 'Overshoot Percentage (%)'
@@ -2289,14 +2369,14 @@ object Form1: TForm1
             end
             object edtZN2OS: TEdit
               Left = 176
-              Top = 58
+              Top = 54
               Width = 100
-              Height = 23
+              Height = 22
               Alignment = taRightJustify
               Color = 16118254
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
-              Font.Height = -13
+              Font.Height = -12
               Font.Name = 'Consolas'
               Font.Style = []
               ParentFont = False
@@ -2309,10 +2389,10 @@ object Form1: TForm1
             end
             object lblZN2Max: TLabel
               Left = 12
-              Top = 88
+              Top = 82
               Width = 170
               Height = 15
-              Caption = 'Max Value'
+              Caption = 'Peak Value (ymax)'
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
               Font.Height = -12
@@ -2323,27 +2403,61 @@ object Form1: TForm1
             end
             object edtZN2Max: TEdit
               Left = 176
-              Top = 84
+              Top = 78
               Width = 100
-              Height = 23
+              Height = 22
               Alignment = taRightJustify
               Color = 16118254
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
-              Font.Height = -13
+              Font.Height = -12
               Font.Name = 'Consolas'
               Font.Style = []
               ParentFont = False
               ParentShowHint = False
               ShowHint = True
-              Hint = 'Computed from the closed-loop response'
+              Hint = 'Largest closed-loop output value'
+              ReadOnly = True
+              TabStop = False
+              TabOrder = 0
+            end
+            object lblZN2Tp: TLabel
+              Left = 12
+              Top = 106
+              Width = 170
+              Height = 15
+              Caption = 'Peak Time tp (s)'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = 3682854
+              Font.Height = -12
+              Font.Name = 'Segoe UI'
+              Font.Style = []
+              ParentFont = False
+              Transparent = True
+            end
+            object edtZN2Tp: TEdit
+              Left = 176
+              Top = 102
+              Width = 100
+              Height = 22
+              Alignment = taRightJustify
+              Color = 16118254
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = 3682854
+              Font.Height = -12
+              Font.Name = 'Consolas'
+              Font.Style = []
+              ParentFont = False
+              ParentShowHint = False
+              ShowHint = True
+              Hint = 'Time at which the peak value ymax is reached'
               ReadOnly = True
               TabStop = False
               TabOrder = 0
             end
             object lblZN2Ts: TLabel
               Left = 12
-              Top = 114
+              Top = 130
               Width = 170
               Height = 15
               Caption = 'Settling Time (2 %, s)'
@@ -2357,14 +2471,14 @@ object Form1: TForm1
             end
             object edtZN2Ts: TEdit
               Left = 176
-              Top = 110
+              Top = 126
               Width = 100
-              Height = 23
+              Height = 22
               Alignment = taRightJustify
               Color = 16118254
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
-              Font.Height = -13
+              Font.Height = -12
               Font.Name = 'Consolas'
               Font.Style = []
               ParentFont = False
@@ -2377,10 +2491,10 @@ object Form1: TForm1
             end
             object lblZN2Ess: TLabel
               Left = 12
-              Top = 140
+              Top = 154
               Width = 170
               Height = 15
-              Caption = 'Steady-state error'
+              Caption = 'Steady-state error (ess)'
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
               Font.Height = -12
@@ -2391,14 +2505,14 @@ object Form1: TForm1
             end
             object edtZN2Ess: TEdit
               Left = 176
-              Top = 136
+              Top = 150
               Width = 100
-              Height = 23
+              Height = 22
               Alignment = taRightJustify
               Color = 16118254
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
-              Font.Height = -13
+              Font.Height = -12
               Font.Name = 'Consolas'
               Font.Style = []
               ParentFont = False
@@ -2411,7 +2525,7 @@ object Form1: TForm1
             end
             object lblZN2IAE: TLabel
               Left = 12
-              Top = 166
+              Top = 178
               Width = 170
               Height = 15
               Caption = 'IAE'
@@ -2425,14 +2539,14 @@ object Form1: TForm1
             end
             object edtZN2IAE: TEdit
               Left = 176
-              Top = 162
+              Top = 174
               Width = 100
-              Height = 23
+              Height = 22
               Alignment = taRightJustify
               Color = 16118254
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
-              Font.Height = -13
+              Font.Height = -12
               Font.Name = 'Consolas'
               Font.Style = []
               ParentFont = False
@@ -2445,7 +2559,7 @@ object Form1: TForm1
             end
             object lblZN2ISE: TLabel
               Left = 12
-              Top = 192
+              Top = 202
               Width = 170
               Height = 15
               Caption = 'ISE'
@@ -2459,14 +2573,14 @@ object Form1: TForm1
             end
             object edtZN2ISE: TEdit
               Left = 176
-              Top = 188
+              Top = 198
               Width = 100
-              Height = 23
+              Height = 22
               Alignment = taRightJustify
               Color = 16118254
               Font.Charset = DEFAULT_CHARSET
               Font.Color = 3682854
-              Font.Height = -13
+              Font.Height = -12
               Font.Name = 'Consolas'
               Font.Style = []
               ParentFont = False
@@ -2479,7 +2593,7 @@ object Form1: TForm1
             end
             object lblZN2Stab: TLabel
               Left = 12
-              Top = 218
+              Top = 224
               Width = 268
               Height = 19
               Caption = 'Closed loop: not simulated yet'
@@ -2752,6 +2866,20 @@ object Form1: TForm1
     Filter = 'PNG images (*.png)|*.png|All files (*.*)|*.*'
     Options = [ofOverwritePrompt, ofHideReadOnly, ofEnableSizing]
     Left = 1232
+    Top = 8
+  end
+  object SaveDialogParams: TSaveDialog
+    DefaultExt = 'txt'
+    Filter = 'Parameter preset files (*.txt;*.dat)|*.txt;*.dat|All files (*.*)|*.*'
+    Options = [ofOverwritePrompt, ofHideReadOnly, ofEnableSizing]
+    Left = 1056
+    Top = 8
+  end
+  object OpenDialogParams: TOpenDialog
+    DefaultExt = 'txt'
+    Filter = 'Parameter preset files (*.txt;*.dat)|*.txt;*.dat|All files (*.*)|*.*'
+    Options = [ofHideReadOnly, ofPathMustExist, ofFileMustExist, ofEnableSizing]
+    Left = 968
     Top = 8
   end
 end

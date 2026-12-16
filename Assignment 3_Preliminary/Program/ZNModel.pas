@@ -95,6 +95,18 @@ type
     Response: TResponse;
   end;
 
+  { Saved/loaded parameter preset for one-click demonstration replay (ISS-195). }
+  TParamPreset = record
+    Name: string;
+    TabIndex: Integer;        { 0 = Plant/RK4, 1 = ZN Method 1, 2 = ZN Method 2 }
+    Plant: TPlantKind;
+    Controller: TControllerKind;
+    Settings: TSimSettings;
+    R, L: Double;
+    Ku, Pu: Double;
+    Gains: TGains;
+  end;
+
 const
   C_CONTROLLER_NAMES: array[TControllerKind] of string = ('P', 'PI', 'PID');
 
@@ -124,6 +136,10 @@ function GainsMethod1(AR, AL: Double): TGainTable;
 function GainsMethod2(AKu, APu: Double): TGainTable;
 procedure SimulateClosedLoop(APlant: TPlantKind; const AGains: TGains;
   const ASettings: TSimSettings; out AResult: TClosedLoopResult);
+function DefaultPreset: TParamPreset;
+function FormatPresetText(const APreset: TParamPreset): string;
+function ParsePresetText(const AText: string; out APreset: TParamPreset;
+  out AError: string): Boolean;
 
 implementation
 
@@ -788,6 +804,260 @@ begin
   finally
     AResult.Metrics := LM;
   end;
+end;
+
+function DefaultPreset: TParamPreset;
+begin
+  Result.Name := 'Default';
+  Result.TabIndex := 1;
+  Result.Plant := pkPlant1;
+  Result.Controller := ckPID;
+  Result.Settings := DefaultSettings;
+  Result.R := 0.0;
+  Result.L := 0.0;
+  Result.Ku := 0.0;
+  Result.Pu := 0.0;
+  Result.Gains.Kp := 0.0;
+  Result.Gains.Ki := 0.0;
+  Result.Gains.Kd := 0.0;
+end;
+
+function FormatPresetText(const APreset: TParamPreset): string;
+var
+  LFS: TFormatSettings;
+
+  function Num(AVal: Double; const AMask: string = '0.######'): string;
+  begin
+    Result := FormatFloat(AMask, AVal, LFS);
+  end;
+
+begin
+  {$IFDEF FPC}
+  LFS := DefaultFormatSettings;
+  LFS.DecimalSeparator := '.';
+  {$ELSE}
+  LFS := TFormatSettings.Invariant;
+  {$ENDIF}
+  Result :=
+    '# Biocybernetics Assignment 3 - Ziegler-Nichols PID Parameter Preset' + sLineBreak +
+    'name=' + APreset.Name + sLineBreak +
+    'tab=' + IntToStr(APreset.TabIndex) + sLineBreak +
+    'plant=' + IntToStr(Ord(APreset.Plant) + 1) + sLineBreak +
+    'controller=' + C_CONTROLLER_NAMES[APreset.Controller] + sLineBreak +
+    'dt=' + Num(APreset.Settings.Dt) + sLineBreak +
+    'tend=' + Num(APreset.Settings.TEnd) + sLineBreak +
+    'theta=' + Num(APreset.Settings.DeadTime) + sLineBreak +
+    'step_amp=' + Num(APreset.Settings.StepAmp) + sLineBreak +
+    'setpoint=' + Num(APreset.Settings.Setpoint) + sLineBreak +
+    'r=' + Num(APreset.R, '0.0000') + sLineBreak +
+    'l=' + Num(APreset.L, '0.0000') + sLineBreak +
+    'ku=' + Num(APreset.Ku, '0.0000') + sLineBreak +
+    'pu=' + Num(APreset.Pu, '0.0000') + sLineBreak +
+    'kp=' + Num(APreset.Gains.Kp, '0.0000') + sLineBreak +
+    'ki=' + Num(APreset.Gains.Ki, '0.0000') + sLineBreak +
+    'kd=' + Num(APreset.Gains.Kd, '0.0000') + sLineBreak;
+end;
+
+function ParsePresetText(const AText: string; out APreset: TParamPreset;
+  out AError: string): Boolean;
+var
+  LFS: TFormatSettings;
+  LSrc, LLine, LKey, LVal: string;
+  LPos, LNext, LEq, LCount, LInt: Integer;
+  LDbl: Double;
+
+  function ParseNum(const AStr, AField: string; out AOut: Double): Boolean;
+  var
+    LNorm: string;
+  begin
+    LNorm := Trim(StringReplace(AStr, ',', '.', [rfReplaceAll]));
+    Result := TryStrToFloat(LNorm, AOut, LFS) and not IsNan(AOut) and not IsInfinite(AOut);
+    if not Result then
+      AError := 'Invalid numeric value for "' + AField + '": "' + AStr + '".';
+  end;
+
+begin
+  Result := False;
+  AError := '';
+  APreset := DefaultPreset;
+  {$IFDEF FPC}
+  LFS := DefaultFormatSettings;
+  LFS.DecimalSeparator := '.';
+  {$ELSE}
+  LFS := TFormatSettings.Invariant;
+  {$ENDIF}
+  LSrc := AText;
+  { Strip UTF-8 BOM (3-byte raw or UTF-16 U+FEFF) if present }
+  if (Length(LSrc) >= 3) and (Ord(LSrc[1]) = $EF) and (Ord(LSrc[2]) = $BB) and
+     (Ord(LSrc[3]) = $BF) then
+    Delete(LSrc, 1, 3)
+  {$IFDEF UNICODE}
+  else if (Length(LSrc) >= 1) and (Ord(LSrc[1]) = $FEFF) then
+    Delete(LSrc, 1, 1)
+  {$ENDIF};
+
+  LCount := 0;
+  LPos := 1;
+  while LPos <= Length(LSrc) do
+  begin
+    LNext := LPos;
+    while (LNext <= Length(LSrc)) and (LSrc[LNext] <> #10) do
+      Inc(LNext);
+    LLine := Trim(Copy(LSrc, LPos, LNext - LPos));
+    LPos := LNext + 1;
+    if (LLine = '') or (LLine[1] = '#') or (LLine[1] = ';') then
+      Continue;
+    LEq := Pos('=', LLine);
+    if LEq <= 1 then
+    begin
+      AError := 'Malformed line (expected key=value): "' + LLine + '".';
+      Exit;
+    end;
+    LKey := LowerCase(Trim(Copy(LLine, 1, LEq - 1)));
+    LVal := Trim(Copy(LLine, LEq + 1, MaxInt));
+    Inc(LCount);
+
+    if LKey = 'name' then
+      APreset.Name := LVal
+    else if LKey = 'tab' then
+    begin
+      if (not TryStrToInt(LVal, LInt)) or (LInt < 0) or (LInt > 2) then
+      begin
+        AError := 'tab must be 0 (Plant), 1 (ZN1), or 2 (ZN2).';
+        Exit;
+      end;
+      APreset.TabIndex := LInt;
+    end
+    else if LKey = 'plant' then
+    begin
+      if (LVal = '1') or (LowerCase(LVal) = 'plant1') or (LowerCase(LVal) = 'p1') then
+        APreset.Plant := pkPlant1
+      else if (LVal = '2') or (LowerCase(LVal) = 'plant2') or (LowerCase(LVal) = 'p2') then
+        APreset.Plant := pkPlant2
+      else
+      begin
+        AError := 'plant must be 1 or 2.';
+        Exit;
+      end;
+    end
+    else if LKey = 'controller' then
+    begin
+      if (UpperCase(LVal) = 'P') or (LVal = '0') then
+        APreset.Controller := ckP
+      else if (UpperCase(LVal) = 'PI') or (LVal = '1') then
+        APreset.Controller := ckPI
+      else if (UpperCase(LVal) = 'PID') or (LVal = '2') then
+        APreset.Controller := ckPID
+      else
+      begin
+        AError := 'controller must be P, PI, or PID.';
+        Exit;
+      end;
+    end
+    else if LKey = 'dt' then
+    begin
+      if not ParseNum(LVal, 'dt', LDbl) then Exit;
+      APreset.Settings.Dt := LDbl;
+    end
+    else if LKey = 'tend' then
+    begin
+      if not ParseNum(LVal, 'tend', LDbl) then Exit;
+      APreset.Settings.TEnd := LDbl;
+    end
+    else if LKey = 'theta' then
+    begin
+      if not ParseNum(LVal, 'theta', LDbl) then Exit;
+      APreset.Settings.DeadTime := LDbl;
+    end
+    else if LKey = 'step_amp' then
+    begin
+      if not ParseNum(LVal, 'step_amp', LDbl) then Exit;
+      APreset.Settings.StepAmp := LDbl;
+    end
+    else if LKey = 'setpoint' then
+    begin
+      if not ParseNum(LVal, 'setpoint', LDbl) then Exit;
+      APreset.Settings.Setpoint := LDbl;
+    end
+    else if LKey = 'r' then
+    begin
+      if not ParseNum(LVal, 'r', LDbl) then Exit;
+      APreset.R := LDbl;
+    end
+    else if LKey = 'l' then
+    begin
+      if not ParseNum(LVal, 'l', LDbl) then Exit;
+      APreset.L := LDbl;
+    end
+    else if LKey = 'ku' then
+    begin
+      if not ParseNum(LVal, 'ku', LDbl) then Exit;
+      APreset.Ku := LDbl;
+    end
+    else if LKey = 'pu' then
+    begin
+      if not ParseNum(LVal, 'pu', LDbl) then Exit;
+      APreset.Pu := LDbl;
+    end
+    else if LKey = 'kp' then
+    begin
+      if not ParseNum(LVal, 'kp', LDbl) then Exit;
+      APreset.Gains.Kp := LDbl;
+    end
+    else if LKey = 'ki' then
+    begin
+      if not ParseNum(LVal, 'ki', LDbl) then Exit;
+      APreset.Gains.Ki := LDbl;
+    end
+    else if LKey = 'kd' then
+    begin
+      if not ParseNum(LVal, 'kd', LDbl) then Exit;
+      APreset.Gains.Kd := LDbl;
+    end;
+  end;
+
+  if LCount = 0 then
+  begin
+    AError := 'Preset file contains no key=value entries.';
+    Exit;
+  end;
+  if (APreset.Settings.Dt <= 0.0) or (APreset.Settings.Dt > 0.05) then
+  begin
+    AError := 'dt must lie in (0, 0.05] s.';
+    Exit;
+  end;
+  if APreset.Settings.TEnd <= 10.0 * APreset.Settings.Dt then
+  begin
+    AError := 'tend must be greater than 10 * dt.';
+    Exit;
+  end;
+  if (APreset.Settings.DeadTime < 0.0) or
+     (APreset.Settings.DeadTime >= 0.5 * APreset.Settings.TEnd) then
+  begin
+    AError := 'theta must lie in [0, 0.5 * tend).';
+    Exit;
+  end;
+  if APreset.Settings.StepAmp = 0.0 then
+  begin
+    AError := 'step_amp must not be 0.';
+    Exit;
+  end;
+  if APreset.Settings.Setpoint = 0.0 then
+  begin
+    AError := 'setpoint must not be 0.';
+    Exit;
+  end;
+  if (APreset.R < 0.0) or (APreset.L < 0.0) or (APreset.Ku < 0.0) or (APreset.Pu < 0.0) then
+  begin
+    AError := 'R, L, Ku, and Pu must not be negative.';
+    Exit;
+  end;
+  if (APreset.Gains.Kp < 0.0) or (APreset.Gains.Ki < 0.0) or (APreset.Gains.Kd < 0.0) then
+  begin
+    AError := 'Kp, Ki, and Kd must not be negative.';
+    Exit;
+  end;
+  Result := True;
 end;
 
 end.
