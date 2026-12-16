@@ -896,6 +896,10 @@ const
   C_LEC_CN: array[0..5] of Double = (0.10, 0.20, 0.25, 0.40, 0.50, 1.00);
   C_LEN5_FTCS: array[0..4] of Double = (0.25, 0.50, 1.00, 1.25, 2.50);
   C_LEN5_CN: array[0..5] of Double = (0.20, 0.25, 0.50, 1.00, 1.25, 2.50);
+  C_LEN10_FTCS: array[0..3] of Double = (0.40, 0.50, 1.00, 2.00);
+  C_LEN10_CN: array[0..4] of Double = (0.20, 0.40, 0.50, 1.00, 2.00);
+  C_LEN20_FTCS: array[0..4] of Double = (0.40, 0.50, 1.00, 2.00, 4.00);
+  C_LEN20_CN: array[0..5] of Double = (0.20, 0.40, 0.50, 1.00, 2.00, 4.00);
   C_LEN50_FTCS: array[0..4] of Double = (1.00, 2.00, 2.50, 5.00, 10.00);
   C_LEN50_CN: array[0..5] of Double = (0.50, 1.00, 2.00, 2.50, 5.00, 10.00);
   C_SQ_FTCS: array[0..3] of Double = (1.00, 1.50, 2.00, 3.00);
@@ -941,6 +945,20 @@ begin
       for I := 0 to High(C_LEN5_CN) do AddVal(C_LEN5_CN[I])
     else
       for I := 0 to High(C_LEN5_FTCS) do AddVal(C_LEN5_FTCS[I]);
+  end
+  else if Abs(LengthMm - 10.0) < 0.1 then
+  begin
+    if Scheme = csCrankNicolson then
+      for I := 0 to High(C_LEN10_CN) do AddVal(C_LEN10_CN[I])
+    else
+      for I := 0 to High(C_LEN10_FTCS) do AddVal(C_LEN10_FTCS[I]);
+  end
+  else if Abs(LengthMm - 20.0) < 0.2 then
+  begin
+    if Scheme = csCrankNicolson then
+      for I := 0 to High(C_LEN20_CN) do AddVal(C_LEN20_CN[I])
+    else
+      for I := 0 to High(C_LEN20_FTCS) do AddVal(C_LEN20_FTCS[I]);
   end
   else if Abs(LengthMm - 50.0) < 0.5 then
   begin

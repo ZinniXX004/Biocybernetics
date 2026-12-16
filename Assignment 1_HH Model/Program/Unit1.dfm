@@ -277,9 +277,11 @@ object Form1: TForm1
     Top = 38
     Width = 1280
     Height = 663
-    ActivePage = tsAPG
+    ActivePage = tsAPP
     Align = alClient
     TabOrder = 1
+    ExplicitWidth = 1278
+    ExplicitHeight = 655
     object tsAPG: TTabSheet
       Caption = '1. APG (RK4)'
       object splAPG: TSplitter
@@ -863,8 +865,8 @@ object Form1: TForm1
             'Trajectories of m, h and n against Vm from the last APG run (tab' +
             ' 1), one dot per time step: dense dots = slow motion, sparse dot' +
             's = fast upstroke. Grey = steady state x_inf(Vm); the loop is th' +
-            'e lag of each gate behind x_inf, set by tau_x(Vm) (bottom right)' +
-            '. Press F5 here to update.'
+            'e dynamic shift of each gate behind x_inf, set by tau_x(Vm).' +
+            ' Press F5 here to update.'
           WordWrap = True
           ExplicitWidth = 1060
         end
@@ -1689,7 +1691,7 @@ object Form1: TForm1
       end
     end
     object tsISI: TTabSheet
-      Caption = '4. C-F Converter (Jin vs ISI)'
+      Caption = '4. C-F Converter (Jin vs ISI && Freq)'
       object splISI: TSplitter
         Left = 330
         Top = 0
@@ -1856,7 +1858,7 @@ object Form1: TForm1
         ControlCollection = <
           item
             Column = 0
-            Control = chtISI
+            Control = gpISITop
             Row = 0
           end
           item
@@ -1872,91 +1874,175 @@ object Form1: TForm1
             Value = 50.000000000000000000
           end>
         TabOrder = 1
-        object chtISI: TChart
+        object gpISITop: TGridPanel
           Left = 0
           Top = 0
           Width = 937
           Height = 316
-          Cursor = crCross
-          BackWall.Brush.Style = bsClear
-          Legend.Alignment = laBottom
-          Legend.CheckBoxes = True
-          Legend.Font.Color = 3355443
-          Legend.Font.Height = -12
-          Legend.Font.Name = 'Segoe UI'
-          Legend.Frame.Visible = False
-          Legend.LegendStyle = lsSeries
-          Title.Font.Color = 3355443
-          Title.Font.Name = 'Segoe UI'
-          Title.Font.Style = [fsBold]
-          Title.Text.Strings = (
-            'Inter-pulse interval programmed by the Jin level')
-          OnScroll = ChartZoomed
-          OnUndoZoom = ChartUnzoomed
-          OnZoom = ChartZoomed
-          BottomAxis.Grid.Color = 15132390
-          BottomAxis.LabelsFormat.Font.Color = 5592405
-          BottomAxis.LabelsFormat.Font.Height = -11
-          BottomAxis.LabelsFormat.Font.Name = 'Segoe UI'
-          BottomAxis.Title.Caption = '|Jin| (uA/cm2)'
-          BottomAxis.Title.Font.Color = 3355443
-          BottomAxis.Title.Font.Height = -12
-          BottomAxis.Title.Font.Name = 'Segoe UI'
-          LeftAxis.Grid.Color = 15132390
-          LeftAxis.LabelsFormat.Font.Color = 5592405
-          LeftAxis.LabelsFormat.Font.Height = -11
-          LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
-          LeftAxis.Title.Caption = 'Inter-pulse interval (ms)'
-          LeftAxis.Title.Font.Color = 3355443
-          LeftAxis.Title.Font.Height = -12
-          LeftAxis.Title.Font.Name = 'Segoe UI'
-          RightAxis.Grid.Visible = False
-          RightAxis.LabelsFormat.Font.Color = 24277
-          RightAxis.LabelsFormat.Font.Height = -11
-          RightAxis.LabelsFormat.Font.Name = 'Segoe UI'
-          RightAxis.Title.Caption = 'Firing frequency (Hz)'
-          RightAxis.Title.Font.Color = 24277
-          RightAxis.Title.Font.Height = -12
-          RightAxis.Title.Font.Name = 'Segoe UI'
-          View3D = False
           Align = alClient
           BevelOuter = bvNone
-          Color = clWhite
+          ColumnCollection = <
+            item
+              Value = 50.000000000000000000
+            end
+            item
+              Value = 50.000000000000000000
+            end>
+          ControlCollection = <
+            item
+              Column = 0
+              Control = chtISI
+              Row = 0
+            end
+            item
+              Column = 1
+              Control = chtISIFreq
+              Row = 0
+            end>
+          RowCollection = <
+            item
+              Value = 100.000000000000000000
+            end>
           TabOrder = 0
-          OnDblClick = ChartDblClick
-          OnMouseMove = ChartMouseMove
-          DefaultCanvas = 'TGDIPlusCanvas'
-          ColorPaletteIndex = 13
-          object serISI: TLineSeries
-            SeriesColor = 11694592
-            Title = 'Steady inter-pulse interval'
-            Brush.BackColor = clDefault
-            LinePen.Width = 2
-            Pointer.HorizSize = 3
-            Pointer.InflateMargins = True
-            Pointer.Style = psCircle
-            Pointer.VertSize = 3
-            Pointer.Visible = True
-            XValues.Name = 'X'
-            XValues.Order = loAscending
-            YValues.Name = 'Y'
-            YValues.Order = loNone
+          object chtISI: TChart
+            Left = 0
+            Top = 0
+            Width = 468
+            Height = 316
+            Cursor = crCross
+            BackWall.Brush.Style = bsClear
+            Legend.Alignment = laBottom
+            Legend.CheckBoxes = True
+            Legend.Font.Color = 3355443
+            Legend.Font.Height = -12
+            Legend.Font.Name = 'Segoe UI'
+            Legend.Frame.Visible = False
+            Legend.LegendStyle = lsSeries
+            Title.Font.Color = 3355443
+            Title.Font.Name = 'Segoe UI'
+            Title.Font.Style = [fsBold]
+            Title.Text.Strings = (
+              'Inter-pulse interval ISI vs |Jin|')
+            OnScroll = ChartZoomed
+            OnUndoZoom = ChartUnzoomed
+            OnZoom = ChartZoomed
+            BottomAxis.Grid.Color = 15132390
+            BottomAxis.LabelsFormat.Font.Color = 5592405
+            BottomAxis.LabelsFormat.Font.Height = -11
+            BottomAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            BottomAxis.Title.Caption = '|Jin| (uA/cm2)'
+            BottomAxis.Title.Font.Color = 3355443
+            BottomAxis.Title.Font.Height = -12
+            BottomAxis.Title.Font.Name = 'Segoe UI'
+            LeftAxis.Grid.Color = 15132390
+            LeftAxis.LabelsFormat.Font.Color = 5592405
+            LeftAxis.LabelsFormat.Font.Height = -11
+            LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            LeftAxis.Title.Caption = 'Inter-pulse interval ISI (ms)'
+            LeftAxis.Title.Font.Color = 3355443
+            LeftAxis.Title.Font.Height = -12
+            LeftAxis.Title.Font.Name = 'Segoe UI'
+            RightAxis.Grid.Color = 15132390
+            RightAxis.LabelsFormat.Font.Color = 5592405
+            RightAxis.LabelsFormat.Font.Height = -11
+            RightAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            RightAxis.Title.Font.Color = 3355443
+            RightAxis.Title.Font.Height = -12
+            RightAxis.Title.Font.Name = 'Segoe UI'
+            View3D = False
+            Align = alClient
+            BevelOuter = bvNone
+            Color = clWhite
+            TabOrder = 0
+            OnDblClick = ChartDblClick
+            OnMouseMove = ChartMouseMove
+            DefaultCanvas = 'TGDIPlusCanvas'
+            ColorPaletteIndex = 13
+            object serISI: TLineSeries
+              SeriesColor = 11694592
+              Title = 'Steady inter-pulse interval ISI'
+              Brush.BackColor = clDefault
+              LinePen.Width = 2
+              Pointer.HorizSize = 3
+              Pointer.InflateMargins = True
+              Pointer.Style = psCircle
+              Pointer.VertSize = 3
+              Pointer.Visible = True
+              XValues.Name = 'X'
+              XValues.Order = loAscending
+              YValues.Name = 'Y'
+              YValues.Order = loNone
+            end
           end
-          object serFreq: TLineSeries
-            SeriesColor = 24277
-            Title = 'Firing frequency (right axis)'
-            VertAxis = aRightAxis
-            Brush.BackColor = clDefault
-            LinePen.Width = 2
-            Pointer.HorizSize = 3
-            Pointer.InflateMargins = True
-            Pointer.Style = psCircle
-            Pointer.VertSize = 3
-            Pointer.Visible = True
-            XValues.Name = 'X'
-            XValues.Order = loAscending
-            YValues.Name = 'Y'
-            YValues.Order = loNone
+          object chtISIFreq: TChart
+            Left = 468
+            Top = 0
+            Width = 469
+            Height = 316
+            Cursor = crCross
+            BackWall.Brush.Style = bsClear
+            Legend.Alignment = laBottom
+            Legend.CheckBoxes = True
+            Legend.Font.Color = 3355443
+            Legend.Font.Height = -12
+            Legend.Font.Name = 'Segoe UI'
+            Legend.Frame.Visible = False
+            Legend.LegendStyle = lsSeries
+            Title.Font.Color = 3355443
+            Title.Font.Name = 'Segoe UI'
+            Title.Font.Style = [fsBold]
+            Title.Text.Strings = (
+              'Firing frequency f = 1000 / ISI vs |Jin|')
+            OnScroll = ChartZoomed
+            OnUndoZoom = ChartUnzoomed
+            OnZoom = ChartZoomed
+            BottomAxis.Grid.Color = 15132390
+            BottomAxis.LabelsFormat.Font.Color = 5592405
+            BottomAxis.LabelsFormat.Font.Height = -11
+            BottomAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            BottomAxis.Title.Caption = '|Jin| (uA/cm2)'
+            BottomAxis.Title.Font.Color = 3355443
+            BottomAxis.Title.Font.Height = -12
+            BottomAxis.Title.Font.Name = 'Segoe UI'
+            LeftAxis.Grid.Color = 15132390
+            LeftAxis.LabelsFormat.Font.Color = 5592405
+            LeftAxis.LabelsFormat.Font.Height = -11
+            LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            LeftAxis.Title.Caption = 'Firing frequency f (Hz)'
+            LeftAxis.Title.Font.Color = 3355443
+            LeftAxis.Title.Font.Height = -12
+            LeftAxis.Title.Font.Name = 'Segoe UI'
+            RightAxis.Grid.Color = 15132390
+            RightAxis.LabelsFormat.Font.Color = 5592405
+            RightAxis.LabelsFormat.Font.Height = -11
+            RightAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            RightAxis.Title.Font.Color = 3355443
+            RightAxis.Title.Font.Height = -12
+            RightAxis.Title.Font.Name = 'Segoe UI'
+            View3D = False
+            Align = alClient
+            BevelOuter = bvNone
+            Color = clWhite
+            TabOrder = 1
+            OnDblClick = ChartDblClick
+            OnMouseMove = ChartMouseMove
+            DefaultCanvas = 'TGDIPlusCanvas'
+            ColorPaletteIndex = 13
+            object serFreq: TLineSeries
+              SeriesColor = 24277
+              Title = 'Firing frequency f = 1000 / ISI'
+              Brush.BackColor = clDefault
+              LinePen.Width = 2
+              Pointer.HorizSize = 3
+              Pointer.InflateMargins = True
+              Pointer.Style = psCircle
+              Pointer.VertSize = 3
+              Pointer.Visible = True
+              XValues.Name = 'X'
+              XValues.Order = loAscending
+              YValues.Name = 'Y'
+              YValues.Order = loNone
+            end
           end
         end
         object chtISITraces: TChart
@@ -2178,7 +2264,7 @@ object Form1: TForm1
             Width = 310
             Height = 18
             Hint = 'Run exact-divisor dx comparison curves automatically on Tab 6'
-            Caption = 'Auto-compare dx sweep (Tab 6)'
+            Caption = 'Auto-compare dx sweep (Tab 7)'
             Checked = True
             State = cbChecked
             TabOrder = 0
@@ -2444,10 +2530,10 @@ object Form1: TForm1
             end>
           RowCollection = <
             item
-              Value = 55.000000000000000000
+              Value = 44.000000000000000000
             end
             item
-              Value = 45.000000000000000000
+              Value = 56.000000000000000000
             end>
           TabOrder = 1
           object chtAPPTime: TChart
@@ -2781,18 +2867,18 @@ object Form1: TForm1
               BevelOuter = bvNone
               TabOrder = 0
               object lblYaw: TLabel
-                Left = 318
+                Left = 314
                 Top = 14
-                Width = 36
+                Width = 62
                 Height = 15
-                Caption = 'Yaw 35'
+                Caption = 'Azimuth 30'
               end
               object lblPitch: TLabel
-                Left = 540
+                Left = 538
                 Top = 14
-                Width = 42
+                Width = 68
                 Height = 15
-                Caption = 'Pitch 25'
+                Caption = 'Elevation 45'
               end
               object rgAPPView: TRadioGroup
                 Left = 6
@@ -2801,7 +2887,7 @@ object Form1: TForm1
                 Height = 38
                 Caption = ' View '
                 Columns = 3
-                ItemIndex = 1
+                ItemIndex = 2
                 Items.Strings = (
                   'Heat map'
                   '3D waterfall'
@@ -2810,28 +2896,28 @@ object Form1: TForm1
                 OnClick = rgAPPViewClick
               end
               object tbYaw: TTrackBar
-                Left = 368
+                Left = 382
                 Top = 8
-                Width = 160
+                Width = 148
                 Height = 28
-                Hint = 'Rotate the 3D view about the Vm axis'
+                Hint = 'Rotate the 3D view about the Vm axis (Azimuth)'
                 Max = 90
                 Min = -90
                 Frequency = 15
-                Position = 35
+                Position = 30
                 TabOrder = 1
                 TickStyle = tsNone
                 OnChange = tbViewChange
               end
               object tbPitch: TTrackBar
-                Left = 594
+                Left = 612
                 Top = 8
-                Width = 160
+                Width = 148
                 Height = 28
-                Hint = 'Tilt the 3D view (elevation of the viewer)'
+                Hint = 'Tilt the 3D view (Elevation of the viewer)'
                 Max = 80
                 Frequency = 10
-                Position = 25
+                Position = 45
                 TabOrder = 2
                 TickStyle = tsNone
                 OnChange = tbViewChange
@@ -2841,8 +2927,569 @@ object Form1: TForm1
         end
       end
     end
+    object tsAPPNodes: TTabSheet
+      Caption = '6. APP Nodes (6x dx)'
+      object pnlNodesTop: TPanel
+        Left = 0
+        Top = 0
+        Width = 1272
+        Height = 40
+        Align = alTop
+        BevelOuter = bvNone
+        TabOrder = 0
+        object lblNodesMode: TLabel
+          Left = 166
+          Top = 12
+          Width = 98
+          Height = 15
+          Caption = '6-node selection:'
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = 3355443
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object lblNodesInfo: TLabel
+          Left = 598
+          Top = 12
+          Width = 420
+          Height = 15
+          Caption = 
+            '6 stacked Vm(t) node plots + full-axon 3D red mesh (HH-Sim layout' +
+            ').'
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = 5592405
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentFont = False
+        end
+        object btnRunNodes: TPanel
+          Left = 6
+          Top = 6
+          Width = 148
+          Height = 28
+          Cursor = crHandPoint
+          Hint = 'Run the active APP simulation and update all 6 node plots (F5)'
+          BevelOuter = bvNone
+          Caption = 'Run APP simulation'
+          Color = 11694592
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWhite
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = [fsBold]
+          ParentBackground = False
+          ParentFont = False
+          TabOrder = 0
+          OnClick = btnRunAPPClick
+        end
+        object cmbNodesMode: TComboBox
+          Left = 274
+          Top = 8
+          Width = 310
+          Height = 23
+          Hint = 'Choose 6 evenly spaced nodes along 0..L or consecutive 0..5*dx'
+          Style = csDropDownList
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = 3355443
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ItemIndex = 0
+          ParentFont = False
+          TabOrder = 1
+          Text = 'Full axon: 6 evenly spaced nodes (0 .. L)'
+          OnChange = cmbNodesModeChange
+          Items.Strings = (
+            'Full axon: 6 evenly spaced nodes (0 .. L)'
+            'Consecutive 6 nodes: 0, dx, 2dx, 3dx, 4dx, 5dx')
+        end
+      end
+      object gpNodesMain: TGridPanel
+        Left = 0
+        Top = 40
+        Width = 1272
+        Height = 593
+        Align = alClient
+        BevelOuter = bvNone
+        ColumnCollection = <
+          item
+            Value = 52.000000000000000000
+          end
+          item
+            Value = 48.000000000000000000
+          end>
+        ControlCollection = <
+          item
+            Column = 0
+            Control = gpAPPNodes
+            Row = 0
+          end
+          item
+            Column = 1
+            Control = pnlNodes3D
+            Row = 0
+          end>
+        RowCollection = <
+          item
+            Value = 100.000000000000000000
+          end>
+        TabOrder = 1
+        object gpAPPNodes: TGridPanel
+          Left = 0
+          Top = 0
+          Width = 661
+          Height = 593
+          Align = alClient
+          BevelOuter = bvNone
+          ColumnCollection = <
+            item
+              Value = 100.000000000000000000
+            end>
+          ControlCollection = <
+            item
+              Column = 0
+              Control = chtNode1
+              Row = 0
+            end
+            item
+              Column = 0
+              Control = chtNode2
+              Row = 1
+            end
+            item
+              Column = 0
+              Control = chtNode3
+              Row = 2
+            end
+            item
+              Column = 0
+              Control = chtNode4
+              Row = 3
+            end
+            item
+              Column = 0
+              Control = chtNode5
+              Row = 4
+            end
+            item
+              Column = 0
+              Control = chtNode6
+              Row = 5
+            end>
+          RowCollection = <
+            item
+              Value = 16.000000000000000000
+            end
+            item
+              Value = 16.000000000000000000
+            end
+            item
+              Value = 16.000000000000000000
+            end
+            item
+              Value = 16.000000000000000000
+            end
+            item
+              Value = 16.000000000000000000
+            end
+            item
+              Value = 20.000000000000000000
+            end>
+          TabOrder = 0
+          object chtNode1: TChart
+            Left = 0
+            Top = 0
+            Width = 661
+            Height = 95
+            Cursor = crCross
+            BackWall.Brush.Style = bsClear
+            Legend.CheckBoxes = False
+            Legend.Font.Color = 3355443
+            Legend.Font.Height = -11
+            Legend.Font.Name = 'Segoe UI'
+            Legend.Frame.Visible = True
+            Legend.LegendStyle = lsSeries
+            Title.Font.Color = 3355443
+            Title.Font.Name = 'Segoe UI'
+            Title.Font.Style = [fsBold]
+            OnScroll = ChartZoomed
+            OnUndoZoom = ChartUnzoomed
+            OnZoom = ChartZoomed
+            BottomAxis.Grid.Color = 15132390
+            BottomAxis.LabelsFormat.Font.Color = 5592405
+            BottomAxis.LabelsFormat.Font.Height = -10
+            BottomAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            BottomAxis.Title.Font.Color = 3355443
+            BottomAxis.Title.Font.Height = -11
+            BottomAxis.Title.Font.Name = 'Segoe UI'
+            LeftAxis.Grid.Color = 15132390
+            LeftAxis.LabelsFormat.Font.Color = 5592405
+            LeftAxis.LabelsFormat.Font.Height = -10
+            LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            LeftAxis.Title.Caption = 'vm (mV)'
+            LeftAxis.Title.Font.Color = 3355443
+            LeftAxis.Title.Font.Height = -11
+            LeftAxis.Title.Font.Name = 'Segoe UI'
+            RightAxis.Grid.Color = 15132390
+            RightAxis.LabelsFormat.Font.Color = 5592405
+            RightAxis.LabelsFormat.Font.Height = -10
+            RightAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            RightAxis.Title.Font.Color = 3355443
+            RightAxis.Title.Font.Height = -11
+            RightAxis.Title.Font.Name = 'Segoe UI'
+            View3D = False
+            Align = alClient
+            BevelOuter = bvNone
+            Color = clWhite
+            TabOrder = 0
+            OnDblClick = ChartDblClick
+            OnMouseMove = ChartMouseMove
+            DefaultCanvas = 'TGDIPlusCanvas'
+            ColorPaletteIndex = 13
+            object serNode1: TFastLineSeries
+              SeriesColor = 1973976
+              Title = '0.00 mm'
+              LinePen.Color = 1973976
+              LinePen.Width = 2
+              XValues.Name = 'X'
+              XValues.Order = loAscending
+              YValues.Name = 'Y'
+              YValues.Order = loNone
+            end
+          end
+          object chtNode2: TChart
+            Left = 0
+            Top = 95
+            Width = 661
+            Height = 95
+            Cursor = crCross
+            BackWall.Brush.Style = bsClear
+            Legend.CheckBoxes = False
+            Legend.Font.Color = 3355443
+            Legend.Font.Height = -11
+            Legend.Font.Name = 'Segoe UI'
+            Legend.Frame.Visible = True
+            Legend.LegendStyle = lsSeries
+            Title.Font.Color = 3355443
+            Title.Font.Name = 'Segoe UI'
+            Title.Font.Style = [fsBold]
+            OnScroll = ChartZoomed
+            OnUndoZoom = ChartUnzoomed
+            OnZoom = ChartZoomed
+            BottomAxis.Grid.Color = 15132390
+            BottomAxis.LabelsFormat.Font.Color = 5592405
+            BottomAxis.LabelsFormat.Font.Height = -10
+            BottomAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            BottomAxis.Title.Font.Color = 3355443
+            BottomAxis.Title.Font.Height = -11
+            BottomAxis.Title.Font.Name = 'Segoe UI'
+            LeftAxis.Grid.Color = 15132390
+            LeftAxis.LabelsFormat.Font.Color = 5592405
+            LeftAxis.LabelsFormat.Font.Height = -10
+            LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            LeftAxis.Title.Caption = 'vm (mV)'
+            LeftAxis.Title.Font.Color = 3355443
+            LeftAxis.Title.Font.Height = -11
+            LeftAxis.Title.Font.Name = 'Segoe UI'
+            RightAxis.Grid.Color = 15132390
+            RightAxis.LabelsFormat.Font.Color = 5592405
+            RightAxis.LabelsFormat.Font.Height = -10
+            RightAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            RightAxis.Title.Font.Color = 3355443
+            RightAxis.Title.Font.Height = -11
+            RightAxis.Title.Font.Name = 'Segoe UI'
+            View3D = False
+            Align = alClient
+            BevelOuter = bvNone
+            Color = clWhite
+            TabOrder = 1
+            OnDblClick = ChartDblClick
+            OnMouseMove = ChartMouseMove
+            DefaultCanvas = 'TGDIPlusCanvas'
+            ColorPaletteIndex = 13
+            object serNode2: TFastLineSeries
+              SeriesColor = 1973976
+              Title = '2.00 mm'
+              LinePen.Color = 1973976
+              LinePen.Width = 2
+              XValues.Name = 'X'
+              XValues.Order = loAscending
+              YValues.Name = 'Y'
+              YValues.Order = loNone
+            end
+          end
+          object chtNode3: TChart
+            Left = 0
+            Top = 190
+            Width = 661
+            Height = 95
+            Cursor = crCross
+            BackWall.Brush.Style = bsClear
+            Legend.CheckBoxes = False
+            Legend.Font.Color = 3355443
+            Legend.Font.Height = -11
+            Legend.Font.Name = 'Segoe UI'
+            Legend.Frame.Visible = True
+            Legend.LegendStyle = lsSeries
+            Title.Font.Color = 3355443
+            Title.Font.Name = 'Segoe UI'
+            Title.Font.Style = [fsBold]
+            OnScroll = ChartZoomed
+            OnUndoZoom = ChartUnzoomed
+            OnZoom = ChartZoomed
+            BottomAxis.Grid.Color = 15132390
+            BottomAxis.LabelsFormat.Font.Color = 5592405
+            BottomAxis.LabelsFormat.Font.Height = -10
+            BottomAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            BottomAxis.Title.Font.Color = 3355443
+            BottomAxis.Title.Font.Height = -11
+            BottomAxis.Title.Font.Name = 'Segoe UI'
+            LeftAxis.Grid.Color = 15132390
+            LeftAxis.LabelsFormat.Font.Color = 5592405
+            LeftAxis.LabelsFormat.Font.Height = -10
+            LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            LeftAxis.Title.Caption = 'vm (mV)'
+            LeftAxis.Title.Font.Color = 3355443
+            LeftAxis.Title.Font.Height = -11
+            LeftAxis.Title.Font.Name = 'Segoe UI'
+            RightAxis.Grid.Color = 15132390
+            RightAxis.LabelsFormat.Font.Color = 5592405
+            RightAxis.LabelsFormat.Font.Height = -10
+            RightAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            RightAxis.Title.Font.Color = 3355443
+            RightAxis.Title.Font.Height = -11
+            RightAxis.Title.Font.Name = 'Segoe UI'
+            View3D = False
+            Align = alClient
+            BevelOuter = bvNone
+            Color = clWhite
+            TabOrder = 2
+            OnDblClick = ChartDblClick
+            OnMouseMove = ChartMouseMove
+            DefaultCanvas = 'TGDIPlusCanvas'
+            ColorPaletteIndex = 13
+            object serNode3: TFastLineSeries
+              SeriesColor = 1973976
+              Title = '4.00 mm'
+              LinePen.Color = 1973976
+              LinePen.Width = 2
+              XValues.Name = 'X'
+              XValues.Order = loAscending
+              YValues.Name = 'Y'
+              YValues.Order = loNone
+            end
+          end
+          object chtNode4: TChart
+            Left = 0
+            Top = 285
+            Width = 661
+            Height = 95
+            Cursor = crCross
+            BackWall.Brush.Style = bsClear
+            Legend.CheckBoxes = False
+            Legend.Font.Color = 3355443
+            Legend.Font.Height = -11
+            Legend.Font.Name = 'Segoe UI'
+            Legend.Frame.Visible = True
+            Legend.LegendStyle = lsSeries
+            Title.Font.Color = 3355443
+            Title.Font.Name = 'Segoe UI'
+            Title.Font.Style = [fsBold]
+            OnScroll = ChartZoomed
+            OnUndoZoom = ChartUnzoomed
+            OnZoom = ChartZoomed
+            BottomAxis.Grid.Color = 15132390
+            BottomAxis.LabelsFormat.Font.Color = 5592405
+            BottomAxis.LabelsFormat.Font.Height = -10
+            BottomAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            BottomAxis.Title.Font.Color = 3355443
+            BottomAxis.Title.Font.Height = -11
+            BottomAxis.Title.Font.Name = 'Segoe UI'
+            LeftAxis.Grid.Color = 15132390
+            LeftAxis.LabelsFormat.Font.Color = 5592405
+            LeftAxis.LabelsFormat.Font.Height = -10
+            LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            LeftAxis.Title.Caption = 'vm (mV)'
+            LeftAxis.Title.Font.Color = 3355443
+            LeftAxis.Title.Font.Height = -11
+            LeftAxis.Title.Font.Name = 'Segoe UI'
+            RightAxis.Grid.Color = 15132390
+            RightAxis.LabelsFormat.Font.Color = 5592405
+            RightAxis.LabelsFormat.Font.Height = -10
+            RightAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            RightAxis.Title.Font.Color = 3355443
+            RightAxis.Title.Font.Height = -11
+            RightAxis.Title.Font.Name = 'Segoe UI'
+            View3D = False
+            Align = alClient
+            BevelOuter = bvNone
+            Color = clWhite
+            TabOrder = 3
+            OnDblClick = ChartDblClick
+            OnMouseMove = ChartMouseMove
+            DefaultCanvas = 'TGDIPlusCanvas'
+            ColorPaletteIndex = 13
+            object serNode4: TFastLineSeries
+              SeriesColor = 1973976
+              Title = '6.00 mm'
+              LinePen.Color = 1973976
+              LinePen.Width = 2
+              XValues.Name = 'X'
+              XValues.Order = loAscending
+              YValues.Name = 'Y'
+              YValues.Order = loNone
+            end
+          end
+          object chtNode5: TChart
+            Left = 0
+            Top = 380
+            Width = 661
+            Height = 95
+            Cursor = crCross
+            BackWall.Brush.Style = bsClear
+            Legend.CheckBoxes = False
+            Legend.Font.Color = 3355443
+            Legend.Font.Height = -11
+            Legend.Font.Name = 'Segoe UI'
+            Legend.Frame.Visible = True
+            Legend.LegendStyle = lsSeries
+            Title.Font.Color = 3355443
+            Title.Font.Name = 'Segoe UI'
+            Title.Font.Style = [fsBold]
+            OnScroll = ChartZoomed
+            OnUndoZoom = ChartUnzoomed
+            OnZoom = ChartZoomed
+            BottomAxis.Grid.Color = 15132390
+            BottomAxis.LabelsFormat.Font.Color = 5592405
+            BottomAxis.LabelsFormat.Font.Height = -10
+            BottomAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            BottomAxis.Title.Font.Color = 3355443
+            BottomAxis.Title.Font.Height = -11
+            BottomAxis.Title.Font.Name = 'Segoe UI'
+            LeftAxis.Grid.Color = 15132390
+            LeftAxis.LabelsFormat.Font.Color = 5592405
+            LeftAxis.LabelsFormat.Font.Height = -10
+            LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            LeftAxis.Title.Caption = 'vm (mV)'
+            LeftAxis.Title.Font.Color = 3355443
+            LeftAxis.Title.Font.Height = -11
+            LeftAxis.Title.Font.Name = 'Segoe UI'
+            RightAxis.Grid.Color = 15132390
+            RightAxis.LabelsFormat.Font.Color = 5592405
+            RightAxis.LabelsFormat.Font.Height = -10
+            RightAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            RightAxis.Title.Font.Color = 3355443
+            RightAxis.Title.Font.Height = -11
+            RightAxis.Title.Font.Name = 'Segoe UI'
+            View3D = False
+            Align = alClient
+            BevelOuter = bvNone
+            Color = clWhite
+            TabOrder = 4
+            OnDblClick = ChartDblClick
+            OnMouseMove = ChartMouseMove
+            DefaultCanvas = 'TGDIPlusCanvas'
+            ColorPaletteIndex = 13
+            object serNode5: TFastLineSeries
+              SeriesColor = 1973976
+              Title = '8.00 mm'
+              LinePen.Color = 1973976
+              LinePen.Width = 2
+              XValues.Name = 'X'
+              XValues.Order = loAscending
+              YValues.Name = 'Y'
+              YValues.Order = loNone
+            end
+          end
+          object chtNode6: TChart
+            Left = 0
+            Top = 475
+            Width = 661
+            Height = 118
+            Cursor = crCross
+            BackWall.Brush.Style = bsClear
+            Legend.CheckBoxes = False
+            Legend.Font.Color = 3355443
+            Legend.Font.Height = -11
+            Legend.Font.Name = 'Segoe UI'
+            Legend.Frame.Visible = True
+            Legend.LegendStyle = lsSeries
+            Title.Font.Color = 3355443
+            Title.Font.Name = 'Segoe UI'
+            Title.Font.Style = [fsBold]
+            OnScroll = ChartZoomed
+            OnUndoZoom = ChartUnzoomed
+            OnZoom = ChartZoomed
+            BottomAxis.Grid.Color = 15132390
+            BottomAxis.LabelsFormat.Font.Color = 5592405
+            BottomAxis.LabelsFormat.Font.Height = -10
+            BottomAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            BottomAxis.Title.Caption = 'time (ms)'
+            BottomAxis.Title.Font.Color = 3355443
+            BottomAxis.Title.Font.Height = -11
+            BottomAxis.Title.Font.Name = 'Segoe UI'
+            LeftAxis.Grid.Color = 15132390
+            LeftAxis.LabelsFormat.Font.Color = 5592405
+            LeftAxis.LabelsFormat.Font.Height = -10
+            LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            LeftAxis.Title.Caption = 'vm (mV)'
+            LeftAxis.Title.Font.Color = 3355443
+            LeftAxis.Title.Font.Height = -11
+            LeftAxis.Title.Font.Name = 'Segoe UI'
+            RightAxis.Grid.Color = 15132390
+            RightAxis.LabelsFormat.Font.Color = 5592405
+            RightAxis.LabelsFormat.Font.Height = -10
+            RightAxis.LabelsFormat.Font.Name = 'Segoe UI'
+            RightAxis.Title.Font.Color = 3355443
+            RightAxis.Title.Font.Height = -11
+            RightAxis.Title.Font.Name = 'Segoe UI'
+            View3D = False
+            Align = alClient
+            BevelOuter = bvNone
+            Color = clWhite
+            TabOrder = 5
+            OnDblClick = ChartDblClick
+            OnMouseMove = ChartMouseMove
+            DefaultCanvas = 'TGDIPlusCanvas'
+            ColorPaletteIndex = 13
+            object serNode6: TFastLineSeries
+              SeriesColor = 1973976
+              Title = '10.00 mm'
+              LinePen.Color = 1973976
+              LinePen.Width = 2
+              XValues.Name = 'X'
+              XValues.Order = loAscending
+              YValues.Name = 'Y'
+              YValues.Order = loNone
+            end
+          end
+        end
+        object pnlNodes3D: TPanel
+          Left = 661
+          Top = 0
+          Width = 611
+          Height = 593
+          Align = alClient
+          BevelOuter = bvNone
+          Color = clWhite
+          ParentBackground = False
+          TabOrder = 1
+          object pbNodes3D: TPaintBox
+            Left = 0
+            Top = 0
+            Width = 611
+            Height = 593
+            Align = alClient
+            OnPaint = pbNodes3DPaint
+          end
+        end
+      end
+    end
     object tsAPPDelay: TTabSheet
-      Caption = '6. APP Propagation (dx)'
+      Caption = '7. APP Propagation (dx)'
       object pnlDelayTop: TPanel
         Left = 0
         Top = 0
@@ -2854,7 +3501,7 @@ object Form1: TForm1
         object lblDelayInfo: TLabel
           Left = 496
           Top = 12
-          Width = 564
+          Width = 492
           Height = 15
           Caption = 
             'Multi-dx propagation and velocity overlay (auto-updated by Tab 5' +
@@ -2869,7 +3516,7 @@ object Form1: TForm1
         object lblPassiveLen: TLabel
           Left = 6
           Top = 42
-          Width = 88
+          Width = 82
           Height = 15
           Caption = 'Passive sweep:'
           Font.Charset = DEFAULT_CHARSET
@@ -2880,9 +3527,9 @@ object Form1: TForm1
           ParentFont = False
         end
         object lblPropYMode: TLabel
-          Left = 406
+          Left = 434
           Top = 42
-          Width = 104
+          Width = 91
           Height = 15
           Caption = 'Top-right Y-axis:'
           Font.Charset = DEFAULT_CHARSET
@@ -2975,45 +3622,51 @@ object Form1: TForm1
         object cmbPassiveLen: TComboBox
           Left = 104
           Top = 38
-          Width = 286
+          Width = 316
           Height = 23
-          Hint = 'Select passive cable sweep mode (fixed 5 nodes or fixed length) and run'
+          Hint = 
+            'Select passive cable preset (synced with Tab 5 3D mesh) and run'
           Style = csDropDownList
           Font.Charset = DEFAULT_CHARSET
           Font.Color = 3355443
           Font.Height = -12
           Font.Name = 'Segoe UI'
           Font.Style = []
+          ItemIndex = 0
           ParentFont = False
           TabOrder = 4
+          Text = 'Fixed L = 10 mm (26 nodes, a=50 um, dx=0.40 mm)'
           OnChange = cmbPassiveLenChange
           Items.Strings = (
-            '5 nodes: dx=0.4..1.0 mm (a=50 um, L=2..5 mm)'
-            'Fixed L = 2 mm (Lecturer, a = 5 um)'
-            'Fixed L = 5 mm (Passive, a = 5 um)'
-            'Fixed L = 50 mm (Passive, a = 238 um)')
-          ItemIndex = 0
+            'Fixed L = 10 mm (26 nodes, a=50 um, dx=0.40 mm)'
+            'Fixed L = 20 mm (51 nodes, a=50 um, dx=0.40 mm)'
+            'Fixed L = 50 mm (51 nodes, a=238 um, dx=1.00 mm)'
+            'Fixed L = 2 mm (Lecturer, a=5 um, dx=0.40 mm)'
+            '5 nodes: dx=0.4..1.0 mm (a=50 um, L=2..5 mm)')
         end
         object cmbPropYMode: TComboBox
-          Left = 514
+          Left = 540
           Top = 38
           Width = 248
           Height = 23
-          Hint = 'Choose top-right chart Y-axis: cumulative dt(x), peak time t(x), or both'
+          Hint = 
+            'Choose top-right chart Y-axis: cumulative dt(x), peak time t(x),' +
+            ' or both'
           Style = csDropDownList
           Font.Charset = DEFAULT_CHARSET
           Font.Color = 3355443
           Font.Height = -12
           Font.Name = 'Segoe UI'
           Font.Style = []
+          ItemIndex = 2
           ParentFont = False
           TabOrder = 5
+          Text = 'Both t(x) and dt(x) [active dx]'
           OnChange = cmbPropYModeChange
           Items.Strings = (
             'Cumulative dt(x) from (0, 0)'
             'Absolute peak time t(x)'
             'Both t(x) and dt(x) [active dx]')
-          ItemIndex = 0
         end
       end
       object gpDelay: TGridPanel
@@ -3077,7 +3730,7 @@ object Form1: TForm1
           Title.Font.Name = 'Segoe UI'
           Title.Font.Style = [fsBold]
           Title.Text.Strings = (
-            'Propagation between nodes dt vs distance x (segment j-1 -> j)')
+            'Inter-node propagation dt vs distance x (segment j-1 -> j)')
           OnScroll = ChartZoomed
           OnUndoZoom = ChartUnzoomed
           OnZoom = ChartZoomed
@@ -3093,7 +3746,7 @@ object Form1: TForm1
           LeftAxis.LabelsFormat.Font.Color = 5592405
           LeftAxis.LabelsFormat.Font.Height = -11
           LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
-          LeftAxis.Title.Caption = 'Inter-node propagation dt (ms)'
+          LeftAxis.Title.Caption = 'Inter-node propagation dt = t_j - t_(j-1) (ms)'
           LeftAxis.Title.Font.Color = 3355443
           LeftAxis.Title.Font.Height = -12
           LeftAxis.Title.Font.Name = 'Segoe UI'
@@ -3231,7 +3884,7 @@ object Form1: TForm1
           Title.Font.Name = 'Segoe UI'
           Title.Font.Style = [fsBold]
           Title.Text.Strings = (
-            'Cumulative propagation dt vs position x')
+            'Peak time t(x) and cumulative propagation dt(x) vs position x')
           OnScroll = ChartZoomed
           OnUndoZoom = ChartUnzoomed
           OnZoom = ChartZoomed
@@ -3247,7 +3900,7 @@ object Form1: TForm1
           LeftAxis.LabelsFormat.Font.Color = 5592405
           LeftAxis.LabelsFormat.Font.Height = -11
           LeftAxis.LabelsFormat.Font.Name = 'Segoe UI'
-          LeftAxis.Title.Caption = 'Cumulative propagation dt (ms)'
+          LeftAxis.Title.Caption = 'Time t(x) and dt = t - t0 (ms)'
           LeftAxis.Title.Font.Color = 3355443
           LeftAxis.Title.Font.Height = -12
           LeftAxis.Title.Font.Name = 'Segoe UI'
@@ -3538,7 +4191,7 @@ object Form1: TForm1
           object lblDelaySummary: TLabel
             Left = 8
             Top = 6
-            Width = 620
+            Width = 425
             Height = 17
             Align = alTop
             Caption = 
@@ -3550,7 +4203,6 @@ object Form1: TForm1
             Font.Name = 'Segoe UI'
             Font.Style = [fsBold]
             ParentFont = False
-            ExplicitWidth = 478
           end
           object memDelaySummary: TMemo
             Left = 8
@@ -3573,7 +4225,7 @@ object Form1: TForm1
       end
     end
     object tsModel: TTabSheet
-      Caption = '7. Model and Equations'
+      Caption = '8. Model and Equations'
       object pnlModelLeft: TPanel
         Left = 0
         Top = 0
@@ -3650,7 +4302,7 @@ object Form1: TForm1
           object lblSheets: TLabel
             Left = 0
             Top = 8
-            Width = 388
+            Width = 291
             Height = 15
             Align = alTop
             Caption = 'Mathematical sheets (each opens in its own window)'
@@ -3660,7 +4312,6 @@ object Form1: TForm1
             Font.Name = 'Segoe UI'
             Font.Style = [fsBold]
             ParentFont = False
-            ExplicitWidth = 291
           end
           object lblSheetsNote: TLabel
             Left = 0

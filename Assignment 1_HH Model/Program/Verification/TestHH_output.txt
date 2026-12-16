@@ -80,3 +80,14 @@ r2d passive50 probe x=20.0 Vpeak=-66.689 amp=3.311 tpeak=5.1604 dtcum=2.0245
 r2d passive50 probe x=30.0 Vpeak=-69.319 amp=0.681 tpeak=6.0928 dtcum=2.9570
 r2d passive50 probe x=40.0 Vpeak=-69.853 amp=0.147 tpeak=7.0437 dtcum=3.9079
 r2d passive50 probe x=50.0 Vpeak=-69.938 amp=0.062 tpeak=7.9385 dtcum=4.8027
+r2f sweep len10 ftcs: 0.40 0.50 1.00 2.00
+r2f sweep len10 cn: 0.20 0.40 0.50 1.00 2.00
+r2f sweep len20 ftcs: 0.40 0.50 1.00 2.00 4.00
+r2f sweep len20 cn: 0.20 0.40 0.50 1.00 2.00 4.00
+r2f passive10 summary: N=26 r=0.4414 lambda=3.230 peakVel=4.120 dtEnd=0.0112 dtTot=2.1994 sumDt=2.1994 ret=4.71
+r2f passive10 probe x=0.0 Vpeak=35.264 amp=105.264 tpeak=3.1358 dtcum=0.0000
+r2f passive10 probe x=2.0 Vpeak=-24.936 amp=45.064 tpeak=3.6205 dtcum=0.4846
+r2f passive10 probe x=4.0 Vpeak=-48.932 amp=21.068 tpeak=4.0615 dtcum=0.9257
+r2f passive10 probe x=6.0 Vpeak=-59.633 amp=10.367 tpeak=4.5323 dtcum=1.3965
+r2f passive10 probe x=8.0 Vpeak=-63.990 amp=6.010 tpeak=5.0738 dtcum=1.9379
+r2f passive10 probe x=10.0 Vpeak=-65.046 amp=4.954 tpeak=5.3353 dtcum=2.1994

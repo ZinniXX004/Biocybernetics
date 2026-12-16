@@ -264,5 +264,47 @@ check(
     f"monotonic={mono_ok}, max |dt_peak|={max_tp50_err:.5f} ms (tol 0.006)",
 )
 
+# Round 2f (ISS-128): passive 10 mm (26 nodes) & 20 mm (51 nodes) sweeps and 10 mm probes
+expected_r2f = {
+    "r2f sweep len10 ftcs:": "0.40 0.50 1.00 2.00",
+    "r2f sweep len10 cn:": "0.20 0.40 0.50 1.00 2.00",
+    "r2f sweep len20 ftcs:": "0.40 0.50 1.00 2.00 4.00",
+    "r2f sweep len20 cn:": "0.20 0.40 0.50 1.00 2.00 4.00",
+}
+for prefix, exp in expected_r2f.items():
+    hit = [l for l in lines if l.startswith(prefix)]
+    got = hit[0].split(":", 1)[1].strip() if hit else ""
+    check(f"APP passive dx sweep list ({prefix[:-1]})", got == exp, f"got {got!r}, exp {exp!r}")
+
+r2f_sum = [l for l in lines if l.startswith("r2f passive10 summary:")][0]
+dt_tot_10 = number(r"dtTot=([\d.]+)", r2f_sum)
+sum_dt_10 = number(r"sumDt=([\d.]+)", r2f_sum)
+ret_10 = number(r"ret=([\d.]+)", r2f_sum)
+check(
+    "APP passive 10 mm sum(dt_seg) == dt_tot & attenuation",
+    abs(sum_dt_10 - dt_tot_10) <= 0.0005 and 4.0 <= ret_10 <= 5.5,
+    f"sumDt={sum_dt_10:.4f}, dtTot={dt_tot_10:.4f}, ret={ret_10:.2f}%",
+)
+
+tp10_py = passive_wave1_tpeaks(drive, 1.0, dx_cm=0.04, a_um=50.0)
+probe10_idxs = [0, 5, 10, 15, 20, 25]
+probe10_lines = [l for l in lines if l.startswith("r2f passive10 probe ")]
+check("APP passive 10 mm probe count", len(probe10_lines) == 6, f"got {len(probe10_lines)}")
+prev_t10, prev_dt10, prev_vp10, max_tp10_err, mono10_ok = -1.0, -1.0, 1e9, 0.0, True
+for idx, pl in zip(probe10_idxs, probe10_lines):
+    vp = number(r"Vpeak=(-?[\d.]+)", pl)
+    amp = number(r"amp=(-?[\d.]+)", pl)
+    tp = number(r"tpeak=([\d.]+)", pl)
+    dt_c = number(r"dtcum=([\d.]+)", pl)
+    max_tp10_err = max(max_tp10_err, abs(tp - tp10_py[idx]))
+    if not (vp < prev_vp10 and amp > 0.05 and tp > prev_t10 and dt_c > prev_dt10 and abs((tp - tp10_py[0]) - dt_c) <= 0.006):
+        mono10_ok = False
+    prev_vp10, prev_t10, prev_dt10 = vp, tp, dt_c
+check(
+    "APP passive 10 mm probes monotonic & match Python FTCS",
+    mono10_ok and max_tp10_err <= 0.006,
+    f"monotonic={mono10_ok}, max |dt_peak|={max_tp10_err:.5f} ms (tol 0.006)",
+)
+
 print(f"\n{len(FAILURES)} failure(s)")
 sys.exit(len(FAILURES))

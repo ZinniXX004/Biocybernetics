@@ -39,7 +39,7 @@
 | **Course**   | Biocybernetics (EB234701), Class Q, Department of Biomedical Engineering, ITS |
 | **Student**  | Jeremia Christ Immanuel Manalu (5023231017)                                   |
 | **Lecturer** | Course lecturer                                                               |
-| **Program**  | `HHSimulator`, UI v4.8: seven tabs, six derivation windows, 15 source figures |
+| **Program**  | `HHSimulator`, UI v5.2: eight tabs, six derivation windows, 15 source figures |
 | **Model**    | Hodgkin and Huxley (1952), squid giant axon, original sign convention         |
 | **Status**   | Submitted on MyITS Classroom; the program and the report are maintained here  |
 
@@ -147,7 +147,7 @@ In the program $D$ carries a factor 1000 so that it is in cm²/ms. This is the c
 | $V_{Na}$, $V_{K}$, $V_{L}$                | -115, +12, -10.613 mV                                                    |
 | $C_m$                                     | 1 µF/cm² (= 0.001 mF/cm², the lecturer's value)                          |
 | Time step                                 | 0.01 ms (the "10 sec" on the slide means 10 µs, see ISS-001)             |
-| Temperature                               | 6.3 °C ($\phi = 1$) unless changed in tab 7                              |
+| Temperature                               | 6.3 °C ($\phi = 1$) unless changed in tab 8                              |
 | Squid cable                               | a = 238 µm, Ri = 35.4 Ω·cm, ro = 0, 60 mm, h = 1 mm                      |
 | Lecturer cable                            | a = 5 µm, 2 mm, h = 0.4 mm, k = 10 µs, 60 ms, passive gm = 0.6773 mS/cm² |
 
@@ -159,12 +159,12 @@ In the program $D$ carries a factor 1000 so that it is in cm²/ms. This is the c
 
 | Sheet                                      | Content                                                     | Opened from                   |
 | ------------------------------------------ | ----------------------------------------------------------- | ----------------------------- |
-| [1](Program/Resources/sheet1_membrane.png) | HH equivalent circuit and membrane equations                | Tab 7                         |
-| [2](Program/Resources/sheet2_gating.png)   | Gating kinetics and rate constants                          | Tab 7, tab 2 "Theory"         |
-| [3](Program/Resources/sheet3_rk4.png)      | RK4 integration of the HH equations (APG)                   | Tab 7, tab 1 "Theory"         |
-| [4](Program/Resources/sheet4_cable.png)    | Cable equation derivation                                   | Tab 7, tabs 5 and 6 "Cable equation" |
-| [5](Program/Resources/sheet5_fd.png)       | Central and forward differences, Crank-Nicolson (Problem 2) | Tab 7, tab 5 "FD derivation"  |
-| [6](Program/Resources/sheet6_analysis.png) | Spike, inter-pulse interval, refractory threshold, velocity | Tab 7, tabs 3 and 4 "Theory"  |
+| [1](Program/Resources/sheet1_membrane.png) | HH equivalent circuit and membrane equations                | Tab 8                         |
+| [2](Program/Resources/sheet2_gating.png)   | Gating kinetics and rate constants                          | Tab 8, tab 2 "Theory"         |
+| [3](Program/Resources/sheet3_rk4.png)      | RK4 integration of the HH equations (APG)                   | Tab 8, tab 1 "Theory"         |
+| [4](Program/Resources/sheet4_cable.png)    | Cable equation derivation                                   | Tab 8, tabs 5 and 7 "Cable equation" |
+| [5](Program/Resources/sheet5_fd.png)       | Central and forward differences, Crank-Nicolson (Problem 2) | Tab 8, tab 5 "FD derivation"  |
+| [6](Program/Resources/sheet6_analysis.png) | Spike, inter-pulse interval, refractory threshold, velocity | Tab 8, tabs 3 and 4 "Theory"  |
 
 ![Sheet 5, finite difference derivation of the cable equation](Program/Resources/sheet5_fd.png)
 
@@ -176,11 +176,11 @@ The LaTeX sources of the sheets are in [Program/Resources/tex](Program/Resources
 <summary><b>The fifteen reference figures</b> (from the problem material, with their sources)</summary>
 <br>
 
-The purple **Reference figures** button of the toolbar, the same button in tab 7 and F2 open a window with one page per figure. Each page shows the figure, the part of the program that uses it and its source. The pictures are stored as PNG in [`Program/FigureViewer.dfm`](Program/FigureViewer.dfm), so they are visible in the Form Designer. They are excerpts reproduced unchanged (cropped and scaled only) for study. The name in the window title of the three screenshots of the lecturer's simulator is masked, as everywhere in this repository (ISS-110).
+The purple **Reference figures** button of the toolbar, the same button in tab 8 and F2 open a window with one page per figure. Each page shows the figure, the part of the program that uses it and its source. The pictures are stored as PNG in [`Program/FigureViewer.dfm`](Program/FigureViewer.dfm), so they are visible in the Form Designer. They are excerpts reproduced unchanged (cropped and scaled only) for study. The name in the window title of the three screenshots of the lecturer's simulator is masked, as everywhere in this repository (ISS-110).
 
 | Figure | Content                                                     | Source                               | Opened by     |
 | ------ | ----------------------------------------------------------- | ------------------------------------ | ------------- |
-| R1     | HH-Sim 1 overview, the four properties, RK4, 10 µs          | Slides [2], HH Simulation, slide 2   | Tab 7, F2     |
+| R1     | HH-Sim 1 overview, the four properties, RK4, 10 µs          | Slides [2], HH Simulation, slide 2   | Tab 8, F2     |
 | R2     | Equivalent circuit of the membrane                          | Slides [2], HH Neuron Model, slide 3 |               |
 | R3     | Electrical circuit of the membrane, Fig. 1                  | Paper [1], p. 501                    |               |
 | R4     | APG circuit, equations and circled gating equations         | Slides [2], HH Simulation, slide 5   | Tab 1, F2     |
@@ -190,7 +190,7 @@ The purple **Reference figures** button of the toolbar, the same button in tab 7
 | R8     | Lecturer simulator, C-F result                              | Slides [2], HH Simulation, slide 8   |               |
 | R9     | Passive RC transmission line                                | Slides [2], HH Neuron Model, slide 5 |               |
 | R10    | Cable with an HH membrane per segment                       | Slides [2], HH Neuron Model, slide 7 |               |
-| R11    | APP, neuron, RC line and cable equation                     | Slides [2], HH Simulation, slide 9   | Tabs 5, 6, F2 |
+| R11    | APP, neuron, RC line and cable equation                     | Slides [2], HH Simulation, slide 9   | Tabs 5 to 7, F2 |
 | R12    | Integrating a PDE, heat-flow analogy                        | Slides [2], HH Neuron Model, slide 9 |               |
 | R13    | PDE solution, central and forward difference                | Slides [2], HH Simulation, slide 10  |               |
 | R14    | Lecturer simulator, APP result                              | Slides [2], HH Simulation, slide 11  |               |
@@ -285,9 +285,11 @@ Absolute refractory period up to about 4 ms, relative refractory period up to ab
 | Multi-dx sweep, passive 2 mm (FTCS 0.20 to 1.00 mm, CN 0.10 to 1.00 mm) | terminal dt_end scales as dx^2 (0.1110, 0.0281, 0.0071 ms), v_end grows as 1/dx (3.605, 7.120, 14.177 m/s), cumulative dt_tot converges to 1.4174 ms |
 | Multi-dx sweep, active 60 mm squid (FTCS 1.00 to 3.00 mm, CN 0.50 to 3.00 mm) | flat interior dt across 5 to 54 mm (v_peak 11.78 to 12.12 m/s), straight cumulative propagation 4.509 to 4.659 ms, sealed-end jump confined to final 6 mm |
 | Passive 5-node fan-out sweep (a = 50 um, dx = 0.40 to 1.00 mm, L = 2 to 5 mm, FTCS) | four distinct curves, v_reg 5.53 to 4.24 m/s, v_end 35.55 to 14.20 m/s, dt_tot 0.368 to 1.119 ms, A(L) 76.1 % down to 27.5 % |
+| Default full-axon passive 10 mm cable (a = 50 um, dx = 0.40 mm, 26 nodes, FTCS) | Vpeak decays 35.26 to -65.05 mV (A(10) = 4.7 %), v_reg = 4.31 m/s, dt_tot = 2.199 ms, terminal dt_end = 0.0112 ms (v_end = 35.58 m/s) |
+| Dense 20 mm passive cable (a = 50 um, dx = 0.40 mm, 51 nodes, FTCS) | 50 segments across 0 to 20 mm, v_reg = 4.69 m/s, dt_tot = 4.206 ms, A(20) = 0.2 % |
 | Extended passive 50 mm cable (a = 238 um, dx = 1.00 mm, lambda = 7.045 mm, FTCS) | monotonic t(x) 3.136 to 7.938 ms and dt(x) 0.000 to 4.802 ms across probes 0, 1, 10, 20, 30, 40, 50 mm (v_reg = 10.34 m/s, A(50) = 0.06 %) |
 
-The APG waveform crosses 0 mV upward at 2.91, 17.84, 32.49 and 47.12 ms (peaks at 3.14, 18.07, 32.72 and 47.36 ms), so the space-time views show four ridges, representing successive action potentials in time on one axon rather than four axons. In UI v4.5, `SimulateCable` computes three-point parabolic first-wave peak times (`TPeak`), interior peak-arrival velocity (`PeakVelocityMs`) and local segment velocities (`SegmentPeakVelocityMs`), fixing `NaN` velocity on passive cables and high-temperature sub-zero spikes (`ISS-120` to `ISS-123`). In UI v4.6 (`ISS-125`), `BuildCableDelayCurves` and `ChooseCableDxSweepMm` drive tab 6 across exact-divisor spatial steps `dx` on a single click of `Run APP simulation`. In UI v4.8 (`ISS-126`), I renamed tab 6 to `6. APP Propagation (dx)`, replaced delay labels with propagation, simplified the velocity title to `Velocity vs position (x)`, added the default passive 5-node fan-out (`a = 50 um`, `L = 2` to `5 mm`) and `50 mm` passive (`a = 238 um`) presets with selectable `t(x)`, `dt(x)` and `Both` Y-axis modes, added progressive real-time `Play` sweeps plus a boxed `Nodes` legend to the 3D waterfall and mesh views, and fixed the TeeChart `Legend.Items.Custom` access violation in `Both` mode.
+The APG waveform crosses 0 mV upward at 2.91, 17.84, 32.49 and 47.12 ms (peaks at 3.14, 18.07, 32.72 and 47.36 ms), so the space-time views show four ridges, representing successive action potentials in time on one axon rather than four axons. In UI v4.5, `SimulateCable` computes three-point parabolic first-wave peak times (`TPeak`), interior peak-arrival velocity (`PeakVelocityMs`) and local segment velocities (`SegmentPeakVelocityMs`), fixing `NaN` velocity on passive cables and high-temperature sub-zero spikes (`ISS-120` to `ISS-123`). In UI v4.6 (`ISS-125`), `BuildCableDelayCurves` and `ChooseCableDxSweepMm` drive multi-`dx` propagation sweeps on a single click of `Run APP simulation`. In UI v4.8 (`ISS-126`) and UI v4.9 (`ISS-127`), I replaced delay labels with propagation, added explicit `dt` axis equations, split Tab 4 into side-by-side `ISI` and dedicated firing frequency `f = 1000 / ISI`, added `50 mm` passive probes and `L = 4 mm` 3D mesh trials, and fixed the TeeChart `Legend.Items.Custom` access violation in `Both` mode. In UI v5.2 (`ISS-128`), I set the default passive cable to `L = 10.0 mm` (`26` nodes, `a = 50 um`, `dx = 0.40 mm`) with a vivid red full-axon 3D mesh (`Azimuth 30`, `Elevation 45`), added Tab 6 (`6. APP Nodes (6x dx)`) hosting six stacked red `vm(t)` node charts beside the full-height 3D mesh, moved dense `10`, `20`, `50` and `2 mm` propagation sweeps to Tab 7 with zero delay or lag wording, and dimmed the five inactive pulse-only rows in Tab 5 `vleAPP` while Tab 1 APG drives `x = 0`.
 
 </details>
 
@@ -322,7 +324,7 @@ The VCL front end needs Windows and RAD Studio, so it is built locally only.
 
 ```mermaid
 flowchart TB
-    UI["Unit1.pas / Unit1.dfm<br/>main form: 7 tabs, 17 charts and 67 series<br/>designed in the form, presets, export"]
+    UI["Unit1.pas / Unit1.dfm<br/>main form: 8 tabs, 24 charts and 73 series<br/>designed in the form, presets, export"]
     CORE["HHModel.pas<br/>rates, RK4, cable solvers (no UI)"]
     EV["EquationViewer.pas<br/>derivation windows"]
     FV["FigureViewer.pas / .dfm<br/>15 reference figures with sources<br/>(PNG in the form)"]
@@ -376,10 +378,11 @@ python crosscheck.py actual.txt
 | 1. APG (RK4)                  | Vm, Jin, JNa/JK/JL, m/h/n, gNa/gK against time                             | Step -10 µA/cm²: repetitive firing. Lecturer staircase. Paired pulse            |
 | 2. Gating Phase Plots         | m, h, n against Vm over x∞(Vm); τx(Vm)                                     | Gate loops explained by the lag behind x∞                                       |
 | 3. Refractory Period          | Test-pulse threshold against interval                                      | Absolute and relative refractory period, supernormal phase                      |
-| 4. C-F Converter (Jin vs ISI) | Steady ISI and frequency against \|Jin\|                                   | How the input level programs the inter-pulse interval                           |
-| 5. APP (Cable)                | Vm(t) at sites, Vm(x) + peak envelope Vpeak(x), heat map, 3D views, v_seg  | Active or passive cable, current pulses or APG waveform, FTCS or Crank-Nicolson, `Auto-compare dx sweep (Tab 6)` |
-| 6. APP Propagation (dx)       | Inter-node propagation dt vs x, t(x) / dt(x), Velocity vs position (x), summary | Automatically populated from tab 5 with passive 5-node and 2/5/50 mm presets, `Both` Y-axis mode and CSV export |
-| 7. Model and Equations        | Constants, rendered equations, the six sheets, the reference figures       | Parameter variation; derivations                                                |
+| 4. C-F Converter              | Steady ISI vs \|Jin\| and, in its own chart, firing frequency f = 1000 / ISI vs \|Jin\|, plus three spike trains | How the input level programs the inter-pulse interval and the firing rate       |
+| 5. APP (Cable)                | Vm(t) at sites, Vm(x) + peak envelope Vpeak(x), heat map, vivid red full-axon 3D mesh, v_seg  | Active or passive cable (default passive 10 mm, 26 nodes), dimmed inactive pulse rows in APG mode, FTCS or Crank-Nicolson, `Auto-compare dx sweep (Tab 7)` |
+| 6. APP Nodes (6x dx)          | Six vertically stacked auto-scaled red vm(t) charts beside the full-height red 3D mesh        | Mirrors lecture slide 11 with Full axon (0..L) or Consecutive 6 nodes (0..5dx) selection |
+| 7. APP Propagation (dx)       | Inter-node propagation dt = t_j - t_(j-1) vs x, cumulative dt = t - t0 and t(x), Velocity vs position (x), summary | Automatically populated from tab 5 with dense 10/20/50 mm (26 and 51 nodes), 2 mm and 5-node presets, `Both` Y-axis mode and CSV export |
+| 8. Model and Equations        | Constants, rendered equations, the six sheets, the reference figures       | Parameter variation and derivations                                                |
 
 <details>
 <summary><b>Chart interaction and keyboard</b></summary>
@@ -409,7 +412,7 @@ Colours follow the Okabe-Ito palette (colour-blind safe): sodium vermillion, pot
 
 ## Known limitations
 
-Open points and design decisions are tracked in the repository [issue log](../ISSUES.md), in particular ISS-012 (FTCS step limit), ISS-013 (sealed-end peak and terminal apparent velocity jump), ISS-022 (UI limitations), ISS-029 (lecturer cable parameters), ISS-031 (ABE and C-F tabs of the lecturer's simulator) and ISS-120 to ISS-126 (round-2 parabolic peak velocity, `serPeakEnv`, flush-right equations, propagation trial suite, authentic Delphi 13 CE GUI screenshots in Section R.1, UI v4.6 multi-dx analysis in Section R.2 and UI v4.8 Kloter 2 passive-only propagation sweeps plus progressive 3D waterfall in Section R.3). Every change is recorded in the [changelog](../CHANGELOG.md).
+Open points and design decisions are tracked in the repository [issue log](../ISSUES.md), in particular ISS-012 (FTCS step limit), ISS-013 (sealed-end peak and terminal apparent velocity jump), ISS-022 (UI limitations), ISS-029 (lecturer cable parameters), ISS-031 (ABE and C-F tabs of the lecturer's simulator) and ISS-120 to ISS-128 (round-2 parabolic peak velocity, `serPeakEnv`, flush-right equations, propagation trial suite, authentic Delphi 13 CE GUI screenshots in Section R.1, UI v4.6 multi-dx analysis in Section R.2, UI v4.8 Kloter 2 passive-only propagation sweeps in Section R.3, UI v4.9 Tab 4 firing frequency and 4 mm 3D mesh trials in Section R.4, and UI v5.2 Demo 2 full-axon 10 mm red 3D mesh, Tab 6 six-node stacked charts, dense 26/51-node Tab 7 sweeps and dimmed Tab 5 pulse rows in Section R.5). Every change is recorded in the [changelog](../CHANGELOG.md).
 
 ## References
 
